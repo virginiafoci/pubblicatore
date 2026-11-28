@@ -6,7 +6,9 @@
     const { data: ap } = await sb.from("autopilot").select("*").eq("client_id", S.client).maybeSingle();
     const accs = S.accounts.filter(a => a.client_id === S.client);
     const left = S.assets.filter(a => a.client_id === S.client && a.kind === "immagine" && !a.used_at).length;
-    const v = ap ?? { enabled: false, account_id: accs[0]?.id, post_time: "09:30", mode: "programmato", rubriche: RUB_DEFAULT, to_facebook: true, to_instagram: true };
+    // le rubriche di esempio valgono solo per Mamma V.: per gli altri clienti si parte vuoti
+    const rubDef = /mamma v/i.test(clientOf(S.client)?.name ?? "") ? RUB_DEFAULT : [];
+    const v = ap ?? { enabled: false, account_id: accs[0]?.id, post_time: "09:30", mode: "programmato", rubriche: rubDef, to_facebook: true, to_instagram: true };
     const box = document.createElement("div");
     box.className = "card"; box.style.marginBottom = "16px";
     box.innerHTML = `<h3>🤖 Pilota automatico · ${esc(clientOf(S.client)?.name ?? "")}</h3>
@@ -21,7 +23,7 @@
         <label style="margin:0"><input type="checkbox" id="apIg" ${v.to_instagram ? "checked" : ""}> Instagram</label>
       </div>
       <label>Rubriche a rotazione (una per riga)</label>
-      <textarea id="apRub" style="min-height:90px">${esc((v.rubriche ?? []).join("\n"))}</textarea>
+      <textarea id="apRub" style="min-height:90px" placeholder="Scrivi le rubriche di questo cliente, una per riga (es. Offerte della settimana)">${esc((v.rubriche ?? []).join("\n"))}</textarea>
       <p class="row"><button class="primary" id="apSave">Salva</button><button id="apNow">Prepara subito il post di domani</button>
       <span class="note">${ap?.last_run ? `Ultimo giro: ${esc(ap.last_run)}` : ""}</span></p>`;
     const view = document.getElementById("view");
@@ -34,14 +36,3 @@
       if (error) { toast(error.message); return false; }
       toast(row.enabled ? "Pilota automatico attivo" : "Pilota automatico spento"); return true;
     };
-    $("apSave").onclick = save;
-    $("apNow").onclick = async () => {
-      if (!(await save())) return;
-      $("apNow").disabled = true; toast("Preparo il post…");
-      try { const r = await fn("autopilota", { client_id: S.client }); toast(Object.values(r.report ?? {})[0] ?? "Fatto"); await loadAll(); }
-      catch (e) { toast(e.message); $("apNow").disabled = false; }
-    };
-  }
-  const orig = vLibrary;
-  vLibrary = function () { orig(); pilotCard(); };
-})();
