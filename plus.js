@@ -12,7 +12,12 @@
     .px-seg button { border:none; border-radius:0; padding:5px 10px; font-size:13px; }
     .px-seg button.on { background:var(--soft); font-weight:600; }
     .px-ch { font-size:10px; font-weight:700; padding:0 4px; border-radius:4px; color:#fff; flex:none; }
-    .px-fb { background:${C_FB}; } .px-ig { background:${C_IG}; } .px-li { background:#0a66c2; }
+    .px-fb { background:${C_FB}; } .px-ig { background:${C_IG}; } .px-li { background:#0a66c2; } .px-th { background:#1c1c1c; } .px-tt { background:#010101; box-shadow:inset 0 -2px #25f4ee; } .px-go { background:#1a73e8; }
+    .px-tt-box { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; background:var(--soft); }
+    .px-tt-box .who { display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:6px; }
+    .px-tt-box .who img { width:28px; height:28px; border-radius:50%; object-fit:cover; }
+    .px-tt-box .row { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; margin:6px 0; }
+    .px-tt-box .legal { font-size:12px; color:var(--muted); margin-top:6px; }
     .px-more { font-size:12px; color:var(--muted); margin-top:3px; cursor:pointer; text-decoration:underline; }
     .px-week { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px; }
     .px-col { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; min-height:360px; }
@@ -48,11 +53,11 @@
   S.calMode ??= "mese"; S.calAll ??= false; S.calCh ??= { fb:true, ig:true, li:true };
   const pad = (n) => String(n).padStart(2, "0");
   const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const chans = (p) => [p.to_facebook && "fb", p.to_instagram && "ig", (p.to_linkedin || p.to_linkedin_persona) && "li"].filter(Boolean);
-  const chTags = (p) => chans(p).map(c => `<span class="px-ch px-${c}">${{ fb:"FB", ig:"IG", li:"in" }[c]}</span>`).join("");
-  const capOf = (p) => p.caption_facebook || p.caption_instagram || p.caption_linkedin || "";
+  const chans = (p) => [p.to_facebook && "fb", p.to_instagram && "ig", (p.to_linkedin || p.to_linkedin_persona) && "li", p.to_threads && "th", p.to_tiktok && "tt", p.to_google && "go"].filter(Boolean);
+  const chTags = (p) => chans(p).map(c => `<span class="px-ch px-${c}">${{ fb:"FB", ig:"IG", li:"in", th:"@", tt:"TT", go:"G" }[c]}</span>`).join("");
+  const capOf = (p) => p.caption_facebook || p.caption_instagram || p.caption_linkedin || p.caption_tiktok || p.caption_threads || p.caption_google || "";
   const visible = () => (S.calAll ? S.posts : S.posts.filter(p => p.client_id === S.client))
-    .filter(p => chans(p).some(c => S.calCh[c]) || !chans(p).length);
+    .filter(p => chans(p).some(c => S.calCh[c] ?? true) || !chans(p).length);
   const colorOf = (p) => esc(clientOf(p.client_id)?.color ?? "#2f6f4f");
 
   async function movePost(id, day) {
@@ -241,18 +246,107 @@
   const liSync = () => { const ok = liAllowed(), okp = lpAllowed(); $("pLiWrap").style.display = ok ? "" : "none"; $("pLpWrap").style.display = okp ? "" : "none"; if (!ok) $("pLi").checked = false; if (!okp) $("pLp").checked = false; $("pLiBox").style.display = $("pLi").checked || $("pLp").checked ? "" : "none"; $("cLi").textContent = `${$("pCapLi").value.length} / 3000 caratteri`; };
   $("pAccount").addEventListener("change", liSync); $("pLi").addEventListener("change", liSync); $("pLp").addEventListener("change", liSync); $("pCapLi").addEventListener("input", liSync);
 
+  // --- EDITOR: Threads, TikTok, Google Business (compaiono solo se il canale è collegato a quell'account) ---
+  $("pLpWrap").insertAdjacentHTML("afterend",
+    `<label style="margin:0;display:none" id="pThWrap"><input type="checkbox" id="pTh"> Threads</label>` +
+    `<label style="margin:0;display:none" id="pTtWrap"><input type="checkbox" id="pTt"> TikTok</label>` +
+    `<label style="margin:0;display:none" id="pGoWrap"><input type="checkbox" id="pGo"> Google Business</label>`);
+  $("pLiBox").insertAdjacentHTML("afterend",
+    `<div id="pThBox" style="display:none"><label>Testo Threads <span class="note">(se vuoto uso quello di Facebook)</span></label><textarea id="pCapTh"></textarea><div class="count" id="cTh"></div></div>` +
+    `<div id="pTtBox" style="display:none" class="px-tt-box">
+       <div class="who" id="ttWho">Carico i dati dell'account TikTok…</div>
+       <label>Testo TikTok <span class="note">(se vuoto uso quello di Instagram)</span></label><textarea id="pCapTt"></textarea><div class="count" id="cTt"></div>
+       <label>Chi può vedere questo post *</label>
+       <select id="pTtPriv"><option value="">Scegli la visibilità</option></select>
+       <div class="row"><label style="margin:0"><input type="checkbox" id="pTtCom"> Consenti commenti</label>
+         <label style="margin:0" id="pTtDueW"><input type="checkbox" id="pTtDue"> Consenti duetti</label>
+         <label style="margin:0" id="pTtStiW"><input type="checkbox" id="pTtSti"> Consenti stitch</label></div>
+       <div class="row"><label style="margin:0"><input type="checkbox" id="pTtDisc"> Contenuto commerciale</label></div>
+       <div class="row" id="pTtBrandRow" style="display:none"><label style="margin:0"><input type="checkbox" id="pTtOwn"> Il tuo brand</label>
+         <label style="margin:0"><input type="checkbox" id="pTtBr"> Contenuto brandizzato (per conto di terzi)</label></div>
+       <div class="legal" id="ttLegal"></div>
+       <div class="legal" id="ttNote"></div>
+     </div>` +
+    `<div id="pGoBox" style="display:none"><label>Testo Google Business <span class="note">(se vuoto uso quello di Facebook)</span></label><textarea id="pCapGo"></textarea><div class="count" id="cGo"></div></div>`);
+  const PRIV = { PUBLIC_TO_EVERYONE: "Tutti", MUTUAL_FOLLOW_FRIENDS: "Amici", FOLLOWER_OF_CREATOR: "Follower", SELF_ONLY: "Solo io" };
+  const chCache = {}, ttCache = {};
+  let ttInfo = null;
+  async function canaliDi(accId) {
+    if (!accId) return [];
+    if (!chCache[accId]) { try { chCache[accId] = ((await fn("azioni", { azione: "canali", account_id: accId })).canali ?? []).map(c => c.canale); } catch { chCache[accId] = []; } }
+    return chCache[accId];
+  }
+  async function ttLoad(accId) {
+    $("ttWho").textContent = "Carico i dati dell'account TikTok…";
+    try { ttInfo = ttCache[accId] ??= await fn("azioni", { azione: "tiktok_info", account_id: accId }); }
+    catch (e) { ttInfo = null; $("ttWho").textContent = e.message; return; }
+    $("ttWho").innerHTML = `${ttInfo.avatar ? `<img src="${esc(ttInfo.avatar)}" alt="">` : ""}<span>Pubblica su TikTok come <b>${esc(ttInfo.nickname ?? "")}</b>${ttInfo.username ? ` (@${esc(ttInfo.username)})` : ""}</span>`;
+    const keep = $("pTtPriv").value;
+    $("pTtPriv").innerHTML = `<option value="">Scegli la visibilità</option>` + (ttInfo.privacy ?? []).map(v => `<option value="${esc(v)}">${PRIV[v] ?? esc(v)}</option>`).join("");
+    if ((ttInfo.privacy ?? []).includes(keep)) $("pTtPriv").value = keep;
+    ttSync();
+  }
+  function ttSync() {
+    const vid = S.sel.some(isVideo), i = ttInfo ?? {};
+    $("pTtCom").disabled = !!i.no_commenti; if (i.no_commenti) $("pTtCom").checked = false;
+    $("pTtDueW").style.display = vid ? "" : "none"; $("pTtStiW").style.display = vid ? "" : "none";
+    $("pTtDue").disabled = !!i.no_duetti; if (i.no_duetti) $("pTtDue").checked = false;
+    $("pTtSti").disabled = !!i.no_stitch; if (i.no_stitch) $("pTtSti").checked = false;
+    $("pTtBrandRow").style.display = $("pTtDisc").checked ? "" : "none";
+    if (!$("pTtDisc").checked) { $("pTtOwn").checked = false; $("pTtBr").checked = false; }
+    const so = [...$("pTtPriv").options].find(o => o.value === "SELF_ONLY");
+    if (so) { so.disabled = $("pTtBr").checked; if ($("pTtBr").checked && $("pTtPriv").value === "SELF_ONLY") $("pTtPriv").value = ""; }
+    $("ttLegal").textContent = $("pTtBr").checked
+      ? "Pubblicando accetti la Branded Content Policy e la Music Usage Confirmation di TikTok."
+      : "Pubblicando accetti la Music Usage Confirmation di TikTok.";
+    $("ttNote").textContent = $("pTtOwn").checked || $("pTtBr").checked ? (($("pTtBr").checked ? "Il post sarà etichettato come «Partnership a pagamento»." : "Il post sarà etichettato come «Contenuto promozionale».")) : "";
+    $("cTt").textContent = `${$("pCapTt").value.length} / 2200 caratteri`;
+  }
+  async function extraSync() {
+    const accId = $("pAccount").value, ch = await canaliDi(accId);
+    const show = (w, c, on) => { $(w).style.display = ch.includes(c) ? "" : "none"; if (!ch.includes(c)) $(on).checked = false; };
+    show("pThWrap", "threads", "pTh"); show("pTtWrap", "tiktok", "pTt"); show("pGoWrap", "google_business", "pGo");
+    $("pThBox").style.display = $("pTh").checked ? "" : "none";
+    $("pGoBox").style.display = $("pGo").checked ? "" : "none";
+    $("pTtBox").style.display = $("pTt").checked ? "" : "none";
+    $("cTh").textContent = `${$("pCapTh").value.length} / 500 caratteri`;
+    $("cGo").textContent = `${$("pCapGo").value.length} / 1500 caratteri`;
+    if ($("pTt").checked && (!ttInfo || ttInfo._acc !== accId)) { await ttLoad(accId); if (ttInfo) ttInfo._acc = accId; }
+    ttSync();
+  }
+  ["pTh", "pTt", "pGo"].forEach(id => $(id).addEventListener("change", extraSync));
+  $("pAccount").addEventListener("change", () => { ttInfo = null; extraSync(); });
+  ["pCapTh", "pCapGo"].forEach(id => $(id).addEventListener("input", extraSync));
+  ["pTtPriv", "pTtCom", "pTtDue", "pTtSti", "pTtDisc", "pTtOwn", "pTtBr"].forEach(id => $(id).addEventListener("change", ttSync));
+  $("pCapTt").addEventListener("input", ttSync);
+
   const origOpen = openEditor;
   openEditor = function (p, whenLocal) {
     origOpen(p, whenLocal);
     $("pLi").checked = !!p?.to_linkedin; $("pLp").checked = !!p?.to_linkedin_persona; $("pCapLi").value = p?.caption_linkedin ?? "";
     liSync();
+    $("pTh").checked = !!p?.to_threads; $("pCapTh").value = p?.caption_threads ?? "";
+    $("pGo").checked = !!p?.to_google; $("pCapGo").value = p?.caption_google ?? "";
+    $("pTt").checked = !!p?.to_tiktok; $("pCapTt").value = p?.caption_tiktok ?? "";
+    $("pTtPriv").value = ""; ttInfo = null;
+    $("pTtPriv").innerHTML = `<option value="">Scegli la visibilità</option>` + (p?.tiktok_privacy ? `<option value="${esc(p.tiktok_privacy)}">${PRIV[p.tiktok_privacy] ?? esc(p.tiktok_privacy)}</option>` : "");
+    $("pTtPriv").value = p?.tiktok_privacy ?? "";
+    $("pTtCom").checked = !!p?.to_tiktok && p.tiktok_commenti !== false; $("pTtDue").checked = !!p?.to_tiktok && p.tiktok_duetti !== false; $("pTtSti").checked = !!p?.to_tiktok && p.tiktok_stitch !== false;
+    $("pTtOwn").checked = !!p?.tiktok_brand_proprio; $("pTtBr").checked = !!p?.tiktok_brand_terzi; $("pTtDisc").checked = $("pTtOwn").checked || $("pTtBr").checked;
+    extraSync();
   };
   validate = function (row) {
     const vids = row.images.filter(isVideo);
     if (vids.length && row.images.length > 1) return "Un reel può avere un solo video, senza immagini";
     if (row.images.length > 10) return "Massimo 10 immagini per carosello";
     if (row.to_instagram && !row.images.length) return "Instagram richiede almeno un'immagine o un video";
-    if (!row.to_facebook && !row.to_instagram && !row.to_linkedin && !row.to_linkedin_persona) return "Scegli almeno un social";
+    if (!row.to_facebook && !row.to_instagram && !row.to_linkedin && !row.to_linkedin_persona && !row.to_threads && !row.to_tiktok && !row.to_google) return "Scegli almeno un social";
+    if (row.to_tiktok && !row.images.length) return "TikTok richiede un video o almeno una foto";
+    if (row.to_tiktok && !row.tiktok_privacy) return "Scegli chi può vedere il post su TikTok";
+    if (row.to_tiktok && $("pTtDisc").checked && !row.tiktok_brand_proprio && !row.tiktok_brand_terzi) return "Contenuto commerciale: indica se è il tuo brand o un contenuto brandizzato";
+    if ((row.caption_tiktok ?? "").length > 2200) return "Testo TikTok oltre 2200 caratteri";
+    if ((row.caption_threads ?? row.caption_facebook ?? "").length > 500 && row.to_threads) return "Testo Threads oltre 500 caratteri";
+    if ((row.caption_google ?? "").length > 1500) return "Testo Google Business oltre 1500 caratteri";
     if ((row.to_linkedin || row.to_linkedin_persona) && !(row.caption_linkedin || row.caption_facebook)) return "Scrivi il testo LinkedIn (o quello Facebook)";
     if ((row.caption_linkedin ?? "").length > 3000) return "Testo LinkedIn oltre 3000 caratteri";
     if (row.caption_instagram.length > 2200) return "Testo Instagram oltre 2200 caratteri";
@@ -270,6 +364,12 @@
       to_facebook: $("pFb").checked, to_instagram: $("pIg").checked, to_linkedin: li, to_linkedin_persona: lp, status: $("pStatus").value,
       caption_facebook: L($("pCapFb").value), caption_instagram: L($("pCapIg").value), first_comment: L($("pFirst").value),
       caption_linkedin: li || lp ? (L($("pCapLi").value) || null) : null,
+      to_threads: $("pTh").checked, caption_threads: $("pTh").checked ? (L($("pCapTh").value) || null) : null,
+      to_google: $("pGo").checked, caption_google: $("pGo").checked ? (L($("pCapGo").value) || null) : null,
+      to_tiktok: $("pTt").checked, caption_tiktok: $("pTt").checked ? (L($("pCapTt").value) || null) : null,
+      tiktok_privacy: $("pTt").checked ? ($("pTtPriv").value || null) : null,
+      tiktok_commenti: $("pTtCom").checked, tiktok_duetti: $("pTtDue").checked, tiktok_stitch: $("pTtSti").checked,
+      tiktok_brand_proprio: $("pTtOwn").checked, tiktok_brand_terzi: $("pTtBr").checked,
       rubrica: $("pRubrica").value.trim() || null, images: [...S.sel], media_kind: S.sel.some(isVideo) ? "video" : "immagini",
       error: null, ig_container_id: null,
     };
