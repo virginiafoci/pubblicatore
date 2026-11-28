@@ -77,6 +77,7 @@
     #view > * { animation:thUp .28s ease both; }
     @keyframes thUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
     @media (prefers-reduced-motion: reduce) { #view > *, .toast { animation:none; } * { transition:none !important; } }
+    .th-rec { margin:16px 22px 0; }
     .th-bar, .th-fab, .th-cbar, .th-sheet { display:none; }
     @media (max-width: 760px) {
       header { padding:10px 14px; gap:8px; position:sticky; }
@@ -107,6 +108,7 @@
       input, select, textarea { font-size:16px; }
       .hm-row { grid-template-columns:70px minmax(0,1fr); } .hm-row > :last-child { grid-column:2; justify-self:start; }
       .hm-cap { max-width:100%; } .hm-row > div { min-width:0; }
+      .th-rec { margin:12px 12px 0; }
     }
   `;
   document.head.appendChild(css);
@@ -155,6 +157,12 @@
   const filterClients = () => { const q = search.value.trim().toLowerCase(); document.querySelectorAll("#clients .client").forEach(el => el.style.display = !q || el.textContent.toLowerCase().includes(q) ? "" : "none"); };
   search.oninput = filterClients;
 
+  // ricollega in un colpo solo tutte le pagine scadute (ognuna resta al suo cliente)
+  const rec = document.createElement("div"); rec.className = "banner th-rec"; rec.style.display = "none";
+  rec.innerHTML = `<b></b> Tocca il pulsante, nella finestra di Meta seleziona tutte le pagine dei clienti e conferma: ogni pagina resta al suo cliente. <p style="margin:8px 0 0"><button class="primary" id="thRec">Ricollega tutte le pagine</button></p>`;
+  document.querySelector("main").before(rec);
+  rec.querySelector("#thRec").onclick = async () => { try { location.href = (await fn("meta-oauth", { client_id:"tutti" })).url; } catch (e) { toast(e.message); } };
+
   const isPhone = () => matchMedia("(max-width: 760px)").matches;
   if (isPhone()) { S.calMode = "settimana"; }
 
@@ -176,6 +184,9 @@
     $("thApp").innerHTML = nApp ? `<span class="pill">${nApp}</span>` : "";
     $("thCmt").innerHTML = nCmt ? `<span class="pill">${nCmt}</span>` : "";
     sheet.querySelector(".th-team").style.display = typeof isAdmin === "function" && isAdmin() ? "" : "none";
+    const bad = S.accounts.filter(a => a.token_ok === false).length;
+    rec.style.display = v === "home" && bad && typeof isAdmin === "function" && isAdmin() ? "" : "none";
+    rec.querySelector("b").textContent = `${bad} pagine da ricollegare.`;
   };
   if (S.me && !document.getElementById("app").hidden) render();
 })();
