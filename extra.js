@@ -36,3 +36,14 @@
       if (error) { toast(error.message); return false; }
       toast(row.enabled ? "Pilota automatico attivo" : "Pilota automatico spento"); return true;
     };
+    $("apSave").onclick = save;
+    $("apNow").onclick = async () => {
+      if (!(await save())) return;
+      $("apNow").disabled = true; toast("Preparo il post…");
+      try { const r = await fn("autopilota", { client_id: S.client }); toast(Object.values(r.report ?? {})[0] ?? "Fatto"); await loadAll(); }
+      catch (e) { toast(e.message); $("apNow").disabled = false; }
+    };
+  }
+  const orig = vLibrary;
+  vLibrary = function () { orig(); pilotCard(); };
+})();
