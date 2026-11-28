@@ -2,7 +2,7 @@
 // grafici nelle Statistiche e LinkedIn nell'editor (solo per i clienti abilitati).
 // Si aggancia al pannello esistente: sostituisce vCalendar, estende vStats, openEditor, validate e save.
 (function () {
-  const LI_CLIENTS = /social pronto/i;          // LinkedIn attivo solo per questi clienti
+  const LI_CLIENTS = /social pronto|bonis|immovilli|baroni|b&p solution|gasper|hydropower|vetroresina/i; // clienti con pagina LinkedIn collegata
   const C_FB = "#3a6ea5", C_IG = "#c2410c";     // coppia validata (CVD ok)
   const SEQ = ["#eef4ef", "#cfe3d5", "#9cc7aa", "#5f9e77", "#2f6f4f", "#1d4a34"];
 
