@@ -404,7 +404,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
     "11-20":"Diritti dell'infanzia", "11-24":"San Prospero (Reggio Emilia)", "12-08":"Immacolata", "12-13":"Santa Lucia",
     "12-24":"Vigilia di Natale", "12-25":"Natale", "12-26":"Santo Stefano", "12-31":"San Silvestro",
     "2027-03-28":"Pasqua", "2027-03-29":"Pasquetta", "2027-05-09":"Festa della mamma", "2027-11-26":"Black Friday",
-    "2027-11-29":"Cyber Monday", "2027-02-11":"Giovedì grasso"
+    "2027-11-29":"Cyber Monday", "2027-02-04":"Giovedì grasso", "2027-02-09":"Martedì grasso"
   };
   const ricOf = (k) => RIC[k] ?? RIC[k.slice(5)];
   const st = document.createElement("style");
