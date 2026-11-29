@@ -508,3 +508,59 @@
   };
   if (S.me && !document.getElementById("app").hidden) render();
 })();
+
+// --- CLIC SULLA STELLINA = NUOVO POST ALL'ORARIO MIGLIORE (aggiunta 29/11/2026) ---
+(() => {
+  const st = document.createElement("style");
+  st.textContent = `.px-star{cursor:pointer;text-decoration:underline dotted} .px-star:hover{background:#cfe9d6;border-radius:4px}
+    #pxBestBtn{margin-left:6px;font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid #9cc9a9;background:#e7f4ea;color:#1f5b33;cursor:pointer}`;
+  document.head.appendChild(st);
+  const hh = (h) => String(h).padStart(2, "0") + ":00";
+  // orario migliore per cliente e giorno: prima quello di giorno, poi quello serale
+  const bestTime = (clientId, day, pref = "giorno") => {
+    const sl = window.pxSlotsOf?.(clientId); if (!sl) return null;
+    const s = sl[new Date(day + "T12:00").getDay()];
+    const h = s[pref] ?? s.giorno ?? s.sera; return h === null || h === undefined ? null : hh(h);
+  };
+  window.pxBestTime = bestTime;
+
+  const origCal = vCalendar;
+  vCalendar = function () {
+    origCal();
+    if (S.calAll) return;
+    document.querySelectorAll("#view [data-day]").forEach(cell => {
+      const day = cell.dataset.day, chip = cell.querySelector(".px-best");
+      if (chip) {
+        const s = window.pxSlotsOf?.(S.client)?.[new Date(day + "T12:00").getDay()];
+        const times = s ? [s.giorno, s.sera].filter(x => x !== null) : [];
+        if (times.length) {
+          chip.innerHTML = "⭐ " + times.map(h => `<span class="px-star" data-t="${hh(h)}" title="Nuovo post alle ${hh(h)}">${hh(h)}</span>`).join(" · ");
+          chip.querySelectorAll(".px-star").forEach(x => x.onclick = (e) => { e.stopPropagation(); openEditor(null, `${day}T${x.dataset.t}`); });
+        }
+      }
+      // clic sul giorno vuoto: proponi già l'orario migliore invece delle 9:30
+      const t = bestTime(S.client, day);
+      if (t) cell.onclick = (e) => { if (e.target.closest("[data-more], .px-card, [data-post]")) return; openEditor(null, `${day}T${t}`); };
+    });
+  };
+
+  // nell'editor: pulsante per spostare il post all'orario migliore del giorno scelto
+  const origOpen = openEditor;
+  openEditor = function (p, whenLocal) {
+    origOpen(p, whenLocal);
+    const lab = document.getElementById("pWhen")?.previousElementSibling; if (!lab) return;
+    document.getElementById("pxBestBtn")?.remove();
+    const b = document.createElement("button"); b.type = "button"; b.id = "pxBestBtn"; b.textContent = "⭐ orario migliore";
+    b.onclick = async () => {
+      const acc = S.accounts.find(a => a.id === document.getElementById("pAccount").value);
+      const cid = acc?.client_id ?? S.client;
+      if (S.bt && S.bt[cid] === undefined) S.bt[cid] = (await sb.from("best_times").select("*").eq("client_id", cid).maybeSingle()).data ?? null;
+      const w = document.getElementById("pWhen"), day = w.value.slice(0, 10);
+      const cur = +w.value.slice(11, 13), t = bestTime(cid, day, cur >= 17 ? "sera" : "giorno");
+      if (!t) return toast("Per questo cliente non ci sono ancora dati sugli orari");
+      w.value = `${day}T${t}`; w.dispatchEvent(new Event("change", { bubbles:true })); toast("Orario impostato alle " + t);
+    };
+    lab.appendChild(b);
+  };
+  if (S.me && !document.getElementById("app").hidden) render();
+})();
