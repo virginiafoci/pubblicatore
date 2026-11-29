@@ -90,6 +90,12 @@
     nav { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; } nav::-webkit-scrollbar { display:none; }
     nav button { padding:6px 11px !important; font-size:14px; white-space:nowrap; } header > button { white-space:nowrap; padding:7px 12px; font-size:14px; } }
 
+  body.dark .px-best { background:rgba(22,163,74,.16) !important; color:#86efac !important; border-color:rgba(134,239,172,.25) !important; }
+  body.dark .px-quota { background:#24212f !important; color:var(--ink) !important; border-color:var(--line) !important; }
+  body.dark .cell.out { opacity:.4; }
+  .px-best { border-radius:8px !important; }
+  .px-quota { border-radius:999px !important; font-weight:600; }
+
   /* ---------- editor reel ---------- */
   .st-reel { margin-top:14px; border:1px solid var(--line); border-radius:18px; padding:14px; background:linear-gradient(180deg, rgba(255,122,89,.06), transparent 60%); }
   .st-reel h4 { margin:0 0 10px; font-size:14px; display:flex; align-items:center; gap:8px; }
