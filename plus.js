@@ -1,3 +1,7 @@
+
+// --- COLLEGAMENTO ACCOUNT ANCHE PER GLI UTENTI DEL CLIENTE (es. utente di prova per Meta) (29/11/2026) ---
+// Il server controlla comunque che l'utente sia collegato a quel cliente.
+document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p"); p?.classList.remove("admin-only", "hidden"); p?.nextElementSibling?.classList.remove("admin-only", "hidden"); });
 // Pubblicatore - modulo PLUS: calendario dinamico (tutti i clienti, mese/settimana, filtri canale),
 // grafici nelle Statistiche e LinkedIn nell'editor (solo per i clienti abilitati).
 // Si aggancia al pannello esistente: sostituisce vCalendar, estende vStats, openEditor, validate e save.
