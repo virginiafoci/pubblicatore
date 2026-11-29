@@ -65,7 +65,7 @@
   @keyframes stPop { from { opacity:0; transform:translateY(16px) scale(.97); } to { opacity:1; transform:none; } }
   dialog::backdrop { background:rgba(15,14,20,.5) !important; backdrop-filter:blur(6px) !important; }
   dialog .in > h2 { font-size:20px; letter-spacing:-.02em; text-transform:none; color:var(--ink); font-weight:800; }
-  #dlg .in > p:last-child { position:sticky; bottom:-20px; background:linear-gradient(180deg, transparent, var(--card) 35%); padding:16px 0 4px; margin-bottom:0 !important; z-index:2; }
+  #dlg .in > p:last-child { position:sticky; bottom:-20px; background:linear-gradient(180deg, transparent, var(--card) 35%); padding:18px 0 20px; margin:6px 0 0 !important; z-index:2; }
   .preview { border-radius:20px !important; box-shadow:var(--shadow) !important; border:1px solid var(--line) !important; background:var(--card) !important; }
   .media img, .media video { border-radius:12px !important; box-shadow:0 2px 8px rgba(23,21,31,.12); }
   .toast { border-radius:14px !important; background:#17151f !important; padding:12px 18px !important; font-weight:500; }
@@ -86,6 +86,9 @@
   .st-theme { width:36px; height:36px; padding:0 !important; display:inline-flex; align-items:center; justify-content:center; border-radius:12px !important; font-size:17px; }
   ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:rgba(110,106,124,.35); border-radius:10px; border:2px solid transparent; background-clip:padding-box; }
   @media (prefers-reduced-motion: reduce) { #view > *, dialog[open] { animation:none !important; } }
+  @media (min-width:761px) { header { flex-wrap:nowrap !important; gap:8px !important; } header h1 { margin-right:6px !important; white-space:nowrap; }
+    nav { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; } nav::-webkit-scrollbar { display:none; }
+    nav button { padding:6px 11px !important; font-size:14px; white-space:nowrap; } header > button { white-space:nowrap; padding:7px 12px; font-size:14px; } }
 
   /* ---------- editor reel ---------- */
   .st-reel { margin-top:14px; border:1px solid var(--line); border-radius:18px; padding:14px; background:linear-gradient(180deg, rgba(255,122,89,.06), transparent 60%); }
@@ -203,7 +206,24 @@
     $("stVid").style.opacity = img ? "0" : "1";
     $("stFrLbl").textContent = img ? "immagine" : fmt(R.coverMs ?? 0);
     $("stCovDel").classList.toggle("hidden", !R.coverPath);
+    pvFrame();
   }
+  // anteprima a destra: mostra la copertina scelta (immagine o fotogramma)
+  function pvFrame() {
+    if (!videoPath()) return;
+    const img = !$("stCovImg").classList.contains("hidden") && R.coverPath;
+    if (img) { $("pvImg").style.backgroundImage = `url("${pub(R.coverPath)}")`; return; }
+    const v = $("stVid"); if (!v.videoWidth) return;
+    try {
+      const c = document.createElement("canvas"); c.width = 360; c.height = Math.round(360 * v.videoHeight / v.videoWidth);
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); R.pv = c.toDataURL("image/jpeg", .8);
+      $("pvImg").style.backgroundImage = `url("${R.pv}")`;
+    } catch { /* video non leggibile dal browser: l'anteprima resta vuota */ }
+  }
+  $("stVid").addEventListener("seeked", pvFrame);
+  $("stVid").addEventListener("loadeddata", pvFrame);
+  const origPv = preview;
+  preview = function () { origPv(); if (videoPath()) { const img = !$("stCovImg").classList.contains("hidden") && R.coverPath; if (img) $("pvImg").style.backgroundImage = `url("${pub(R.coverPath)}")`; else if (R.pv) $("pvImg").style.backgroundImage = `url("${R.pv}")`; } };
   $("stVid").onloadedmetadata = () => {
     const d = Math.floor(($("stVid").duration || 0) * 1000); $("stRange").max = String(Math.max(d - 50, 0));
     $("stRange").value = String(R.coverMs ?? 0); $("stVid").currentTime = (R.coverMs ?? 0) / 1000; drawCover();
@@ -262,7 +282,7 @@
     const v = videoPath();
     box.style.display = v ? "" : "none";
     if (!v) { stopPlay(); return; }
-    if ($("stVid").dataset.src !== v) { $("stVid").dataset.src = v; $("stVid").src = pub(v); }
+    if ($("stVid").dataset.src !== v) { $("stVid").dataset.src = v; R.pv = null; $("stVid").crossOrigin = "anonymous"; $("stVid").src = pub(v); }
     drawCover();
   }
   const origDraw = drawMedia;
