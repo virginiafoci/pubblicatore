@@ -444,3 +444,67 @@
   };
   if (S.me && !document.getElementById("app").hidden) render();
 })();
+
+// --- USCITE DEL MESE + ORARI MIGLIORI PER CLIENTE (aggiunta 29/11/2026) ---
+// Orari: quando i follower Instagram del cliente sono online (funzione "orari", aggiornata da sola ogni 7 giorni).
+(() => {
+  const GG = ["dom","lun","mar","mer","gio","ven","sab"];
+  const st = document.createElement("style");
+  st.textContent = `.px-best{font-size:11px;background:#e7f4ea;color:#1f5b33;border-radius:6px;padding:2px 5px;margin:2px 0}
+    .px-quota{display:inline-block;margin-left:8px;padding:4px 10px;border-radius:20px;font-size:13px;background:#eef2fb}
+    .px-quota.low{background:#fde3d8;color:#8a2c0d} .px-quota.ok{background:#e7f4ea;color:#1f5b33}`;
+  document.head.appendChild(st);
+  S.bt ??= {}; const asking = new Set();
+  const hh = (h) => String(h).padStart(2, "0") + ":00";
+
+  async function loadBest(clientId) {
+    if (S.bt[clientId] === undefined) {
+      const { data } = await sb.from("best_times").select("*").eq("client_id", clientId).maybeSingle();
+      S.bt[clientId] = data ?? null;
+      if (data?.days && S.client === clientId && S.view === "calendario") render();
+    }
+    const b = S.bt[clientId];
+    const old = !b || Date.now() - new Date(b.updated_at).getTime() > 7 * 864e5;
+    if (old && !asking.has(clientId)) {
+      asking.add(clientId);
+      const { data } = await sb.functions.invoke("orari", { body:{ client_id: clientId } });
+      if (data?.grid) { S.bt[clientId] = { ...data, updated_at: new Date().toISOString() }; if (S.client === clientId && S.view === "calendario") render(); }
+    }
+  }
+  // per ogni giorno della settimana: l'ora con più follower online la sera (dalle 17) e di giorno (7-16)
+  function slotsOf(clientId) {
+    const b = S.bt[clientId]; if (!b?.grid || !b.days) return null;
+    const pick = (row, from, to) => { let best = from; for (let h = from; h <= to; h++) if (row[h] > row[best]) best = h; return row[best] ? best : null; };
+    return b.grid.map(row => ({ giorno: pick(row, 7, 16), sera: pick(row, 17, 22) }));
+  }
+  window.pxSlotsOf = slotsOf;
+
+  const origCal = vCalendar;
+  vCalendar = function () {
+    origCal();
+    if (S.calAll) return;
+    const cli = clientOf(S.client); if (!cli) return;
+    loadBest(S.client);
+    const sl = slotsOf(S.client);
+    if (sl) document.querySelectorAll("#view [data-day]").forEach(c => {
+      if (c.querySelector(".px-best")) return;
+      const s = sl[new Date(c.dataset.day + "T12:00").getDay()];
+      const t = [s.giorno, s.sera].filter(x => x !== null).map(hh).join(" · "); if (!t) return;
+      const el = document.createElement("div"); el.className = "px-best"; el.textContent = "⭐ " + t;
+      el.title = "Orari con più follower Instagram online (ultimi 30 giorni)";
+      const n = c.querySelector(".px-ric") ?? c.querySelector(".n, .hd"); n ? n.after(el) : c.prepend(el);
+    });
+    const tb = document.querySelector("#view .toolbar"); if (!tb) return;
+    const ref = S.calMode === "settimana" && S.weekStart ? S.weekStart : (S.month ?? new Date());
+    const y = ref.getFullYear(), m = ref.getMonth();
+    const n = S.posts.filter(p => p.client_id === S.client && !["bozza", "errore", "pausa"].includes(p.status)
+      && (() => { const r = isoToRome(p.scheduled_at); return +r.slice(0, 4) === y && +r.slice(5, 7) === m + 1; })()).length;
+    const q = cli.posts_per_month, mese = new Date(y, m, 1).toLocaleDateString("it-IT", { month:"long" });
+    const lab = document.createElement("span"); lab.className = "px-quota" + (q ? (n >= q ? " ok" : " low") : "");
+    lab.textContent = q ? `Uscite ${mese}: ${n} di ${q}` : `Uscite ${mese}: ${n}`;
+    const b = S.bt[S.client];
+    lab.title = sl ? "Orari migliori dai follower Instagram online" : (b?.note ? "Orari migliori non disponibili: " + b.note : "Orari migliori: in caricamento");
+    tb.appendChild(lab);
+  };
+  if (S.me && !document.getElementById("app").hidden) render();
+})();
