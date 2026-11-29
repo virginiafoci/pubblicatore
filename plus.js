@@ -388,3 +388,59 @@
   render = function () { origRender(); document.body.classList.toggle("px-all", S.view === "calendario" && S.calAll); };
   if (S.me && !document.getElementById("app").hidden) render();
 })();
+
+// --- RICORRENZE NEL CALENDARIO + REPORT PDF DEL MESE (aggiunta 29/11/2026) ---
+(() => {
+  const RIC = {
+    "01-01":"Capodanno", "01-06":"Epifania", "01-27":"Giorno della Memoria", "02-14":"San Valentino",
+    "03-08":"Festa della donna", "03-19":"Festa del papà", "03-21":"Inizio primavera", "04-23":"Giornata del libro",
+    "04-25":"Festa della Liberazione", "05-01":"Festa dei lavoratori", "06-02":"Festa della Repubblica",
+    "06-21":"Inizio estate", "08-15":"Ferragosto", "09-21":"Giornata dell'Alzheimer", "09-23":"Inizio autunno",
+    "10-02":"Festa dei nonni", "10-04":"San Francesco", "10-31":"Halloween", "11-01":"Ognissanti",
+    "11-20":"Diritti dell'infanzia", "11-24":"San Prospero (Reggio Emilia)", "12-08":"Immacolata", "12-13":"Santa Lucia",
+    "12-24":"Vigilia di Natale", "12-25":"Natale", "12-26":"Santo Stefano", "12-31":"San Silvestro",
+    "2027-03-28":"Pasqua", "2027-03-29":"Pasquetta", "2027-05-09":"Festa della mamma", "2027-11-26":"Black Friday",
+    "2027-11-29":"Cyber Monday", "2027-02-11":"Giovedì grasso"
+  };
+  const ricOf = (k) => RIC[k] ?? RIC[k.slice(5)];
+  const st = document.createElement("style");
+  st.textContent = `.px-ric{font-size:11px;line-height:1.2;background:#fff3d6;color:#7a5a00;border-radius:6px;padding:2px 5px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+  document.head.appendChild(st);
+
+  const origCal = vCalendar;
+  vCalendar = function () {
+    origCal();
+    document.querySelectorAll("#view [data-day]").forEach(c => {
+      const r = ricOf(c.dataset.day); if (!r || c.querySelector(".px-ric")) return;
+      const el = document.createElement("div"); el.className = "px-ric"; el.textContent = "📌 " + r; el.title = r;
+      const n = c.querySelector(".n, .hd"); n ? n.after(el) : c.prepend(el);
+    });
+  };
+
+  const origStats = vStats;
+  vStats = function () {
+    origStats();
+    const tb = document.querySelector("#view .toolbar") ?? document.querySelector("#view");
+    if (!tb || document.getElementById("btnReportPdf")) return;
+    const b = document.createElement("button"); b.id = "btnReportPdf"; b.className = "sm"; b.textContent = "Report PDF del mese";
+    b.onclick = () => {
+      const cli = clientOf(S.client)?.name ?? "";
+      const ym = S.statMonth ?? new Date().toISOString().slice(0, 7);
+      const [y, m] = ym.split("-").map(Number);
+      const mese = new Date(y, m - 1, 1).toLocaleDateString("it-IT", { month:"long", year:"numeric" });
+      const orig = document.getElementById("view"), body = orig.cloneNode(true);
+      const oc = orig.querySelectorAll("canvas"), cc = body.querySelectorAll("canvas");
+      cc.forEach((c, i) => { try { const im = document.createElement("img"); im.src = oc[i].toDataURL("image/png"); im.style.maxWidth = "100%"; c.replaceWith(im); } catch {} });
+      body.querySelectorAll("button, select, input, .toolbar, .no-print").forEach(x => x.remove());
+      const w = window.open("", "_blank");
+      w.document.write(`<html><head><title>Report ${esc(cli)} ${esc(mese)}</title><style>
+        body{font-family:system-ui,Arial,sans-serif;color:#222;margin:32px} h1{font-size:22px;margin:0 0 4px} .sub{color:#666;margin-bottom:24px}
+        table{border-collapse:collapse;width:100%;font-size:12px} td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left} .num{text-align:right}
+        td img{max-width:60px} .card{border:1px solid #eee;border-radius:10px;padding:12px;margin:0 0 12px} canvas,svg{max-width:100%}
+      </style></head><body><h1>Report social · ${esc(cli)}</h1><div class="sub">${esc(mese)}</div>${body.innerHTML}</body></html>`);
+      w.document.close(); setTimeout(() => w.print(), 600);
+    };
+    tb.appendChild(b);
+  };
+  if (S.me && !document.getElementById("app").hidden) render();
+})();
