@@ -24,7 +24,7 @@
     .fm-stage img{width:100%;display:block;border-radius:8px}
     .fm-rect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;border-radius:4px}
     .fm-rect:after{content:"";position:absolute;inset:0;background:linear-gradient(#fff6,#fff6) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff6,#fff6) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff6,#fff6) 0 66.6%/100% 1px no-repeat}
-    .fm-stage-wrap{overflow:hidden;border-radius:8px}
+    .fm-stage-wrap{overflow:hidden;border-radius:8px;max-width:520px;margin:0 auto}
     #dlg.fm-storia #stReel{display:none!important}`;
   document.head.appendChild(css);
 
@@ -89,7 +89,7 @@
         out.push(["bad", `È ${lbl(r)}: la storia è 9:16. Instagram e Facebook la ingrandiscono per riempire lo schermo, quindi la parte fuori dal riquadro rosso si perde, oppure la mostrano con bande. Meglio ritagliarla a 9:16.`]);
         marks.push({ rect: center(9 / 16), color: "#ff3b30", solid: true });
       }
-      marks.push({ safe: true });
+      marks.push({ safe: true, rect: near(r, 9 / 16) ? { x: 0, y: 0, w: 1, h: 1 } : center(9 / 16) });
       out.push(["", "In alto (nome del profilo) e in basso (barra delle risposte) una fascia resta coperta: tieni lì niente testo importante."]);
       if (d.video && d.dur > 60) out.push(["bad", `Dura ${Math.round(d.dur)} secondi: Instagram accetta storie fino a 60 secondi.`]);
       return { out, marks };
@@ -127,9 +127,11 @@
     for (const m of marks) {
       if (m.safe) {
         g.save(); g.strokeStyle = "#34c759"; g.setLineDash([3, 4]); g.lineWidth = 2;
-        const top = H * 0.14, bot = H * 0.80;
-        g.fillStyle = "rgba(52,199,89,.15)"; g.fillRect(0, 0, W, top); g.fillRect(0, bot, W, H - bot);
-        g.beginPath(); g.moveTo(0, top); g.lineTo(W, top); g.moveTo(0, bot); g.lineTo(W, bot); g.stroke(); g.restore();
+        // fasce coperte calcolate sul riquadro 9:16 che resta visibile
+        const fx = m.rect.x * W, fy = m.rect.y * H, fw = m.rect.w * W, fh = m.rect.h * H;
+        const top = fy + fh * 0.14, bot = fy + fh * 0.80;
+        g.fillStyle = "rgba(52,199,89,.15)"; g.fillRect(fx, fy, fw, top - fy); g.fillRect(fx, bot, fw, fy + fh - bot);
+        g.beginPath(); g.moveTo(fx, top); g.lineTo(fx + fw, top); g.moveTo(fx, bot); g.lineTo(fx + fw, bot); g.stroke(); g.restore();
         continue;
       }
       const x = m.rect.x * W, y = m.rect.y * H, w = m.rect.w * W, h = m.rect.h * H;
