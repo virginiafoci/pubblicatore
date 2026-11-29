@@ -249,7 +249,8 @@ const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPAB
 const $ = (id) => document.getElementById(id);
 const S = { clients:[], accounts:[], posts:[], assets:[], pm:[], am:[], comments:[], profiles:[], members:[], links:[],
             me:null, client:null, view:"calendario", month:null, editing:null, sel:[], picking:false, checked:new Set() };
-const pub = (p) => `${window.CONFIG.SUPABASE_URL}/storage/v1/object/public/media/${encodeURI(p)}`;
+// i post importati da Postpickr hanno l'indirizzo completo del file
+const pub = (p) => /^https?:\/\//.test(p) ? p : `${window.CONFIG.SUPABASE_URL}/storage/v1/object/public/media/${encodeURI(p)}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const isVideo = (p) => /\.(mp4|mov)$/i.test(p);
 const STATI = { bozza:"bozza", da_approvare:"da approvare", da_rivedere:"da rivedere", programmato:"programmato", in_corso:"in corso", pubblicato:"pubblicato", errore:"errore", pausa:"in pausa" };
