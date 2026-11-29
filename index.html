@@ -310,7 +310,15 @@ async function loadAll() {
   const q = await Promise.all([
     sb.from("clients").select("*").order("name"),
     sb.from("accounts").select("*").order("page_name"),
-    sb.from("posts").select("*").gte("scheduled_at", since).order("scheduled_at"),
+    (async () => { // a pagine da 1000: con lo storico importato i post superano il limite di una sola richiesta
+      let all = [];
+      for (let f = 0; ; f += 1000) {
+        const r = await sb.from("posts").select("*").gte("scheduled_at", since).order("scheduled_at").range(f, f + 999);
+        if (r.error) return r;
+        all = all.concat(r.data); if (r.data.length < 1000) break;
+      }
+      return { data: all };
+    })(),
     sb.from("media_assets").select("*").order("created_at", { ascending:false }),
     sb.from("post_metrics").select("*"),
     sb.from("account_metrics").select("*").order("day"),
