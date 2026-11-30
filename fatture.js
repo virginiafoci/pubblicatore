@@ -15,6 +15,10 @@
     .fx-card .fx-tot { display:flex; gap:18px; flex-wrap:wrap; margin:4px 0 10px; font-size:14px; }
     .fx-card .fx-tot b { font-size:18px; display:block; }
     .fx-card .fx-cli td { background:var(--bg, #f7f7f8); font-weight:600; font-size:13px; }
+    .fx-card .fx-lk { font-size:12px; margin-top:4px; }
+    .fx-card .fx-lk a { margin-right:10px; }
+    .fx-card .fx-ed { display:grid; gap:6px; min-width:220px; }
+    .fx-card .fx-ed input, .fx-card .fx-ed textarea { width:100%; font-size:12px; padding:4px 6px; }
   `;
   document.head.appendChild(st);
 
@@ -56,10 +60,12 @@
             <td class="num">${eur(r.imponibile)}</td>
             <td class="fx-acts" data-inv="${r.id}">${r.stato === "emessa"
               ? `<button data-fx="incassata">Incassata</button>`
-              : (fic?.collegato && !r.fic_doc_id ? `<button data-fic="crea" title="Crea la fattura in Fatture in Cloud, senza inviarla">Prepara</button> ` : "")
+              : (!r.fic_doc_id ? `<button data-fic="subito" class="primary" title="Crea la fattura in Fatture in Cloud e la invia allo SdI dopo la tua conferma">Emetti e invia</button> ` : "")
+                + (fic?.collegato && !r.fic_doc_id ? `<button data-fic="crea" title="Crea la fattura in Fatture in Cloud, senza inviarla">Prepara</button> ` : "")
                 + (fic?.collegato && r.fic_doc_id && r.fic_stato === "creata" ? `<button data-fic="invia" class="primary">Invia allo SdI</button> ` : "")
                 + `<button data-fx="emessa" title="Segna come emessa a mano">Emessa</button>`}
-              ${r.fic_doc_id ? `<div class="fx-sub">Fatture in Cloud: ${esc(r.fic_stato ?? "")}</div>` : ""}${r.fic_errore ? `<div class="fx-sub bad">${esc(r.fic_errore)}</div>` : ""}</td></tr>`).join("")).join("");
+              ${r.fic_doc_id ? `<div class="fx-sub">Fatture in Cloud: ${esc(r.fic_stato ?? "")}</div>` : ""}${r.fic_errore ? `<div class="fx-sub bad">${esc(r.fic_errore)}</div>` : ""}
+              <div class="fx-lk"><a href="#" data-ed="mod">Modifica</a>${r.stato === "emessa" && r.fic_stato === "inviata" ? "" : `<a href="#" data-ed="del" class="bad">Elimina</a>`}</div></td></tr>`).join("")).join("");
       };
       const card = document.createElement("div");
       card.className = "card fx-card"; card.id = "fxInv"; card.style.marginTop = "16px";
@@ -132,11 +138,32 @@
         try { await fn("fic", { azione: "salva_app", client_id: id.value, client_secret: sec.value }); sec.value = ""; await goLogin(); }
         catch (e) { toast(e.message); }
       };
+      // conferma esplicita prima dell'invio allo SdI (non si annulla)
+      const confermaInvio = (id, row) => {
+        const ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:99999";
+        ov.innerHTML = `<div style="background:#fff;border-radius:14px;padding:24px;width:min(440px,92vw);display:grid;gap:12px">
+          <h3 style="margin:0">Inviare la fattura all'Agenzia delle Entrate?</h3>
+          <p style="margin:0">Fattura ${esc(row.numero ?? "")} per <b>${esc(row.cliente)}</b>, imponibile ${eur(row.imponibile)}${row.totale != null ? `, totale ${eur(row.totale)}` : ""}.</p>
+          <p style="margin:0;color:#b42318">Una volta inviata allo SdI non si può annullare: si corregge solo con una nota di credito.</p>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button id="fxNo" class="primary">No, aspetta</button><button id="fxSi">Sì, invia</button></div></div>`;
+        document.body.appendChild(ov); ov.querySelector("#fxNo").focus();
+        ov.querySelector("#fxNo").onclick = () => { ov.remove(); toast("Fattura creata ma non inviata: la trovi in Fatture in Cloud"); redraw(); };
+        ov.querySelector("#fxSi").onclick = async () => { ov.remove();
+          try { await fn("fic", { azione: "invia", invoice_id: id, conferma: true }); toast("Fattura inviata allo SdI"); }
+          catch (e) { toast(e.message); } redraw(); };
+      };
       card.querySelectorAll("[data-fic]").forEach(b => b.onclick = async () => {
         const td = b.closest("[data-inv]"), id = td.dataset.inv, row = inv.find(x => x.id === id);
-        if (b.dataset.fic === "crea") {
+        const subito = b.dataset.fic === "subito";
+        if (subito && !fic?.collegato) {
+          const d = card.querySelector(".fx-fic"); if (d) { d.open = true; d.scrollIntoView({ behavior:"smooth", block:"center" }); }
+          const l = card.querySelector("#fxFicLogin"); if (l) l.scrollIntoView({ behavior:"smooth", block:"center" });
+          return toast("Prima collega Fatture in Cloud (riquadro in cima alle fatture): poi questo pulsante emette e invia in un passaggio");
+        }
+        if (b.dataset.fic === "crea" || subito) {
           td.innerHTML = `<input placeholder="Cerca cliente in Fatture in Cloud" style="width:180px"> <select style="width:180px"><option value="">scrivi per cercare</option></select>
-            <input type="number" step="0.01" value="${row.imponibile ?? ""}" placeholder="Importo" style="width:80px"> <button class="primary">Crea</button> <button>Annulla</button>`;
+            <input type="number" step="0.01" value="${row.imponibile ?? ""}" placeholder="Importo" style="width:80px"> <button class="primary">${subito ? "Crea e invia" : "Crea"}</button> <button>Annulla</button>`;
           const [q, imp] = td.querySelectorAll("input"), sel = td.querySelector("select"), [ok, no] = td.querySelectorAll("button");
           let t; q.value = row.cliente.split(" (")[0]; 
           const cerca = async () => { try { const { clienti } = await fn("fic", { azione: "clienti", q: q.value });
@@ -145,23 +172,40 @@
           no.onclick = redraw;
           ok.onclick = async () => { ok.disabled = true;
             try { const r = await fn("fic", { azione: "crea", invoice_id: id, fic_client_id: sel.value, imponibile: imp.value });
+              if (subito) return confermaInvio(id, { ...row, numero: r.numero, imponibile: imp.value || row.imponibile, totale: r.totale });
               toast(`Fattura ${r.numero ?? ""} creata in Fatture in Cloud (totale ${eur(r.totale)}): controllala e poi inviala`); redraw(); }
             catch (e) { toast(e.message); ok.disabled = false; } };
           return;
         }
-        // invio allo SdI: conferma grande e esplicita
-        const ov = document.createElement("div");
-        ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:99999";
-        ov.innerHTML = `<div style="background:#fff;border-radius:14px;padding:24px;width:min(440px,92vw);display:grid;gap:12px">
-          <h3 style="margin:0">Inviare la fattura all'Agenzia delle Entrate?</h3>
-          <p style="margin:0">Fattura ${esc(row.numero ?? "")} per <b>${esc(row.cliente)}</b>, imponibile ${eur(row.imponibile)}.</p>
-          <p style="margin:0;color:#b42318">Una volta inviata allo SdI non si può annullare: si corregge solo con una nota di credito.</p>
-          <div style="display:flex;gap:10px;justify-content:flex-end"><button id="fxNo" class="primary">No, aspetta</button><button id="fxSi">Sì, invia</button></div></div>`;
-        document.body.appendChild(ov); ov.querySelector("#fxNo").focus();
-        ov.querySelector("#fxNo").onclick = () => ov.remove();
-        ov.querySelector("#fxSi").onclick = async () => { ov.remove();
-          try { await fn("fic", { azione: "invia", invoice_id: id, conferma: true }); toast("Fattura inviata allo SdI"); }
-          catch (e) { toast(e.message); } redraw(); };
+        confermaInvio(id, row);
+      });
+      // modifica ed eliminazione di una riga
+      card.querySelectorAll("[data-ed]").forEach(a => a.onclick = async (e) => {
+        e.preventDefault();
+        const td = a.closest("[data-inv]"), id = td.dataset.inv, row = inv.find(x => x.id === id);
+        if (a.dataset.ed === "del") {
+          if (!confirm(`Eliminare "${row.descrizione}" di ${row.cliente}? Non si può annullare.`)) return;
+          const { error } = await sb.from("invoices").delete().eq("id", id);
+          if (error) return toast(error.message);
+          toast("Riga eliminata"); return redraw();
+        }
+        td.innerHTML = `<div class="fx-ed">
+          <input name="cliente" value="${esc(row.cliente)}" placeholder="Cliente">
+          <textarea name="descrizione" rows="2" placeholder="Descrizione">${esc(row.descrizione)}</textarea>
+          <input name="mese" type="month" value="${esc(row.mese)}">
+          <input name="imponibile" type="number" step="0.01" value="${row.imponibile ?? ""}" placeholder="Imponibile €">
+          <select name="stato">${["da_emettere","da_verificare","emessa"].map(s => `<option value="${s}" ${row.stato === s ? "selected" : ""}>${STATO[s]}</option>`).join("")}</select>
+          <textarea name="nota" rows="2" placeholder="Nota">${esc(row.nota ?? "")}</textarea>
+          <div><button class="primary">Salva</button> <button>Annulla</button></div></div>`;
+        const [ok, no] = td.querySelectorAll("button");
+        no.onclick = redraw;
+        ok.onclick = async () => {
+          const v = (n) => td.querySelector(`[name=${n}]`).value.trim();
+          const { error } = await sb.from("invoices").update({ cliente: v("cliente"), descrizione: v("descrizione"), mese: v("mese"),
+            imponibile: v("imponibile") ? Number(v("imponibile")) : null, stato: v("stato"), nota: v("nota") || null }).eq("id", id);
+          if (error) return toast(error.message);
+          toast("Fattura aggiornata"); redraw();
+        };
       });
       card.querySelectorAll("[data-fx]").forEach(b => b.onclick = async () => {
         const td = b.closest("[data-inv]"), id = td.dataset.inv;
