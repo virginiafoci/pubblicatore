@@ -172,11 +172,11 @@
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array", raw: true });
       rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
     }
-    const hi = rows.findIndex(r => r.some(c => /^data/i.test(String(c).trim())) && r.some(c => /(importo|ammontare|amount|entrat|uscit|addebit|accredit)/i.test(String(c))));
+    const hi = rows.findIndex(r => r.some(c => /^(data|date)/i.test(String(c).trim())) && r.some(c => /(importo|ammontare|amount|entrat|uscit|addebit|accredit)/i.test(String(c))));
     if (hi < 0) throw new Error("Non trovo le colonne Data e Importo nel file. Se è un PDF, scarica i movimenti in Excel o CSV.");
     const H = rows[hi].map(c => String(c).toLowerCase().trim());
     const col = (re) => H.findIndex(h => re.test(h));
-    const cD = col(/^data( operazione| contabile| valuta)?$|^data/), cI = col(/importo|ammontare|amount/), cE = col(/entrat|accredit|avere/), cU = col(/uscit|addebit|dare/);
+    const cD = col(/^data( operazione| contabile)?$|^date$|^data|^date/), cI = col(/importo|ammontare|amount/), cE = col(/entrat|accredit|avere/), cU = col(/uscit|addebit|dare/);
     const cDesc = H.map((h, i) => /(descrizion|causale|dettagl|beneficiar|esercente|controparte|ordinante|note|description)/.test(h) ? i : -1).filter(i => i >= 0);
     const out = [];
     for (const r of rows.slice(hi + 1)) {
