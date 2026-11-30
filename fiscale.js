@@ -90,9 +90,11 @@
   }
 
   async function draw() {
-    if (S.view !== "home" || !isAdmin() || busy) return;
+    const qui = () => (S.view === "home" && isAdmin()) || (S.view === "fisco" && S.me?.role === "commercialista");
+    if (!qui() || busy) return;
     const view = $("view");
-    if (!view.querySelector("#dlCard") || view.querySelector("#fsCard")) return;
+    const anchor = () => view.querySelector("#dlCard") || view.querySelector("#fsAnchor");
+    if (!anchor() || view.querySelector("#fsCard")) return;
     busy = true;
     try {
       const [r1, r2, r3] = await Promise.all([
@@ -101,7 +103,7 @@
         sb.from("invoices").select("id,mese,cliente,descrizione,imponibile,stato,numero,incassata_il").in("stato", ["emessa", "incassata"]).gte("mese", "2027-01"),
       ]);
       if (r1.error) throw r1.error;
-      if (S.view !== "home" || view.querySelector("#fsCard")) return;
+      if (!qui() || !anchor() || view.querySelector("#fsCard")) return;
       // fatture emesse con Aura dal 2027
       const docs = (r1.data ?? []).concat((r3.data ?? []).map(f => ({ chiave:"aura-" + f.id, tipo:"fattura", numero:f.numero, data:`${f.mese}-01`, cliente:f.cliente,
         importo:f.imponibile, rimborsi:0, incassata_il:f.incassata_il, stato: f.stato === "incassata" ? "INCASSATA" : "DA_INCASSARE", bollo: Number(f.imponibile) > 77.47 })));
@@ -146,7 +148,7 @@
             <table class="fs-cal">${cal.map(s => `<tr><td class="fs-when ${s.data < oggi ? "fs-late" : (new Date(s.data) - new Date(oggi)) / 86400000 <= 15 ? "fs-soon" : ""}">${fmt(s.data)}</td><td>${esc(s.cosa)}</td><td class="num" style="white-space:nowrap">${s.importo ? eur(s.importo, 2) : ""}</td></tr>`).join("")}</table>
             <p class="fs-sub">Il bollo è dovuto sulle fatture sopra 77,47 €. Se il bollo del 1° trimestre è sotto 5.000 € si può versare entro il 30/09.</p></div>
         </div>
-        <details style="margin-top:10px"><summary class="fs-sub" style="cursor:pointer">Parametri ${anno}</summary>
+        ${isAdmin() ? `<details style="margin-top:10px"><summary class="fs-sub" style="cursor:pointer">Parametri ${anno}</summary>
           <form id="fsPar">
             <label>Coefficiente di redditività %<input name="coefficiente" type="number" step="0.01" value="${p.coefficiente}"></label>
             <label>Imposta sostitutiva %<input name="imposta" type="number" step="0.01" value="${p.imposta}"></label>
@@ -159,13 +161,13 @@
             <label>2ª aliquota INPS %<input name="inps_aliquota2" type="number" step="0.01" value="${p.inps_aliquota2}"></label>
             <label style="display:flex;gap:6px;align-items:center"><input name="riduzione_35" type="checkbox" ${p.riduzione_35 ? "checked" : ""}> Riduzione contributiva 35%</label>
             <button class="primary" type="submit">Salva parametri ${anno}</button>
-          </form></details>
+          </form></details>` : ""}
         <div class="fs-tip"></div>`;
 
-      view.querySelector("#dlCard").before(card);
+      anchor().before(card);
       const redraw = () => { card.remove(); draw(); };
       card.querySelector("#fsAnno").onchange = (e) => { anno = Number(e.target.value); redraw(); };
-      card.querySelector("#fsPar").onsubmit = async (e) => {
+      if (isAdmin()) card.querySelector("#fsPar").onsubmit = async (e) => {
         e.preventDefault();
         const f = new FormData(e.target), dati = {};
         for (const k of Object.keys(DEF)) dati[k] = k === "riduzione_35" ? f.has(k) : k === "gestione" ? f.get(k) : Number(f.get(k));
