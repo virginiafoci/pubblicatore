@@ -100,12 +100,12 @@
         <div class="hm-tw"><table><tr><th>Cliente</th><th class="num" title="Post al mese previsti dal contratto">Contratto</th><th class="num" title="Post del mese programmati o pubblicati">Nel mese</th><th class="num" title="Post che mancano per arrivare al contratto">Mancano</th><th class="num">7 gg</th><th class="num">Pubbl. mese</th><th class="num">Errori</th><th>Meta</th><th>Pilota</th></tr>${rows || `<tr><td colspan="9" class="note">Nessun cliente.</td></tr>`}</table></div>
         <p class="note">Clicca un cliente per aprire il suo calendario.</p></div>
     </div>
-    <div class="card" style="margin-top:16px"><h3>In arrivo nella dashboard</h3>
+    ${isAdmin() ? `<div class="card" style="margin-top:16px"><h3>In arrivo nella dashboard</h3>
       <div class="hm-soon">
         <div><b>Scadenze</b>siti, domini e pagamenti</div>
         <div><b>Fatture</b>da emettere ogni mese</div>
         <div><b>Lavori</b>il registro condiviso con Nico</div>
-      </div></div>`;
+      </div></div>` : ""}`;
 
     if (S.view !== "home") return; // l'utente ha cambiato vista mentre caricavo
     $("view").innerHTML = h;
