@@ -16,11 +16,11 @@
   document.head.appendChild(css);
   const dlg = document.createElement("dialog"); dlg.id = "cfDlg"; document.body.appendChild(dlg);
 
-  function ask(clientIds, nPost) {
+  function ask(clientIds, nPost, accountIds) {
     const ids = [...new Set(clientIds)].filter(Boolean);
     const clis = ids.map(clientOf).filter(Boolean);
     const nomi = clis.map(c => c.name);
-    const pages = S.accounts.filter(a => ids.includes(a.client_id))
+    const pages = S.accounts.filter(a => accountIds?.length ? accountIds.includes(a.id) : ids.includes(a.client_id))
       .map(a => [a.page_name && "Facebook: " + a.page_name, a.ig_username && "Instagram: @" + a.ig_username].filter(Boolean).join(" · ")).filter(Boolean);
     const one = nomi.length === 1;
     dlg.innerHTML = `<p class="q">${nPost > 1 ? `Questi ${nPost} post sono per` : "Questo post è per"}</p>
@@ -43,7 +43,7 @@
   save = async function (asCopy = false) {
     if (!asCopy && $("pStatus").value === "programmato") {
       const acc = accOf($("pAccount").value);
-      if (acc && !(await ask([acc.client_id], 1))) return toast("Non ho programmato nulla");
+      if (acc && !(await ask([acc.client_id], 1, [acc.id]))) return toast("Non ho programmato nulla");
     }
     return origSave(asCopy);
   };
@@ -58,7 +58,7 @@
     const posts = ids.map(id => S.posts.find(p => p.id === id)).filter(Boolean);
     if (!posts.length) return;
     e.stopImmediatePropagation(); e.preventDefault();
-    if (!(await ask(posts.map(p => p.client_id), posts.length))) return toast("Non ho programmato nulla");
+    if (!(await ask(posts.map(p => p.client_id), posts.length, posts.map(p => p.account_id).filter(Boolean)))) return toast("Non ho programmato nulla");
     pass = true; try { b.click(); } finally { pass = false; }
   }, true);
 })();
