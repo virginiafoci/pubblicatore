@@ -309,7 +309,7 @@ $("btnLogout").onclick = async () => { await sb.auth.signOut(); boot(); };
 async function loadAll() {
   const since = new Date(Date.now() - 400 * 864e5).toISOString();
   const q = await Promise.all([
-    sb.from("clients").select("*").order("name"),
+    sb.from("clients").select("*").eq("archived", false).order("name"),   // i clienti archiviati non compaiono
     sb.from("accounts").select("*").order("page_name"),
     (async () => { // a pagine da 1000: con lo storico importato i post superano il limite di una sola richiesta
       let all = [];
