@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pubblicatore</title>
+<title>Aura</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#17151f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pubblicatore">
+<meta name="apple-mobile-web-app-title" content="Aura">
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -125,7 +125,7 @@
 
 <div id="app" hidden>
   <header>
-    <h1>Pubblicatore</h1>
+    <h1>Aura</h1>
     <nav id="nav">
       <button data-v="calendario" class="on">Calendario</button>
       <button data-v="elenco">Elenco</button>
@@ -791,7 +791,7 @@ $("iGo").onclick = async () => {
 const NEEDS_PW = /type=(invite|recovery)/.test(location.hash);
 async function askPassword() {
   for (;;) {
-    const np = prompt("Scegli la tua password per il Pubblicatore (almeno 10 caratteri):");
+    const np = prompt("Scegli la tua password per Aura (almeno 10 caratteri):");
     if (np === null) return;
     if (np.length < 10) { alert("Troppo corta: almeno 10 caratteri."); continue; }
     const { error } = await sb.auth.updateUser({ password:np });
