@@ -621,8 +621,8 @@ function vTeam() {
     <div class="row"><input id="tEmail" type="email" placeholder="email@esempio.it" style="flex:1"><button class="primary" id="tInvite">Invia invito</button></div>
     <p class="note">Riceverà un'email per impostare la password. Vedrà solo i clienti che spunti qui sotto; non potrà collegare account né gestire il team.</p></div>
     <table><tr><th>Persona</th><th>Ruolo</th>${S.clients.map(c => `<th style="text-align:center">${esc(c.name)}</th>`).join("")}</tr>
-    ${S.profiles.map(u => `<tr><td>${esc(u.email)}</td><td>${u.user_id === S.me.user_id ? "admin (tu)" : `<select data-role="${u.user_id}" style="width:auto"><option ${u.role === "collaboratore" ? "selected" : ""}>collaboratore</option><option ${u.role === "admin" ? "selected" : ""}>admin</option></select>`}</td>
-      ${S.clients.map(c => `<td style="text-align:center">${u.role === "admin" ? "✔︎" : `<input type="checkbox" data-mem="${u.user_id}|${c.id}" ${S.members.some(m => m.user_id === u.user_id && m.client_id === c.id) ? "checked" : ""}>`}</td>`).join("")}</tr>`).join("")}</table>`;
+    ${S.profiles.map(u => `<tr><td>${esc(u.email)}</td><td>${u.user_id === S.me.user_id ? "admin (tu)" : `<select data-role="${u.user_id}" style="width:auto"><option ${u.role === "collaboratore" ? "selected" : ""}>collaboratore</option><option ${u.role === "admin" ? "selected" : ""}>admin</option><option ${u.role === "commercialista" ? "selected" : ""}>commercialista</option></select>`}</td>
+      ${S.clients.map(c => `<td style="text-align:center">${u.role === "admin" ? "✔︎" : u.role === "commercialista" ? "–" : `<input type="checkbox" data-mem="${u.user_id}|${c.id}" ${S.members.some(m => m.user_id === u.user_id && m.client_id === c.id) ? "checked" : ""}>`}</td>`).join("")}</tr>`).join("")}</table>`;
   $("tInvite").onclick = async () => {
     try { await fn("azioni", { azione:"invita", email:$("tEmail").value, clienti:[] }); toast("Invito inviato: ora spunta i suoi clienti"); loadAll(); } catch (e) { toast(e.message); }
   };
@@ -819,3 +819,4 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 <script src="scadenze.js"></script>
 <script src="fatture.js"></script>
 <script src="fiscale.js"></script>
+<script src="commercialista.js"></script>
