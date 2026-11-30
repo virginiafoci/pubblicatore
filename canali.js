@@ -20,6 +20,7 @@
     { k: "linkedin_persona", t: "LinkedIn profilo", link: "linkedin_profilo", note: "profilo personale" },
     { k: "threads", t: "Threads", link: "threads", note: "l'account va prima aggiunto come tester dell'app" },
     { k: "google_business", t: "Google Business", link: "google", note: "collega in una volta tutte le schede che gestisci" },
+    { k: "youtube", t: "YouTube", link: "youtube", note: "scegli il canale del cliente quando Google te lo chiede" },
     { k: "telegram", t: "Telegram", tg: true },
   ];
   const box = document.createElement("div"); box.className = "ch-box"; box.style.display = "none";
