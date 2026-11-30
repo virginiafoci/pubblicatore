@@ -652,6 +652,7 @@ function openEditor(p, whenLocal) {
   const locked = p && LOCKED.includes(p.status);
   $("dlgTitle").textContent = p ? (locked ? "Post pubblicato (sola lettura)" : "Modifica post") : "Nuovo post";
   if (p?.account_id) $("pAccount").value = p.account_id;
+  else if (!p && S.client) { const acc = S.accounts.find(a => a.client_id === S.client); if (acc) $("pAccount").value = acc.id; else toast("Questo cliente non ha ancora account collegati: scegli l'account a mano"); }
   $("pWhen").value = p ? isoToRome(p.scheduled_at) : (whenLocal ?? isoToRome(new Date(Date.now() + 36e5).toISOString()));
   $("pStatus").value = p ? (["bozza", "da_approvare", "programmato"].includes(p.status) ? p.status : "programmato") : "programmato";
   $("pFb").checked = p ? p.to_facebook : true; $("pIg").checked = p ? p.to_instagram : true;
