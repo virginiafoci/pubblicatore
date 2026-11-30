@@ -76,7 +76,7 @@
         <div class="row"><button type="button" class="sm primary" id="rtApply">Usa questa foto</button><button type="button" class="sm" id="rtClose">Annulla</button></div>
         <p class="note" style="margin:4px 0 0">L'originale resta in libreria.</p></div></div>`;
     const cv = document.getElementById("rtCv");
-    let raf = 0; const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { try { render(cv, 700); } catch (e) { box.innerHTML = `<p class="note">Questa foto non si può ritoccare qui.</p>`; } }); };
+    let raf = 0; const redraw = () => { clearTimeout(raf); raf = setTimeout(() => { try { render(cv, 700); } catch (e) { box.innerHTML = `<p class="note">Questa foto non si può ritoccare qui.</p>`; } }, 30); };
     redraw();
     box.querySelectorAll("input[type=range]").forEach(r => r.oninput = () => { open.v[r.dataset.k] = +r.value; document.getElementById("rtV_" + r.dataset.k).textContent = r.value; redraw(); });
     document.getElementById("rtRot").onclick = () => { open.rot = (open.rot + 90) % 360; redraw(); };
@@ -104,7 +104,7 @@
     const items = document.querySelectorAll("#fmItems .fm-item");
     items.forEach(el => {
       const i = +el.dataset.i, path = S.sel[i];
-      if (!path || isVideo(path) || el.querySelector("[data-rt]")) return;
+      if (!path || isVideo(path) || /^https?:/.test(path) || el.querySelector("[data-rt]")) return;
       const act = el.querySelector(".act"); if (!act) return;
       const b = document.createElement("button"); b.type = "button"; b.className = "sm"; b.dataset.rt = i; b.textContent = "🎨 Ritocca";
       b.onclick = () => start(i); act.appendChild(b);
