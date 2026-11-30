@@ -63,7 +63,7 @@
       out.push({ data:`${y}-11-30`, cosa:`2° acconto ${y}: imposta sostitutiva e contributi INPS sull'eccedenza`, importo:null });
       [[0, `${y}-05-31`], [1, `${y}-09-30`], [2, `${y}-11-30`], [3, `${y + 1}-02-28`]].forEach(([q, d]) => {
         const n = bolli(y, q);
-        out.push({ data:d, cosa:`Imposta di bollo fatture elettroniche, ${q + 1}° trimestre ${y}${n ? ` (${n} fatture)` : ""}`, importo: n ? n * 2 : null, bollo:true, n });
+        out.push({ data:d, cosa:`Imposta di bollo fatture elettroniche, ${q + 1}° trimestre ${y}${n ? ` (${n} ${n === 1 ? "fattura" : "fatture"})` : ""}`, importo: n ? n * 2 : null, bollo:true, n });
       });
     }
     const fine = new Date(new Date(oggi).getTime() + 365 * 86400000).toISOString().slice(0, 10);
@@ -184,4 +184,5 @@
   }
 
   new MutationObserver(() => draw()).observe($("view"), { childList:true });
+  setInterval(draw, 2000); // il riquadro scadenze arriva dopo: controllo finché c'è
 })();
