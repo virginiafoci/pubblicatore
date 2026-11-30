@@ -36,6 +36,8 @@
         sb.from("jobs").select("*").order("scadenza", { ascending:true, nullsFirst:false }).order("richiesta_il", { ascending:false }),
       ]);
       if (e1) throw e1; if (e2) throw e2;
+      let fic = null;
+      try { fic = await fn("fic", { azione: "stato" }); } catch (_) { fic = null; }
       if (S.view !== "home" || view.querySelector("#fxInv")) return;
       const oggiMese = romeDay(new Date().toISOString()).slice(0, 7);
 
@@ -54,11 +56,24 @@
             <td class="num">${eur(r.imponibile)}</td>
             <td class="fx-acts" data-inv="${r.id}">${r.stato === "emessa"
               ? `<button data-fx="incassata">Incassata</button>`
-              : `<button data-fx="emessa">Emessa</button>`}</td></tr>`).join("")).join("");
+              : (fic?.collegato && !r.fic_doc_id ? `<button data-fic="crea" title="Crea la fattura in Fatture in Cloud, senza inviarla">Prepara</button> ` : "")
+                + (fic?.collegato && r.fic_doc_id && r.fic_stato === "creata" ? `<button data-fic="invia" class="primary">Invia allo SdI</button> ` : "")
+                + `<button data-fx="emessa" title="Segna come emessa a mano">Emessa</button>`}
+              ${r.fic_doc_id ? `<div class="fx-sub">Fatture in Cloud: ${esc(r.fic_stato ?? "")}</div>` : ""}${r.fic_errore ? `<div class="fx-sub bad">${esc(r.fic_errore)}</div>` : ""}</td></tr>`).join("")).join("");
       };
       const card = document.createElement("div");
       card.className = "card fx-card"; card.id = "fxInv"; card.style.marginTop = "16px";
-      card.innerHTML = `<h3>Fatture da emettere</h3>
+      const ficBox = !fic ? "" : fic.collegato
+        ? `<p class="note" style="margin:0 0 8px">Fatture in Cloud collegato${fic.azienda ? `: ${esc(fic.azienda)}` : ""}. "Prepara" crea la fattura senza inviarla; "Invia allo SdI" la manda all'Agenzia delle Entrate dopo la tua conferma.</p>`
+        : fic.app
+          ? `<p class="note" style="margin:0 0 8px">Fatture in Cloud: app pronta. <button id="fxFicLogin" class="primary">Collega Fatture in Cloud</button></p>`
+          : `<details class="fx-fic" style="margin:0 0 10px"><summary class="note" style="cursor:pointer">Collega Fatture in Cloud</summary>
+              <p class="note" style="margin:6px 0">In Fatture in Cloud: Impostazioni, Sviluppatori, Crea app privata con "OAuth 2.0". Come URL di reindirizzamento incolla:<br><code style="user-select:all">${esc(fic.redirect)}</code></p>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+                <input id="fxFicId" placeholder="Client ID" autocomplete="off">
+                <input id="fxFicSec" type="password" placeholder="Client Secret" autocomplete="off">
+                <button id="fxFicSave" class="primary">Salva e collega</button></div></details>`;
+      card.innerHTML = `<h3>Fatture da emettere</h3>${ficBox}
         <div class="fx-tot"><div><b>${eur(sum(adesso))}</b>da emettere adesso</div><div><b>${eur(sum(dopo))}</b>da emettere più avanti</div><div><b>${eur(sum(emesse))}</b>emesse, da incassare</div></div>
         <div class="hm-tw"><table><tr><th>Mese</th><th>Cosa</th><th>Stato</th><th class="num">Imponibile</th><th></th></tr>
         ${righe(adesso) || `<tr><td colspan="5" class="note">Niente da emettere.</td></tr>`}
@@ -109,6 +124,45 @@
       view.querySelectorAll(".card").forEach(c => { const s = c.querySelector(".hm-soon"); if (s && !s.children.length) c.remove(); });
 
       const redraw = () => { card.remove(); jcard.remove(); draw(); };
+      const goLogin = async () => { const { url } = await fn("fic", { azione: "login_url" }); location.href = url; };
+      const lg = card.querySelector("#fxFicLogin"); if (lg) lg.onclick = () => goLogin().catch(e => toast(e.message));
+      const sv = card.querySelector("#fxFicSave");
+      if (sv) sv.onclick = async () => {
+        const id = card.querySelector("#fxFicId"), sec = card.querySelector("#fxFicSec");
+        try { await fn("fic", { azione: "salva_app", client_id: id.value, client_secret: sec.value }); sec.value = ""; await goLogin(); }
+        catch (e) { toast(e.message); }
+      };
+      card.querySelectorAll("[data-fic]").forEach(b => b.onclick = async () => {
+        const td = b.closest("[data-inv]"), id = td.dataset.inv, row = inv.find(x => x.id === id);
+        if (b.dataset.fic === "crea") {
+          td.innerHTML = `<input placeholder="Cerca cliente in Fatture in Cloud" style="width:180px"> <select style="width:180px"><option value="">scrivi per cercare</option></select>
+            <input type="number" step="0.01" value="${row.imponibile ?? ""}" placeholder="Importo" style="width:80px"> <button class="primary">Crea</button> <button>Annulla</button>`;
+          const [q, imp] = td.querySelectorAll("input"), sel = td.querySelector("select"), [ok, no] = td.querySelectorAll("button");
+          let t; q.value = row.cliente.split(" (")[0]; 
+          const cerca = async () => { try { const { clienti } = await fn("fic", { azione: "clienti", q: q.value });
+            sel.innerHTML = clienti.length ? clienti.map(c => `<option value="${c.id}">${esc(c.nome)}${c.piva ? " · " + esc(c.piva) : ""}</option>`).join("") : `<option value="">nessun cliente: aggiungilo in Fatture in Cloud</option>`; } catch (e) { toast(e.message); } };
+          q.oninput = () => { clearTimeout(t); t = setTimeout(cerca, 400); }; cerca();
+          no.onclick = redraw;
+          ok.onclick = async () => { ok.disabled = true;
+            try { const r = await fn("fic", { azione: "crea", invoice_id: id, fic_client_id: sel.value, imponibile: imp.value });
+              toast(`Fattura ${r.numero ?? ""} creata in Fatture in Cloud (totale ${eur(r.totale)}): controllala e poi inviala`); redraw(); }
+            catch (e) { toast(e.message); ok.disabled = false; } };
+          return;
+        }
+        // invio allo SdI: conferma grande e esplicita
+        const ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:99999";
+        ov.innerHTML = `<div style="background:#fff;border-radius:14px;padding:24px;width:min(440px,92vw);display:grid;gap:12px">
+          <h3 style="margin:0">Inviare la fattura all'Agenzia delle Entrate?</h3>
+          <p style="margin:0">Fattura ${esc(row.numero ?? "")} per <b>${esc(row.cliente)}</b>, imponibile ${eur(row.imponibile)}.</p>
+          <p style="margin:0;color:#b42318">Una volta inviata allo SdI non si può annullare: si corregge solo con una nota di credito.</p>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button id="fxNo" class="primary">No, aspetta</button><button id="fxSi">Sì, invia</button></div></div>`;
+        document.body.appendChild(ov); ov.querySelector("#fxNo").focus();
+        ov.querySelector("#fxNo").onclick = () => ov.remove();
+        ov.querySelector("#fxSi").onclick = async () => { ov.remove();
+          try { await fn("fic", { azione: "invia", invoice_id: id, conferma: true }); toast("Fattura inviata allo SdI"); }
+          catch (e) { toast(e.message); } redraw(); };
+      });
       card.querySelectorAll("[data-fx]").forEach(b => b.onclick = async () => {
         const td = b.closest("[data-inv]"), id = td.dataset.inv;
         if (b.dataset.fx === "emessa") {
@@ -152,5 +206,8 @@
     finally { busy = false; }
   }
 
+  const qp = new URLSearchParams(location.search).get("fic");
+  if (qp) { setTimeout(() => toast(qp === "ok" ? "Fatture in Cloud collegato" : "Collegamento a Fatture in Cloud non riuscito: riprova"), 1500);
+    history.replaceState(null, "", location.pathname); }
   new MutationObserver(() => draw()).observe($("view"), { childList:true });
 })();
