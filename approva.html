@@ -18,6 +18,7 @@
   .head { padding:12px 14px; display:flex; justify-content:space-between; gap:10px; align-items:center; }
   .slides { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#eee; }
   .slides img, .slides video { width:100%; flex:none; aspect-ratio:4/5; object-fit:cover; scroll-snap-align:start; }
+  .slides video { aspect-ratio:9/16; max-height:78vh; object-fit:contain; background:#000; }
   .txt { padding:12px 14px; white-space:pre-wrap; font-size:15px; }
   .lbl { font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); padding:10px 14px 0; }
   .act { padding:12px 14px 16px; border-top:1px solid var(--line); }
@@ -59,7 +60,8 @@ async function load() {
   $("intro").textContent = todo ? `${todo} post da approvare. Scorri le immagini, leggi i testi e conferma o chiedi una modifica.` : "Nessun post in attesa: è tutto approvato. Grazie!";
   $("list").innerHTML = j.posts.map(p => {
     const when = new Date(p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
-    const media = p.images.map(i => /\.(mp4|mov)$/i.test(i) ? `<video src="${j.media}${encodeURI(i)}" controls playsinline></video>` : `<img src="${j.media}${encodeURI(i)}" loading="lazy" alt="">`).join("");
+    const src = (i) => /^https?:\/\//.test(i) ? i : `${j.media}${encodeURI(i)}`;
+    const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? `<video src="${src(i)}#t=0.1" controls playsinline preload="metadata"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     const badge = p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : `<span class="badge done">approvato ✓</span>`;
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
