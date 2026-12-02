@@ -75,7 +75,7 @@ async function load() {
       ${media ? `<div class="slides">${media}</div>` : ""}
       ${same ? `<div class="txt">${esc(p.caption_facebook || p.caption_instagram)}</div>`
              : `<div class="lbl">Testo Facebook</div><div class="txt">${esc(p.caption_facebook)}</div><div class="lbl">Testo Instagram</div><div class="txt">${esc(p.caption_instagram)}</div>`}
-      <div class="save"><button data-dl="${p.id}">⬇ Scarica ${p.images.some(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i)) ? "video" : "foto"}</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}">📤 Condividi</button><span class="st" id="s-${p.id}"></span></div>
+      <div class="save"><button data-dl="${p.id}">⬇ Scarica ${p.images.some(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i)) ? "video" : "foto"}</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}" class="ok">💬 Invia su WhatsApp</button><span class="st" id="s-${p.id}"></span></div>
       ${p.first_comment ? `<div class="lbl">Primo commento</div><div class="txt">${esc(p.first_comment)}</div>` : ""}
       ${p.client_note ? `<div class="msg">💬 ${esc(p.client_note)}</div>` : ""}
       ${p.status === "da_approvare" ? `<div class="act"><textarea id="n-${p.id}" maxlength="1500" placeholder="Nota facoltativa, oppure cosa vuoi modificare"></textarea>
@@ -87,6 +87,7 @@ async function load() {
   document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => scarica(b.dataset.dl));
   document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copia(b.dataset.cp));
   document.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => condividi(b.dataset.sh));
+  preparaInAnticipo();
 }
 const stato = (id, t) => { const e = $(`s-${id}`); if (e) e.textContent = t; };
 const nomeFile = (u, i) => { const n = decodeURIComponent(u.split("?")[0].split("/").pop() || `file-${i + 1}`).replace(/^\d{10,}-/, ""); return n; };
@@ -119,16 +120,30 @@ async function copia(id) {
     try { document.execCommand("copy"); stato(id, "Testo copiato ✓"); } catch { stato(id, "Copia non riuscita"); } t.remove();
   }
 }
+function preparaInAnticipo() {
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((voci) => voci.forEach(v => {
+    if (!v.isIntersecting) return;
+    const id = v.target.id.slice(2); io.unobserve(v.target);
+    const p = window.__posts[id];
+    if (p && !p.cache && !p.loading) { p.loading = prendiFile(id).then(f => { p.cache = f; stato(id, ""); }).catch(() => { p.loading = null; stato(id, ""); }); }
+  }), { threshold: 0.3 });
+  document.querySelectorAll(".card").forEach(c => io.observe(c));
+}
 async function condividi(id) {
   const p = window.__posts[id];
   if (navigator.clipboard) navigator.clipboard.writeText(p.testo).catch(() => {});
-  if (!p.cache) {
-    try { p.cache = await prendiFile(id); } catch { stato(id, "Condivisione non riuscita, usa Scarica"); return; }
-    if (navigator.canShare && navigator.canShare({ files: p.cache })) { stato(id, "Pronto: tocca di nuovo Condividi"); return; }
-    await scarica(id); stato(id, "File scaricati e testo copiato ✓"); return;
+  const puoFile = (f) => navigator.canShare && navigator.canShare({ files: f });
+  if (p.cache && puoFile(p.cache)) {
+    try { await navigator.share({ files: p.cache, text: p.testo }); stato(id, "Inviato ✓"); }
+    catch (e) { stato(id, e && e.name === "AbortError" ? "" : "Invio non riuscito, riprova"); }
+    return;
   }
-  try { await navigator.share({ files: p.cache, text: p.testo }); stato(id, "Testo copiato ✓ incollalo nel post"); }
-  catch (e) { stato(id, e && e.name === "AbortError" ? "" : "Condivisione non riuscita, usa Scarica"); }
+  if (!navigator.canShare) { window.open(`https://wa.me/?text=${encodeURIComponent(p.testo + "\n\n" + p.files.join("\n"))}`, "_blank"); return; }
+  stato(id, "Un attimo, sto preparando il video…");
+  try { p.cache = await (p.loading || prendiFile(id)); } catch { stato(id, "Caricamento non riuscito, riprova"); return; }
+  if (puoFile(p.cache)) stato(id, "Pronto: tocca di nuovo Invia su WhatsApp");
+  else { window.open(`https://wa.me/?text=${encodeURIComponent(p.testo + "\n\n" + p.files.join("\n"))}`, "_blank"); }
 }
 async function send(id, esito) {
   const nota = $(`n-${id}`).value.trim();
