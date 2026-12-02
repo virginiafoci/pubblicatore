@@ -75,7 +75,7 @@ async function load() {
       ${media ? `<div class="slides">${media}</div>` : ""}
       ${same ? `<div class="txt">${esc(p.caption_facebook || p.caption_instagram)}</div>`
              : `<div class="lbl">Testo Facebook</div><div class="txt">${esc(p.caption_facebook)}</div><div class="lbl">Testo Instagram</div><div class="txt">${esc(p.caption_instagram)}</div>`}
-      <div class="save"><button data-dl="${p.id}">⬇ Scarica ${p.images.some(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i)) ? "video" : "foto"}</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}" class="ok">💬 Invia su WhatsApp</button><span class="st" id="s-${p.id}"></span></div>
+      <div class="save"><button data-dl="${p.id}">⬇ Scarica ${p.images.some(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i)) ? "video" : "foto"} e testo</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}" class="ok">💬 Invia su WhatsApp</button><span class="st" id="s-${p.id}"></span></div>
       ${p.first_comment ? `<div class="lbl">Primo commento</div><div class="txt">${esc(p.first_comment)}</div>` : ""}
       ${p.client_note ? `<div class="msg">💬 ${esc(p.client_note)}</div>` : ""}
       ${p.status === "da_approvare" ? `<div class="act"><textarea id="n-${p.id}" maxlength="1500" placeholder="Nota facoltativa, oppure cosa vuoi modificare"></textarea>
@@ -110,7 +110,14 @@ async function scarica(id) {
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       await new Promise(r => setTimeout(r, 400));
     }
-    stato(id, files.length > 1 ? `${files.length} file scaricati ✓` : "Scaricato ✓");
+    const testo = window.__posts[id].testo;
+    if (testo) {
+      const base = (files[0]?.name || "post").replace(/\.[^.]+$/, "");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([testo], { type: "text/plain;charset=utf-8" })); a.download = `${base}-testo.txt`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      if (navigator.clipboard) navigator.clipboard.writeText(testo).catch(() => {});
+    }
+    stato(id, `${files.length > 1 ? files.length + " file" : "File"} e testo scaricati ✓`);
   } catch { stato(id, "Download non riuscito, riprova"); }
 }
 async function copia(id) {
