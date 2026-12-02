@@ -130,6 +130,12 @@ function preparaInAnticipo() {
   }), { threshold: 0.3 });
   document.querySelectorAll(".card").forEach(c => io.observe(c));
 }
+async function apriApp(id) {
+  const p = window.__posts[id];
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!mobile) { await scarica(id); stato(id, "Video scaricato e testo copiato ✓ trascinalo nella chat WhatsApp"); }
+  location.href = `whatsapp://send?text=${encodeURIComponent(p.testo)}`;
+}
 async function condividi(id) {
   const p = window.__posts[id];
   if (navigator.clipboard) navigator.clipboard.writeText(p.testo).catch(() => {});
@@ -139,11 +145,11 @@ async function condividi(id) {
     catch (e) { stato(id, e && e.name === "AbortError" ? "" : "Invio non riuscito, riprova"); }
     return;
   }
-  if (!navigator.canShare) { window.open(`https://wa.me/?text=${encodeURIComponent(p.testo + "\n\n" + p.files.join("\n"))}`, "_blank"); return; }
+  if (!navigator.canShare) { apriApp(id); return; }
   stato(id, "Un attimo, sto preparando il video…");
   try { p.cache = await (p.loading || prendiFile(id)); } catch { stato(id, "Caricamento non riuscito, riprova"); return; }
   if (puoFile(p.cache)) stato(id, "Pronto: tocca di nuovo Invia su WhatsApp");
-  else { window.open(`https://wa.me/?text=${encodeURIComponent(p.testo + "\n\n" + p.files.join("\n"))}`, "_blank"); }
+  else { apriApp(id); }
 }
 async function send(id, esito) {
   const nota = $(`n-${id}`).value.trim();
