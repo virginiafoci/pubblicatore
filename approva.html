@@ -64,7 +64,7 @@ async function load() {
     const badge = p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : `<span class="badge done">approvato ✓</span>`;
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
     return `<div class="card" id="c-${p.id}">
-      <div class="head"><div><b style="text-transform:capitalize">${esc(when)}</b><div class="muted">${esc(where)}${p.images.length > 1 ? ` · carosello di ${p.images.length}` : ""}</div></div>${badge}</div>
+      <div class="head"><div><b>${esc(when.charAt(0).toUpperCase() + when.slice(1))}</b><div class="muted">${esc(where)}${p.images.length > 1 ? ` · carosello di ${p.images.length}` : ""}</div></div>${badge}</div>
       ${media ? `<div class="slides">${media}</div>` : ""}
       ${same ? `<div class="txt">${esc(p.caption_facebook || p.caption_instagram)}</div>`
              : `<div class="lbl">Testo Facebook</div><div class="txt">${esc(p.caption_facebook)}</div><div class="lbl">Testo Instagram</div><div class="txt">${esc(p.caption_instagram)}</div>`}
