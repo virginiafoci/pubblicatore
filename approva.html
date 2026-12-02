@@ -31,6 +31,9 @@
   .row { display:flex; gap:8px; flex-wrap:wrap; }
   .msg { background:#e7f4ea; padding:10px 14px; }
   .err { color:var(--warn); }
+  .save { padding:10px 14px 14px; display:flex; gap:8px; flex-wrap:wrap; }
+  .save button { font-size:14px; padding:8px 12px; }
+  .save .st { font-size:13px; color:var(--accent); align-self:center; }
 </style>
 </head>
 <body>
@@ -58,18 +61,21 @@ async function load() {
   $("title").textContent = j.cliente?.name ?? "";
   const todo = j.posts.filter(p => p.status === "da_approvare").length;
   $("intro").textContent = todo ? `${todo} post da approvare. Scorri le immagini, leggi i testi e conferma o chiedi una modifica.` : "Nessun post in attesa: è tutto approvato. Grazie!";
+  window.__posts = {};
   $("list").innerHTML = j.posts.map(p => {
     const when = new Date(p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
     const src = (i) => /^https?:\/\//.test(i) ? i : `${j.media}${encodeURI(i)}`;
     const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? `<video src="${src(i)}#t=0.1" controls playsinline preload="metadata"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     const badge = p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : `<span class="badge done">approvato ✓</span>`;
+    window.__posts[p.id] = { files: p.images.map(src), testo: p.caption_instagram || p.caption_facebook || "" };
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
     return `<div class="card" id="c-${p.id}">
       <div class="head"><div><b>${esc(when.charAt(0).toUpperCase() + when.slice(1))}</b><div class="muted">${esc(where)}${p.images.length > 1 ? ` · carosello di ${p.images.length}` : ""}</div></div>${badge}</div>
       ${media ? `<div class="slides">${media}</div>` : ""}
       ${same ? `<div class="txt">${esc(p.caption_facebook || p.caption_instagram)}</div>`
              : `<div class="lbl">Testo Facebook</div><div class="txt">${esc(p.caption_facebook)}</div><div class="lbl">Testo Instagram</div><div class="txt">${esc(p.caption_instagram)}</div>`}
+      <div class="save"><button data-dl="${p.id}">⬇ Scarica ${p.images.some(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i)) ? "video" : "foto"}</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}">📤 Condividi</button><span class="st" id="s-${p.id}"></span></div>
       ${p.first_comment ? `<div class="lbl">Primo commento</div><div class="txt">${esc(p.first_comment)}</div>` : ""}
       ${p.client_note ? `<div class="msg">💬 ${esc(p.client_note)}</div>` : ""}
       ${p.status === "da_approvare" ? `<div class="act"><textarea id="n-${p.id}" maxlength="1500" placeholder="Nota facoltativa, oppure cosa vuoi modificare"></textarea>
@@ -78,6 +84,51 @@ async function load() {
   }).join("");
   document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => send(b.dataset.ok, "approva"));
   document.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => send(b.dataset.mod, "modifica"));
+  document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => scarica(b.dataset.dl));
+  document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copia(b.dataset.cp));
+  document.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => condividi(b.dataset.sh));
+}
+const stato = (id, t) => { const e = $(`s-${id}`); if (e) e.textContent = t; };
+const nomeFile = (u, i) => { const n = decodeURIComponent(u.split("?")[0].split("/").pop() || `file-${i + 1}`).replace(/^\d{10,}-/, ""); return n; };
+async function prendiFile(id) {
+  const p = window.__posts[id];
+  if (p.cache) return p.cache;
+  stato(id, "Preparo i file…");
+  const out = [];
+  for (const [i, u] of p.files.entries()) {
+    const b = await fetch(u).then(r => { if (!r.ok) throw new Error(); return r.blob(); });
+    out.push(new File([b], nomeFile(u, i), { type: b.type || (/\.mp4/i.test(u) ? "video/mp4" : "image/jpeg") }));
+  }
+  return out;
+}
+async function scarica(id) {
+  try {
+    const files = await prendiFile(id);
+    for (const f of files) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      await new Promise(r => setTimeout(r, 400));
+    }
+    stato(id, files.length > 1 ? `${files.length} file scaricati ✓` : "Scaricato ✓");
+  } catch { stato(id, "Download non riuscito, riprova"); }
+}
+async function copia(id) {
+  try { await navigator.clipboard.writeText(window.__posts[id].testo); stato(id, "Testo copiato ✓"); }
+  catch {
+    const t = document.createElement("textarea"); t.value = window.__posts[id].testo; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); stato(id, "Testo copiato ✓"); } catch { stato(id, "Copia non riuscita"); } t.remove();
+  }
+}
+async function condividi(id) {
+  const p = window.__posts[id];
+  if (navigator.clipboard) navigator.clipboard.writeText(p.testo).catch(() => {});
+  if (!p.cache) {
+    try { p.cache = await prendiFile(id); } catch { stato(id, "Condivisione non riuscita, usa Scarica"); return; }
+    if (navigator.canShare && navigator.canShare({ files: p.cache })) { stato(id, "Pronto: tocca di nuovo Condividi"); return; }
+    await scarica(id); stato(id, "File scaricati e testo copiato ✓"); return;
+  }
+  try { await navigator.share({ files: p.cache, text: p.testo }); stato(id, "Testo copiato ✓ incollalo nel post"); }
+  catch (e) { stato(id, e && e.name === "AbortError" ? "" : "Condivisione non riuscita, usa Scarica"); }
 }
 async function send(id, esito) {
   const nota = $(`n-${id}`).value.trim();
