@@ -69,7 +69,7 @@ async function load() {
   $("list").innerHTML = j.posts.map(p => {
     const when = new Date(p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
     const src = (i) => /^https?:\/\//.test(i) ? i : `${j.media}${encodeURI(i)}`;
-    const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? `<video src="${src(i)}#t=0.1" controls playsinline preload="metadata"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
+    const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}"${p.cover_path ? ` poster="${src(p.cover_path)}"` : ""} controls playsinline preload="metadata" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     const badge = p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : `<span class="badge done">approvato ✓</span>`;
     const sc = p.status === "da_approvare" ? scadenza(p.scheduled_at, j.cliente?.approva_giorni ?? 2, j.cliente?.approva_ora ?? "10:00") : null;
