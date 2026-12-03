@@ -38,6 +38,10 @@
   .scad.vicina { background:#fff0dc; color:#9a5a00; }
   .scad.scaduta { background:#fde3d8; color:var(--warn); }
   .card.vicina { border-color:#f0b35a; } .card.scaduta { border-color:var(--warn); }
+  .tabs { display:flex; gap:6px; margin:16px 0 6px; background:#ebe6dc; padding:4px; border-radius:12px; }
+  .tabs button { flex:1; border:0; background:transparent; padding:9px 10px; border-radius:9px; font-size:15px; color:var(--muted); }
+  .tabs button.on { background:#fff; color:var(--ink); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .chi { padding:0 14px 12px; }
 </style>
 </head>
 <body>
@@ -45,9 +49,13 @@
   <div class="muted">Anteprima dei contenuti social</div>
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
+  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
+  <div id="vApp">
   <label class="muted">Il tuo nome (comparirà nell'approvazione)</label>
   <input id="name" maxlength="80" placeholder="Nome e cognome">
   <div id="list"></div>
+  </div>
+  <div id="vPub" hidden><p class="muted" id="pubIntro"></p><div id="pub"></div></div>
 </div>
 <script>
 const FN = `${window.CONFIG.SUPABASE_URL}/functions/v1/approva`;
@@ -57,6 +65,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<"
 const headers = { "Content-Type":"application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY };
 try { $("name").value = localStorage.getItem("approva_nome") ?? ""; } catch {}
 $("name").oninput = () => { try { localStorage.setItem("approva_nome", $("name").value); } catch {} };
+
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("vApp").hidden = b.dataset.tab !== "app";
+  $("vPub").hidden = b.dataset.tab !== "pub";
+  window.scrollTo(0, 0);
+});
 
 async function load() {
   const r = await fetch(`${FN}?t=${encodeURIComponent(token)}`, { headers });
@@ -89,6 +104,29 @@ async function load() {
       ${p.client_note ? `<div class="msg">💬 ${esc(p.client_note)}</div>` : ""}
       ${p.status === "da_approvare" ? `<div class="act"><textarea id="n-${p.id}" maxlength="1500" placeholder="Nota facoltativa, oppure cosa vuoi modificare"></textarea>
         <div class="row"><button class="ok" data-ok="${p.id}">Approvo</button><button data-mod="${p.id}">Chiedo una modifica</button></div><div class="err" id="e-${p.id}"></div></div>` : ""}
+    </div>`;
+  }).join("");
+  // storico dei pubblicati
+  const pubs = j.pubblicati ?? [];
+  $("tabApp").textContent = todo ? `Da approvare (${todo})` : "Da approvare";
+  $("tabPub").textContent = `Pubblicati (${pubs.length})`;
+  $("pubIntro").textContent = pubs.length ? "I contenuti già usciti, dal più recente: puoi rivederli, scaricarli o copiarne il testo." : "Qui troverai i contenuti già pubblicati.";
+  $("pub").innerHTML = pubs.map(p => {
+    const d = new Date(p.published_at || p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    const src = (i) => /^https?:\/\//.test(i) ? i : `${j.media}${encodeURI(i)}`;
+    const isV = (i) => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i);
+    const imgs = p.images ?? [];
+    const media = imgs.map(i => isV(i) ? `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}"${p.cover_path ? ` poster="${src(p.cover_path)}"` : ""} controls playsinline preload="metadata" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
+    const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
+    window.__posts[p.id] = { files: imgs.map(src), testo: p.caption_instagram || p.caption_facebook || "" };
+    const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
+    return `<div class="card">
+      <div class="head"><div><b>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</b><div class="muted">${esc(where)}${imgs.length > 1 ? ` · carosello di ${imgs.length}` : ""}</div></div><span class="badge done">pubblicato ✓</span></div>
+      ${media ? `<div class="slides">${media}</div>` : ""}
+      ${same ? `<div class="txt">${esc(p.caption_facebook || p.caption_instagram)}</div>`
+             : `<div class="lbl">Testo Facebook</div><div class="txt">${esc(p.caption_facebook)}</div><div class="lbl">Testo Instagram</div><div class="txt">${esc(p.caption_instagram)}</div>`}
+      <div class="save"><button data-dl="${p.id}">⬇ Scarica ${imgs.some(isV) ? "video" : "foto"} e testo</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}" class="ok">💬 Invia su WhatsApp</button><span class="st" id="s-${p.id}"></span></div>
+      ${p.approved_by ? `<div class="muted chi">Approvato da ${esc(p.approved_by)}${p.approved_at ? " il " + new Date(p.approved_at).toLocaleDateString("it-IT", { timeZone:"Europe/Rome" }) : ""}</div>` : ""}
     </div>`;
   }).join("");
   document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => send(b.dataset.ok, "approva"));
