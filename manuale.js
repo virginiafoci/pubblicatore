@@ -1,4 +1,4 @@
-// Aura - CLIENTI PUBBLICATI A MANO (02/12/2026)
+// Aura - CLIENTI PUBBLICATI A MANO (02/12/2026, casella pubblicato/programmato 04/12/2026)
 // Per i clienti di cui non abbiamo l'accesso alla pagina (es. Croce Bianca): i post si preparano in Aura,
 // il cliente li approva dal link, ma non escono da soli. Restano "approvati, da pubblicare a mano"
 // e da qui copi testo e foto e li segni come pubblicati. Il link si può mandare direttamente su WhatsApp.
@@ -61,6 +61,39 @@
     a.href = "https://wa.me/?text=" + encodeURIComponent(waText(url)); a.textContent = "Invia su WhatsApp";
     document.getElementById("lCopy")?.after(" ", a);
   }).observe(document.body, { childList: true, subtree: true });
+
+
+  // CASELLA "PUBBLICATO / PROGRAMMATO DA ME" (04/12/2026)
+  // Solo per i clienti pubblicati a mano (es. Croce Bianca) e solo per l'amministratrice:
+  // nell'elenco post, accanto a ogni post, una casella da spuntare quando il post e' stato
+  // pubblicato o programmato a mano su Facebook/Instagram. Spuntata -> stato "pubblicato";
+  // tolta la spunta -> torna "approvato, da pubblicare a mano". Aura non pubblica nulla da sola.
+  const ck = document.createElement("style");
+  ck.textContent = `.mn-flag{display:flex;gap:6px;align-items:center;font-size:12px;margin:0;padding:6px 8px;border-radius:10px;background:#eef6ee;border:1px solid #cfe6cf;white-space:nowrap;cursor:pointer}
+    .mn-flag.on{background:#d9f2dc;border-color:#8fd19a;font-weight:600}`;
+  document.head.appendChild(ck);
+  function flagBoxes() {
+    if (!S.client || !manual() || !isAdmin()) return;
+    document.querySelectorAll('#view .post [data-a="edit"][data-id]').forEach(btn => {
+      const col = btn.parentElement; if (!col || col.querySelector(".mn-flag")) return;
+      const p = S.posts.find(x => x.id === btn.dataset.id); if (!p) return;
+      const on = p.status === "pubblicato";
+      const lab = document.createElement("label");
+      lab.className = "mn-flag" + (on ? " on" : "");
+      lab.title = "Spunta quando l'hai pubblicato o programmato tu a mano";
+      lab.innerHTML = `<input type="checkbox" ${on ? "checked" : ""}> Pubblicato / programmato`;
+      col.appendChild(lab);
+      lab.querySelector("input").onchange = async (e) => {
+        const v = e.target.checked;
+        const when = new Date(p.scheduled_at) > new Date() ? p.scheduled_at : new Date().toISOString();
+        const upd = v ? { status: "pubblicato", published_at: when, error: null } : { status: "approvato", published_at: null };
+        const { error } = await sb.from("posts").update(upd).eq("id", p.id);
+        if (error) { e.target.checked = !v; return toast(error.message); }
+        toast(v ? "Segnato come pubblicato" : "Tolto dai pubblicati"); loadAll();
+      };
+    });
+  }
+  new MutationObserver(() => flagBoxes()).observe(document.body, { childList: true, subtree: true });
 
   const orig = render;
   render = function () { orig(); setTimeout(enhance, 50); };
