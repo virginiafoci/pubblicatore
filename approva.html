@@ -120,7 +120,7 @@ async function load() {
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     window.__posts[p.id] = { files: imgs.map(src), testo: p.caption_instagram || p.caption_facebook || "" };
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
-    return `<div class="card">
+    return `<div class="card" id="p-${p.id}">
       <div class="head"><div><b>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</b><div class="muted">${esc(where)}${imgs.length > 1 ? ` · carosello di ${imgs.length}` : ""}</div></div><span class="badge done">pubblicato ✓</span></div>
       ${media ? `<div class="slides">${media}</div>` : ""}
       ${same ? `<div class="txt">${esc(p.caption_facebook || p.caption_instagram)}</div>`
@@ -159,6 +159,23 @@ async function prendiFile(id) {
   return out;
 }
 async function scarica(id) {
+  const telefono = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const p0 = window.__posts[id];
+  if (telefono && navigator.share && navigator.canShare) {
+    // sul telefono: menu Condividi -> "Salva immagine/Salva video" = Rullino; il testo va negli appunti
+    if (navigator.clipboard && p0.testo) navigator.clipboard.writeText(p0.testo).catch(() => {});
+    if (p0.cache && navigator.canShare({ files: p0.cache })) {
+      try { await navigator.share({ files: p0.cache }); stato(id, "Salvato ✓ (testo copiato)"); }
+      catch (e) { stato(id, e && e.name === "AbortError" ? "" : "Non riuscito, riprova"); }
+      return;
+    }
+    stato(id, "Preparo i file…");
+    try { p0.cache = await (p0.loading || prendiFile(id)); } catch { stato(id, "Caricamento non riuscito, riprova"); return; }
+    if (navigator.canShare({ files: p0.cache })) {
+      try { await navigator.share({ files: p0.cache }); stato(id, "Salvato ✓ (testo copiato)"); return; }
+      catch (e) { if (e && e.name === "AbortError") { stato(id, ""); return; } stato(id, "Pronto: tocca di nuovo Scarica per salvarlo nel rullino"); return; }
+    }
+  }
   try {
     const files = await prendiFile(id);
     for (const f of files) {
@@ -223,6 +240,79 @@ async function send(id, esito) {
   load();
 }
 load();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// SOLO PER L'AMMINISTRATRICE (04/12/2026): se su questo telefono/computer sei entrata in Aura,
+// qui compaiono la casella "Pubblicato / programmato" e le spunte sulle richieste di modifica.
+// Chi apre il link senza essere entrato in Aura (il cliente) non vede niente di tutto questo.
+(async function () {
+  let sbA, adm = false;
+  try {
+    sbA = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+    const u = (await sbA.auth.getUser()).data.user; if (!u) return;
+    const { data } = await sbA.from("profiles").select("role").eq("user_id", u.id).maybeSingle();
+    adm = data?.role === "admin";
+  } catch { return; }
+  if (!adm) return;
+  const css = document.createElement("style");
+  css.textContent = `.adm{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f3f7f2;border:1px dashed #9cc59f}
+    .adm .t{font-size:12px;opacity:.7;margin-bottom:6px}
+    .adm label{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+    .adm label.done span{text-decoration:line-through;color:#2e7d32}
+    .adm .flag{font-weight:600}`;
+  document.head.appendChild(css);
+  const DONE = "✔ ";
+  const cache = {};
+  async function post(id) {
+
+    const { data } = await sbA.from("posts").select("id,status,scheduled_at,client_note,client_id").eq("id", id).maybeSingle();
+    return (cache[id] = data);
+  }
+  async function manual(cid) {
+    const { data } = await sbA.from("clients").select("pubblica_a_mano").eq("id", cid).maybeSingle();
+    return !!data?.pubblica_a_mano;
+  }
+  function draw(card, p, isManual) {
+    card.querySelector(".adm")?.remove();
+    const box = document.createElement("div"); box.className = "adm";
+    const lines = String(p.client_note || "").split(/\n+/).map(l => l.trim()).filter(Boolean);
+    box.innerHTML = `<div class="t">Solo per te (non lo vede il cliente)</div>` +
+      (isManual ? `<label class="flag"><input type="checkbox" data-f ${p.status === "pubblicato" ? "checked" : ""}> Pubblicato / programmato</label>` : "") +
+      (lines.length ? `<div class="t" style="margin-top:8px">Richieste di modifica (${lines.filter(l => l.startsWith(DONE)).length}/${lines.length} fatte)</div>` +
+        lines.map((l, i) => { const d = l.startsWith(DONE); return `<label class="${d ? "done" : ""}"><input type="checkbox" data-r="${i}" ${d ? "checked" : ""}><span>${esc(d ? l.slice(DONE.length) : l)}</span></label>`; }).join("") : "");
+    if (!isManual && !lines.length) return;
+    card.appendChild(box);
+    const f = box.querySelector("[data-f]");
+    if (f) f.onchange = async () => {
+      const v = f.checked, when = new Date(p.scheduled_at) > new Date() ? p.scheduled_at : new Date().toISOString();
+      const upd = v ? { status: "pubblicato", published_at: when, error: null } : { status: "approvato", published_at: null };
+      const { error } = await sbA.from("posts").update(upd).eq("id", p.id);
+      if (error) { f.checked = !v; alert(error.message); return; }
+      p.status = upd.status;
+    };
+    box.querySelectorAll("[data-r]").forEach(cb => cb.onchange = async () => {
+      const i = +cb.dataset.r, l = lines[i].startsWith(DONE) ? lines[i].slice(DONE.length) : lines[i];
+      lines[i] = cb.checked ? DONE + l : l;
+      const note = lines.join("\n");
+      const { error } = await sbA.from("posts").update({ client_note: note }).eq("id", p.id);
+      if (error) { cb.checked = !cb.checked; alert(error.message); return; }
+      p.client_note = note; draw(card, p, isManual);
+    });
+  }
+  let man = null;
+  async function scan() {
+    const cards = [...document.querySelectorAll('.card[id^="c-"], .card[id^="p-"]')].filter(c => !c.dataset.adm);
+    for (const card of cards) {
+      card.dataset.adm = "1";
+      const p = await post(card.id.slice(2)); if (!p) continue;
+      if (man === null) man = await manual(p.client_id);
+      draw(card, p, man);
+    }
+  }
+  new MutationObserver(() => scan()).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();
 </script>
 </body>
 </html>
