@@ -70,6 +70,7 @@
   // tolta la spunta -> torna "approvato, da pubblicare a mano". Aura non pubblica nulla da sola.
   const ck = document.createElement("style");
   ck.textContent = `.hm-row .mn-flag{display:inline-flex;margin-top:6px}
+    .hm-row .mn-roll{display:inline-flex;margin:6px 0 0 6px}
     .mn-flag{display:flex;gap:6px;align-items:center;font-size:12px;margin:0;padding:6px 8px;border-radius:10px;background:#eef6ee;border:1px solid #cfe6cf;white-space:nowrap;cursor:pointer}
     .mn-flag.on{background:#d9f2dc;border-color:#8fd19a;font-weight:600}
     @media (max-width:760px){
@@ -161,6 +162,58 @@
     });
   }
   new MutationObserver(() => requests()).observe(document.body, { childList: true, subtree: true });
+
+
+  // SALVA NEL RULLINO (04/12/2026)
+  // Sul telefono i link "Foto/Video" e il pulsante "Salva nel rullino" aprono il menu Condividi del telefono
+  // (su iPhone: "Salva immagine" / "Salva video"), cosi' i file finiscono nel Rullino e non in File/Download.
+  const media = {};
+  const nameOf = (u, i) => decodeURIComponent(String(u).split("/").pop().split("?")[0]) || ("aura-" + i);
+  async function fileFor(url, i) {
+    if (media[url]) return media[url];
+    const r = await fetch(url); const b = await r.blob();
+    return (media[url] = new File([b], nameOf(url, i), { type: b.type || (isVideo(url) ? "video/mp4" : "image/jpeg") }));
+  }
+  const canShareFiles = () => !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([""], "x.jpg", { type: "image/jpeg" })] }));
+  async function saveToRoll(urls, btn) {
+    if (!canShareFiles()) { urls.forEach(u => window.open(u, "_blank")); return; }
+    const label = btn ? btn.textContent : "";
+    try {
+      if (btn) btn.textContent = "Preparo…";
+      const files = await Promise.all(urls.map((u, i) => fileFor(u, i)));
+      if (btn) btn.textContent = label;
+      await navigator.share({ files });
+    } catch (e) {
+      if (btn) btn.textContent = label;
+      if (e && e.name === "AbortError") return;
+      // dopo il download il telefono a volte chiede un secondo tocco: i file ormai sono pronti
+      toast("File pronti: tocca di nuovo per salvarli nel rullino");
+    }
+  }
+  // link Foto/Video gia' presenti (sezione da pubblicare a mano)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[download]");
+    if (!a || !canShareFiles() || !/\/storage\/v1\/object\/public\/media\//.test(a.href)) return;
+    e.preventDefault(); saveToRoll([a.href], a);
+  }, true);
+  // pulsante "Salva nel rullino" in Elenco e in Home, per tutti i post con foto o video (solo admin)
+  function rollButtons() {
+    if (typeof isAdmin !== "function" || !isAdmin()) return;
+    const add = (host, p, stop) => {
+      if (!host || host.querySelector(".mn-roll") || !(p.images || []).length) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "sm mn-roll";
+      b.textContent = (p.images.length > 1 ? `Salva ${p.images.length} file` : (isVideo(p.images[0]) ? "Salva video" : "Salva foto")) + " nel rullino";
+      b.onclick = (e) => { if (stop) e.stopPropagation(); saveToRoll(p.images.map(pub), b); };
+      host.appendChild(b);
+    };
+    document.querySelectorAll('#view .post [data-a="edit"][data-id]').forEach(btn => {
+      const p = S.posts.find(x => x.id === btn.dataset.id); if (p) add(btn.parentElement, p, false);
+    });
+    document.querySelectorAll('#view .hm-row[data-post]').forEach(row => {
+      const p = S.posts.find(x => x.id === row.dataset.post); if (p && isManualPost(p)) add(row.children[1], p, true);
+    });
+  }
+  new MutationObserver(() => rollButtons()).observe(document.body, { childList: true, subtree: true });
 
   const orig = render;
   render = function () { orig(); setTimeout(enhance, 50); };
