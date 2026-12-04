@@ -108,6 +108,19 @@
       const p = S.posts.find(x => x.id === btn.dataset.id);
       if (p && isManualPost(p) && btn.parentElement) addFlag(btn.parentElement, p, false);
     });
+    // Approvazioni
+    document.querySelectorAll('#view .post [data-open]').forEach(btn => {
+      const p = S.posts.find(x => x.id === btn.dataset.open);
+      if (p && isManualPost(p) && btn.parentElement) addFlag(btn.parentElement, p, false);
+    });
+    // Dentro il post aperto (pulsante Apri)
+    const dlg = document.getElementById("dlg"), note = document.getElementById("eClientNote");
+    if (dlg && dlg.open && note && S.editing && isManualPost(S.editing)) {
+      let box = document.getElementById("mnDlgFlag");
+      if (!box) { box = document.createElement("div"); box.id = "mnDlgFlag"; box.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"; note.before(box); }
+      if (box.dataset.pid !== S.editing.id) { box.innerHTML = ""; box.dataset.pid = S.editing.id; }
+      addFlag(box, S.editing, false);
+    } else { document.getElementById("mnDlgFlag")?.remove(); }
     // Home (anche su telefono)
     document.querySelectorAll('#view .hm-row[data-post]').forEach(row => {
       const p = S.posts.find(x => x.id === row.dataset.post);
@@ -115,7 +128,11 @@
       const cell = row.children[1]; if (cell) addFlag(cell, p, true);
     });
   }
-  new MutationObserver(() => flagBoxes()).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => {
+    flagBoxes();
+    const tb = document.querySelector("#view .toolbar");
+    if (tb && isAdmin() && !tb.querySelector(".mn-ver")) { const v = document.createElement("span"); v.className = "note mn-ver"; v.textContent = "agg. 4/12 19:45"; v.style.cssText = "font-size:11px;opacity:.6"; tb.appendChild(v); }
+  }).observe(document.body, { childList: true, subtree: true });
 
 
   // RICHIESTE DEL CLIENTE CON SPUNTA "MODIFICA FATTA" (04/12/2026)
