@@ -70,7 +70,15 @@
   // tolta la spunta -> torna "approvato, da pubblicare a mano". Aura non pubblica nulla da sola.
   const ck = document.createElement("style");
   ck.textContent = `.mn-flag{display:flex;gap:6px;align-items:center;font-size:12px;margin:0;padding:6px 8px;border-radius:10px;background:#eef6ee;border:1px solid #cfe6cf;white-space:nowrap;cursor:pointer}
-    .mn-flag.on{background:#d9f2dc;border-color:#8fd19a;font-weight:600}`;
+    .mn-flag.on{background:#d9f2dc;border-color:#8fd19a;font-weight:600}
+    @media (max-width:760px){
+      #view .post{grid-template-columns:24px 64px minmax(0,1fr) !important}
+      #view .post > .col{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      #view .post > .col > *{flex:1 1 auto}
+      #view .post .cap{overflow-wrap:anywhere}
+      .mn-post{grid-template-columns:70px minmax(0,1fr) !important}
+      .mn-post > .col{grid-column:1 / -1;display:flex !important;flex-wrap:wrap}
+    }`;
   document.head.appendChild(ck);
   function flagBoxes() {
     if (!S.client || !manual() || !isAdmin()) return;
