@@ -120,9 +120,9 @@ async function load() {
   const pubs = j.pubblicati ?? [];
   $("tabApp").textContent = todo ? `Da approvare (${todo})` : "Da approvare";
   $("tabPub").textContent = `Pubblicati (${pubs.length})`;
-  { const da = new Date("2026-03-17T00:00:00+01:00");
+  { const da = new Date("2026-06-01T00:00:00+02:00");
     const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
-    $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal 17 marzo 2026: <b style="font-size:20px">${n}</b>`; }
+    $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal 1° giugno 2026: <b style="font-size:20px">${n}</b>`; }
   $("pubIntro").textContent = pubs.length ? "I contenuti già usciti, dal più recente: puoi rivederli, scaricarli o copiarne il testo." : "Qui troverai i contenuti già pubblicati.";
   $("pub").innerHTML = pubs.map(p => {
     const d = new Date(p.published_at || p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" });
