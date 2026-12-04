@@ -39,7 +39,7 @@
   .scad.scaduta { background:#fde3d8; color:var(--warn); }
   .card.vicina { border-color:#f0b35a; } .card.scaduta { border-color:var(--warn); }
   .tabs { display:flex; gap:6px; margin:16px 0 6px; background:#ebe6dc; padding:4px; border-radius:12px; }
-  .tabs button { flex:1; border:0; background:transparent; padding:9px 10px; border-radius:9px; font-size:15px; color:var(--muted); }
+  .tabs button { flex:1; border:0; background:transparent; padding:9px 4px; border-radius:9px; font-size:14px; line-height:1.2; color:var(--muted); }
   .tabs button.on { background:#fff; color:var(--ink); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .chi { padding:0 14px 12px; }
 </style>
@@ -47,6 +47,7 @@
 <body>
 <div class="wrap">
   <div class="muted">Anteprima dei contenuti social</div>
+  <img id="logo" alt="" hidden style="display:block;max-width:260px;width:70%;height:auto;margin:4px 0 14px">
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
   <div id="contatore" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:#eef3fb;border:1px solid #c9d8f2;font-size:15px"></div>
@@ -83,6 +84,7 @@ async function load() {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { $("title").textContent = "Link non valido o scaduto"; $("intro").textContent = "Chiedi un nuovo link a chi gestisce i tuoi social."; return; }
   $("title").textContent = j.cliente?.name ?? "";
+  if (/croce bianca/i.test(j.cliente?.name ?? "")) { $("logo").src = `${j.media}23d9b3a5-7c1a-4a1d-aa3e-4df5485c2288/1796420658845-logo-croce-bianca.png`; $("logo").hidden = false; }
   const todo = j.posts.filter(p => p.status === "da_approvare").length;
   $("intro").textContent = todo ? `${todo} post da approvare. Scorri le immagini, leggi i testi e conferma o chiedi una modifica.` : "Nessun post in attesa: è tutto approvato. Grazie!";
   window.__posts = {};
