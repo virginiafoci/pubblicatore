@@ -49,12 +49,14 @@
   <div class="muted">Anteprima dei contenuti social</div>
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
-  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
+  <div id="contatore" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:#eef3fb;border:1px solid #c9d8f2;font-size:15px"></div>
+  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
   <div id="vApp">
   <label class="muted">Il tuo nome (comparirà nell'approvazione)</label>
   <input id="name" maxlength="80" placeholder="Nome e cognome">
   <div id="list"></div>
   </div>
+  <div id="vProg" hidden><p class="muted">Approvati e in attesa di uscire, dal più vicino.</p><div id="prog"></div></div>
   <div id="vPub" hidden><p class="muted" id="pubIntro"></p><div id="pub"></div></div>
 </div>
 <script>
@@ -70,6 +72,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
   $("vApp").hidden = b.dataset.tab !== "app";
   $("vPub").hidden = b.dataset.tab !== "pub";
+  $("vProg").hidden = b.dataset.tab !== "prog";
   window.scrollTo(0, 0);
 });
 
@@ -106,10 +109,20 @@ async function load() {
         <div class="row"><button class="ok" data-ok="${p.id}">Approvo</button><button data-mod="${p.id}">Chiedo una modifica</button></div><div class="err" id="e-${p.id}"></div></div>` : ""}
     </div>`;
   }).join("");
+  // programmati: approvati o programmati, non ancora usciti
+  $("prog").innerHTML = "";
+  j.posts.filter(p => ["approvato", "programmato", "in_corso"].includes(p.status)).forEach(p => { const c = $("c-" + p.id); if (c) $("prog").appendChild(c); });
+  const nProg = $("prog").children.length;
+  $("tabProg").textContent = `Programmati (${nProg})`;
+  if (!nProg) $("prog").innerHTML = `<p class="muted">Nessun post programmato.</p>`;
+  if (!$("list").children.length) $("list").innerHTML = `<p class="muted">Nessun post da approvare.</p>`;
   // storico dei pubblicati
   const pubs = j.pubblicati ?? [];
   $("tabApp").textContent = todo ? `Da approvare (${todo})` : "Da approvare";
   $("tabPub").textContent = `Pubblicati (${pubs.length})`;
+  { const da = new Date("2026-03-17T00:00:00+01:00");
+    const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
+    $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal 17 marzo 2026: <b style="font-size:20px">${n}</b>`; }
   $("pubIntro").textContent = pubs.length ? "I contenuti già usciti, dal più recente: puoi rivederli, scaricarli o copiarne il testo." : "Qui troverai i contenuti già pubblicati.";
   $("pub").innerHTML = pubs.map(p => {
     const d = new Date(p.published_at || p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" });
