@@ -50,13 +50,13 @@
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
   <div id="contatore" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:#eef3fb;border:1px solid #c9d8f2;font-size:15px"></div>
-  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
+  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">In lavorazione</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
   <div id="vApp">
   <label class="muted">Il tuo nome (comparirà nell'approvazione)</label>
   <input id="name" maxlength="80" placeholder="Nome e cognome">
   <div id="list"></div>
   </div>
-  <div id="vProg" hidden><p class="muted">Approvati e in attesa di uscire, dal più vicino.</p><div id="prog"></div></div>
+  <div id="vProg" hidden><p class="muted">Post già programmati sulle pagine, in attesa di uscire.</p><div id="prog"></div></div>
   <div id="vPub" hidden><p class="muted" id="pubIntro"></p><div id="pub"></div></div>
 </div>
 <script>
@@ -90,7 +90,7 @@ async function load() {
     const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}"${p.cover_path ? ` poster="${src(p.cover_path)}"` : ""} controls playsinline preload="metadata" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     const nonApp = new Date(p.scheduled_at) < new Date() && ["da_approvare", "da_rivedere"].includes(p.status);
-    const badge = nonApp ? `<span class="badge rev">non approvato</span>` : p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : `<span class="badge done">approvato ✓</span>`;
+    const badge = nonApp ? `<span class="badge rev">non approvato</span>` : p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : p.status === "programmato" ? `<span class="badge done">programmato 📅</span>` : `<span class="badge done">approvato ✓</span>`;
     const sc = p.status === "da_approvare" ? scadenza(p.scheduled_at, j.cliente?.approva_giorni ?? 2, j.cliente?.approva_ora ?? "10:00") : null;
     const scCls = !sc ? "" : (sc < new Date() ? "scaduta" : (sc - new Date() < 24 * 3600e3 ? "vicina" : ""));
     const scTxt = nonApp ? `⚠️ Non approvato: l’uscita era prevista ${esc(when)}. Se lo approvi adesso, lo pubblichiamo appena possibile.` : !sc ? "" : (scCls === "scaduta" ? `⚠️ Il termine per rispondere era ${quando(sc)}: rispondi appena puoi, l’uscita potrebbe slittare` : `⏰ Rispondi entro ${quando(sc)}, così c’è il tempo per eventuali modifiche`);
@@ -109,16 +109,16 @@ async function load() {
         <div class="row"><button class="ok" data-ok="${p.id}">Approvo</button><button data-mod="${p.id}">Chiedo una modifica</button></div><div class="err" id="e-${p.id}"></div></div>` : ""}
     </div>`;
   }).join("");
-  // programmati: approvati o programmati, non ancora usciti
+  // programmati: solo quelli segnati a mano come programmati
   $("prog").innerHTML = "";
-  j.posts.filter(p => ["approvato", "programmato", "in_corso"].includes(p.status)).forEach(p => { const c = $("c-" + p.id); if (c) $("prog").appendChild(c); });
+  j.posts.filter(p => ["programmato", "in_corso"].includes(p.status)).forEach(p => { const c = $("c-" + p.id); if (c) $("prog").appendChild(c); });
   const nProg = $("prog").children.length;
   $("tabProg").textContent = `Programmati (${nProg})`;
   if (!nProg) $("prog").innerHTML = `<p class="muted">Nessun post programmato.</p>`;
-  if (!$("list").children.length) $("list").innerHTML = `<p class="muted">Nessun post da approvare.</p>`;
+  if (!$("list").children.length) $("list").innerHTML = `<p class="muted">Nessun post in lavorazione.</p>`;
   // storico dei pubblicati
   const pubs = j.pubblicati ?? [];
-  $("tabApp").textContent = todo ? `Da approvare (${todo})` : "Da approvare";
+  $("tabApp").textContent = `In lavorazione (${$("list").querySelectorAll(".card").length})`;
   $("tabPub").textContent = `Pubblicati (${pubs.length})`;
   { const da = new Date("2026-06-01T00:00:00+02:00");
     const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
@@ -310,7 +310,8 @@ load();
     card.querySelector(".adm")?.remove();
     const box = document.createElement("div"); box.className = "adm";
     const lines = String(p.client_note || "").split(/\n+/).map(l => l.trim()).filter(Boolean);
-    box.innerHTML = `<label class="flag"><input type="checkbox" data-f ${p.status === "pubblicato" ? "checked" : ""}><span>Pubblicato / programmato</span></label>` +
+    box.innerHTML = (p.status === "pubblicato" ? "" : `<label class="flag"><input type="checkbox" data-g ${["programmato", "in_corso"].includes(p.status) ? "checked" : ""}><span>Programmato</span></label>`) +
+      `<label class="flag"><input type="checkbox" data-f ${p.status === "pubblicato" ? "checked" : ""}><span>Pubblicato</span></label>` +
       (lines.length ? `<div class="t">Richieste di modifica (${lines.filter(l => l.startsWith(DONE)).length}/${lines.length} fatte)</div>` +
         lines.map((l, i) => { const d = l.startsWith(DONE); return `<label class="${d ? "done" : ""}"><input type="checkbox" data-r="${i}" ${d ? "checked" : ""}><span>${esc(d ? l.slice(DONE.length) : l)}</span></label>`; }).join("") : "");
     card.appendChild(box);
@@ -320,7 +321,13 @@ load();
       const upd = v ? { status: "pubblicato", published_at: when, error: null } : { status: "approvato", published_at: null };
       const { error } = await sbA.from("posts").update(upd).eq("id", id);
       if (error) { alert(error.message); return; }
-      p.status = upd.status; draw(card, id);
+      p.status = upd.status; await load();
+    }); };
+    const g = box.querySelector("[data-g]");
+    if (g) g.onchange = () => { const v = g.checked; g.checked = !v; need(async () => {
+      const { error } = await sbA.from("posts").update({ status: v ? "programmato" : "approvato", error: null }).eq("id", id);
+      if (error) { alert(error.message); return; }
+      p.status = v ? "programmato" : "approvato"; await load();
     }); };
     box.querySelectorAll("[data-r]").forEach(cb => cb.onchange = () => { const i = +cb.dataset.r, v = cb.checked; cb.checked = !v; need(async () => {
       const l = lines[i].startsWith(DONE) ? lines[i].slice(DONE.length) : lines[i];
