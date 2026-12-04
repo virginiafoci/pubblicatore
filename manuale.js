@@ -95,6 +95,52 @@
   }
   new MutationObserver(() => flagBoxes()).observe(document.body, { childList: true, subtree: true });
 
+
+  // RICHIESTE DEL CLIENTE CON SPUNTA "MODIFICA FATTA" (04/12/2026)
+  // Ogni riga della nota del cliente diventa una richiesta con accanto una casella (solo admin).
+  // Spuntata = modifica apportata (la riga resta, barrata in verde). Si salva nella nota stessa con "✔ " davanti.
+  // Il post si modifica dal pulsante "Apri": l'editor mostra le stesse richieste con le caselle.
+  const rq = document.createElement("style");
+  rq.textContent = `.rq-list{display:grid;gap:4px;margin-top:4px}
+    .rq{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;cursor:pointer}
+    .rq input{margin-top:3px;flex:none}
+    .rq.done span{text-decoration:line-through;color:#2e7d32}
+    .rq-h{font-size:12px;opacity:.75}`;
+  document.head.appendChild(rq);
+  const DONE = "✔ ";
+  function postIdFor(el) {
+    if (el.closest("#dlg")) return S.editing?.id;
+    const box = el.closest(".post, .mn-post"); if (!box) return null;
+    const b = box.querySelector('[data-a="edit"][data-id], [data-open], [data-mdone]');
+    return b ? (b.dataset.id || b.dataset.open || b.dataset.mdone) : null;
+  }
+  function drawRequests(el, p) {
+    const lines = String(p.client_note || "").split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const inDlg = !!el.closest("#dlg");
+    el.dataset.rq = "1";
+    el.innerHTML = `<div class="rq-h">💬 ${inDlg ? "Richieste del cliente" : "Richieste"} (${lines.filter(l => l.startsWith(DONE)).length}/${lines.length} fatte)</div>
+      <div class="rq-list">${lines.map((l, i) => { const d = l.startsWith(DONE); return `<label class="rq ${d ? "done" : ""}"><input type="checkbox" data-rqi="${i}" ${d ? "checked" : ""}><span>${esc(d ? l.slice(DONE.length) : l)}</span></label>`; }).join("")}</div>`;
+    el.querySelectorAll("[data-rqi]").forEach(cb => cb.onchange = async () => {
+      const i = +cb.dataset.rqi, l = lines[i].startsWith(DONE) ? lines[i].slice(DONE.length) : lines[i];
+      lines[i] = cb.checked ? DONE + l : l;
+      const note = lines.join("\n");
+      const { error } = await sb.from("posts").update({ client_note: note }).eq("id", p.id);
+      if (error) { cb.checked = !cb.checked; return toast(error.message); }
+      p.client_note = note; const sp = S.posts.find(x => x.id === p.id); if (sp) sp.client_note = note;
+      if (S.editing?.id === p.id) S.editing.client_note = note;
+      toast(cb.checked ? "Modifica segnata come fatta" : "Modifica da fare");
+      document.querySelectorAll(".note-c[data-rq]").forEach(n => { if (postIdFor(n) === p.id) drawRequests(n, p); });
+    });
+  }
+  function requests() {
+    if (!isAdmin()) return;
+    document.querySelectorAll(".note-c:not([data-rq])").forEach(el => {
+      const id = postIdFor(el); const p = id && (S.posts.find(x => x.id === id) || (S.editing?.id === id ? S.editing : null));
+      if (p && p.client_note) drawRequests(el, p);
+    });
+  }
+  new MutationObserver(() => requests()).observe(document.body, { childList: true, subtree: true });
+
   const orig = render;
   render = function () { orig(); setTimeout(enhance, 50); };
 })();
