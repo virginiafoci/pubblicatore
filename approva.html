@@ -91,7 +91,7 @@ async function load() {
     const sc = p.status === "da_approvare" ? scadenza(p.scheduled_at, j.cliente?.approva_giorni ?? 2, j.cliente?.approva_ora ?? "10:00") : null;
     const scCls = !sc ? "" : (sc < new Date() ? "scaduta" : (sc - new Date() < 24 * 3600e3 ? "vicina" : ""));
     const scTxt = nonApp ? `⚠️ Non approvato: l’uscita era prevista ${esc(when)}. Se lo approvi adesso, lo pubblichiamo appena possibile.` : !sc ? "" : (scCls === "scaduta" ? `⚠️ Il termine per rispondere era ${quando(sc)}: rispondi appena puoi, l’uscita potrebbe slittare` : `⏰ Rispondi entro ${quando(sc)}, così c’è il tempo per eventuali modifiche`);
-    window.__posts[p.id] = { files: p.images.map(src), testo: p.caption_instagram || p.caption_facebook || "" };
+    window.__posts[p.id] = { files: p.images.map(src), testo: p.caption_instagram || p.caption_facebook || "", status: p.status, client_note: p.client_note || "", scheduled_at: p.scheduled_at };
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
     return `<div class="card ${scCls}" id="c-${p.id}">
       <div class="head"><div><b>${esc(when.charAt(0).toUpperCase() + when.slice(1))}</b><div class="muted">${esc(where)}${p.images.length > 1 ? ` · carosello di ${p.images.length}` : ""}</div></div>${badge}</div>
@@ -118,7 +118,7 @@ async function load() {
     const imgs = p.images ?? [];
     const media = imgs.map(i => isV(i) ? `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}"${p.cover_path ? ` poster="${src(p.cover_path)}"` : ""} controls playsinline preload="metadata" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>` : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
-    window.__posts[p.id] = { files: imgs.map(src), testo: p.caption_instagram || p.caption_facebook || "" };
+    window.__posts[p.id] = { files: imgs.map(src), testo: p.caption_instagram || p.caption_facebook || "", status: "pubblicato", client_note: "", scheduled_at: p.scheduled_at };
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
     return `<div class="card" id="p-${p.id}">
       <div class="head"><div><b>${esc(d.charAt(0).toUpperCase() + d.slice(1))}</b><div class="muted">${esc(where)}${imgs.length > 1 ? ` · carosello di ${imgs.length}` : ""}</div></div><span class="badge done">pubblicato ✓</span></div>
@@ -243,77 +243,84 @@ load();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// SOLO PER L'AMMINISTRATRICE (04/12/2026): se su questo telefono/computer sei entrata in Aura,
-// qui compaiono la casella "Pubblicato / programmato" e le spunte sulle richieste di modifica.
-// Chi apre il link senza essere entrato in Aura (il cliente) non vede niente di tutto questo.
+// CASELLE "PUBBLICATO / PROGRAMMATO" E "MODIFICA FATTA" (04/12/2026)
+// Si vedono sotto ogni post, per tutti. Le puo' spuntare solo chi e' entrato con l'account di Aura:
+// se non sei entrata da questo telefono, alla prima spunta compare il riquadro per accedere (una volta sola).
 (async function () {
-  let sbA, adm = false;
-  try {
-    sbA = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
-    const u = (await sbA.auth.getUser()).data.user; if (!u) return;
-    const { data } = await sbA.from("profiles").select("role").eq("user_id", u.id).maybeSingle();
-    adm = data?.role === "admin";
-  } catch { return; }
-  if (!adm) return;
   const css = document.createElement("style");
   css.textContent = `.adm{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f3f7f2;border:1px dashed #9cc59f}
-    .adm .t{font-size:12px;opacity:.7;margin-bottom:6px}
-    .adm label{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+    .adm .t{font-size:12px;opacity:.7;margin:2px 0 6px}
+    .adm label{display:flex !important;justify-content:flex-start !important;text-align:left;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+    .adm input[type=checkbox]{width:20px !important;height:20px;min-width:20px;flex:none !important;margin:1px 0 0 !important;padding:0 !important}
+    .adm label span{flex:1 1 auto}
     .adm label.done span{text-decoration:line-through;color:#2e7d32}
     .adm .flag{font-weight:600}
-    .adm label{display:flex !important;justify-content:flex-start !important;text-align:left}
-    .adm input[type=checkbox]{width:20px !important;height:20px;min-width:20px;flex:none !important;margin:1px 0 0 !important;padding:0 !important}
-    .adm label span, .adm label.flag{flex:1 1 auto}`;
+    #admLogin{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
+    #admLogin.on{display:flex}
+    #admLogin form{background:#fff;border-radius:16px;padding:18px;max-width:360px;width:100%;display:grid;gap:10px}
+    #admLogin input{width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+    #admLogin .r{display:flex;gap:8px;justify-content:flex-end}`;
   document.head.appendChild(css);
+  const sbA = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+  let adm = null;
+  async function isAdm() {
+    try {
+      const u = (await sbA.auth.getUser()).data.user; if (!u) return false;
+      const { data } = await sbA.from("profiles").select("role").eq("user_id", u.id).maybeSingle();
+      return data?.role === "admin";
+    } catch { return false; }
+  }
+  adm = await isAdm();
+  // riquadro di accesso
+  const lg = document.createElement("div"); lg.id = "admLogin";
+  lg.innerHTML = `<form><b>Accedi con l'account di Aura</b><div class="t" style="font-size:13px;opacity:.75">Serve solo la prima volta su questo telefono, per poter segnare i post.</div>
+    <input type="email" id="admE" placeholder="Email" autocomplete="username" required>
+    <input type="password" id="admP" placeholder="Password" autocomplete="current-password" required>
+    <div class="t" id="admErr" style="color:#b3261e"></div>
+    <div class="r"><button type="button" id="admNo">Annulla</button><button type="submit" class="ok">Accedi</button></div></form>`;
+  document.body.appendChild(lg);
+  let pending = null;
+  lg.querySelector("#admNo").onclick = () => { lg.classList.remove("on"); pending = null; redraw(); };
+  lg.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const { error } = await sbA.auth.signInWithPassword({ email: lg.querySelector("#admE").value.trim(), password: lg.querySelector("#admP").value });
+    if (error) { lg.querySelector("#admErr").textContent = "Accesso non riuscito: controlla email e password"; return; }
+    adm = await isAdm();
+    if (!adm) { lg.querySelector("#admErr").textContent = "Questo account non puo' segnare i post"; return; }
+    lg.classList.remove("on"); lg.querySelector("#admP").value = "";
+    const f = pending; pending = null; if (f) await f();
+  };
+  const need = (fn) => { if (adm) return fn(); pending = fn; lg.classList.add("on"); };
   const DONE = "✔ ";
-  const cache = {};
-  async function post(id) {
-
-    const { data } = await sbA.from("posts").select("id,status,scheduled_at,client_note,client_id").eq("id", id).maybeSingle();
-    return (cache[id] = data);
-  }
-  async function manual(cid) {
-    const { data } = await sbA.from("clients").select("pubblica_a_mano").eq("id", cid).maybeSingle();
-    return !!data?.pubblica_a_mano;
-  }
-  function draw(card, p, isManual) {
+  function draw(card, id) {
+    const p = window.__posts?.[id]; if (!p) return;
     card.querySelector(".adm")?.remove();
     const box = document.createElement("div"); box.className = "adm";
     const lines = String(p.client_note || "").split(/\n+/).map(l => l.trim()).filter(Boolean);
-    box.innerHTML = `<div class="t">Solo per te (non lo vede il cliente)</div>` +
-      (isManual ? `<label class="flag"><input type="checkbox" data-f ${p.status === "pubblicato" ? "checked" : ""}> Pubblicato / programmato</label>` : "") +
-      (lines.length ? `<div class="t" style="margin-top:8px">Richieste di modifica (${lines.filter(l => l.startsWith(DONE)).length}/${lines.length} fatte)</div>` +
+    box.innerHTML = `<label class="flag"><input type="checkbox" data-f ${p.status === "pubblicato" ? "checked" : ""}><span>Pubblicato / programmato</span></label>` +
+      (lines.length ? `<div class="t">Richieste di modifica (${lines.filter(l => l.startsWith(DONE)).length}/${lines.length} fatte)</div>` +
         lines.map((l, i) => { const d = l.startsWith(DONE); return `<label class="${d ? "done" : ""}"><input type="checkbox" data-r="${i}" ${d ? "checked" : ""}><span>${esc(d ? l.slice(DONE.length) : l)}</span></label>`; }).join("") : "");
-    if (!isManual && !lines.length) return;
     card.appendChild(box);
     const f = box.querySelector("[data-f]");
-    if (f) f.onchange = async () => {
-      const v = f.checked, when = new Date(p.scheduled_at) > new Date() ? p.scheduled_at : new Date().toISOString();
+    f.onchange = () => { const v = f.checked; f.checked = !v; need(async () => {
+      const when = p.scheduled_at && new Date(p.scheduled_at) > new Date() ? p.scheduled_at : new Date().toISOString();
       const upd = v ? { status: "pubblicato", published_at: when, error: null } : { status: "approvato", published_at: null };
-      const { error } = await sbA.from("posts").update(upd).eq("id", p.id);
-      if (error) { f.checked = !v; alert(error.message); return; }
-      p.status = upd.status;
-    };
-    box.querySelectorAll("[data-r]").forEach(cb => cb.onchange = async () => {
-      const i = +cb.dataset.r, l = lines[i].startsWith(DONE) ? lines[i].slice(DONE.length) : lines[i];
-      lines[i] = cb.checked ? DONE + l : l;
+      const { error } = await sbA.from("posts").update(upd).eq("id", id);
+      if (error) { alert(error.message); return; }
+      p.status = upd.status; draw(card, id);
+    }); };
+    box.querySelectorAll("[data-r]").forEach(cb => cb.onchange = () => { const i = +cb.dataset.r, v = cb.checked; cb.checked = !v; need(async () => {
+      const l = lines[i].startsWith(DONE) ? lines[i].slice(DONE.length) : lines[i];
+      lines[i] = v ? DONE + l : l;
       const note = lines.join("\n");
-      const { error } = await sbA.from("posts").update({ client_note: note }).eq("id", p.id);
-      if (error) { cb.checked = !cb.checked; alert(error.message); return; }
-      p.client_note = note; draw(card, p, isManual);
-    });
+      const { error } = await sbA.from("posts").update({ client_note: note }).eq("id", id);
+      if (error) { alert(error.message); return; }
+      p.client_note = note; draw(card, id);
+    }); });
   }
-  let man = null;
-  async function scan() {
-    const cards = [...document.querySelectorAll('.card[id^="c-"], .card[id^="p-"]')].filter(c => !c.dataset.adm);
-    for (const card of cards) {
-      card.dataset.adm = "1";
-      const p = await post(card.id.slice(2)); if (!p) continue;
-      if (man === null) man = await manual(p.client_id);
-      draw(card, p, man);
-    }
-  }
-  new MutationObserver(() => scan()).observe(document.body, { childList: true, subtree: true });
+  function redraw() { document.querySelectorAll('.card[id^="c-"], .card[id^="p-"]').forEach(c => draw(c, c.id.slice(2))); }
+  function scan() { document.querySelectorAll('.card[id^="c-"]:not([data-adm]), .card[id^="p-"]:not([data-adm])').forEach(c => { c.dataset.adm = "1"; draw(c, c.id.slice(2)); }); }
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   scan();
 })();
 </script>
