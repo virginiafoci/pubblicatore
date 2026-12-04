@@ -260,7 +260,10 @@ load();
     .adm .t{font-size:12px;opacity:.7;margin-bottom:6px}
     .adm label{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
     .adm label.done span{text-decoration:line-through;color:#2e7d32}
-    .adm .flag{font-weight:600}`;
+    .adm .flag{font-weight:600}
+    .adm label{display:flex !important;justify-content:flex-start !important;text-align:left}
+    .adm input[type=checkbox]{width:20px !important;height:20px;min-width:20px;flex:none !important;margin:1px 0 0 !important;padding:0 !important}
+    .adm label span, .adm label.flag{flex:1 1 auto}`;
   document.head.appendChild(css);
   const DONE = "✔ ";
   const cache = {};
