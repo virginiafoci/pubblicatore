@@ -69,7 +69,8 @@
   // pubblicato o programmato a mano su Facebook/Instagram. Spuntata -> stato "pubblicato";
   // tolta la spunta -> torna "approvato, da pubblicare a mano". Aura non pubblica nulla da sola.
   const ck = document.createElement("style");
-  ck.textContent = `.mn-flag{display:flex;gap:6px;align-items:center;font-size:12px;margin:0;padding:6px 8px;border-radius:10px;background:#eef6ee;border:1px solid #cfe6cf;white-space:nowrap;cursor:pointer}
+  ck.textContent = `.hm-row .mn-flag{display:inline-flex;margin-top:6px}
+    .mn-flag{display:flex;gap:6px;align-items:center;font-size:12px;margin:0;padding:6px 8px;border-radius:10px;background:#eef6ee;border:1px solid #cfe6cf;white-space:nowrap;cursor:pointer}
     .mn-flag.on{background:#d9f2dc;border-color:#8fd19a;font-weight:600}
     @media (max-width:760px){
       #view .post{grid-template-columns:24px 64px minmax(0,1fr) !important}
@@ -80,25 +81,37 @@
       .mn-post > .col{grid-column:1 / -1;display:flex !important;flex-wrap:wrap}
     }`;
   document.head.appendChild(ck);
+  function addFlag(host, p, stop) {
+    if (host.querySelector(".mn-flag")) return;
+    const on = p.status === "pubblicato";
+    const lab = document.createElement("label");
+    lab.className = "mn-flag" + (on ? " on" : "");
+    lab.title = "Spunta quando l'hai pubblicato o programmato tu a mano";
+    lab.innerHTML = `<input type="checkbox" ${on ? "checked" : ""}> Pubblicato / programmato`;
+    if (stop) lab.addEventListener("click", (e) => e.stopPropagation());
+    host.appendChild(lab);
+    lab.querySelector("input").onchange = async (e) => {
+      const v = e.target.checked;
+      const when = new Date(p.scheduled_at) > new Date() ? p.scheduled_at : new Date().toISOString();
+      const upd = v ? { status: "pubblicato", published_at: when, error: null } : { status: "approvato", published_at: null };
+      const { error } = await sb.from("posts").update(upd).eq("id", p.id);
+      if (error) { e.target.checked = !v; return toast(error.message); }
+      toast(v ? "Segnato come pubblicato" : "Tolto dai pubblicati"); loadAll();
+    };
+  }
+  const isManualPost = (p) => !!S.clients.find(c => c.id === p.client_id)?.pubblica_a_mano;
   function flagBoxes() {
-    if (!S.client || !manual() || !isAdmin()) return;
+    if (typeof isAdmin !== "function" || !isAdmin()) return;
+    // Elenco
     document.querySelectorAll('#view .post [data-a="edit"][data-id]').forEach(btn => {
-      const col = btn.parentElement; if (!col || col.querySelector(".mn-flag")) return;
-      const p = S.posts.find(x => x.id === btn.dataset.id); if (!p) return;
-      const on = p.status === "pubblicato";
-      const lab = document.createElement("label");
-      lab.className = "mn-flag" + (on ? " on" : "");
-      lab.title = "Spunta quando l'hai pubblicato o programmato tu a mano";
-      lab.innerHTML = `<input type="checkbox" ${on ? "checked" : ""}> Pubblicato / programmato`;
-      col.appendChild(lab);
-      lab.querySelector("input").onchange = async (e) => {
-        const v = e.target.checked;
-        const when = new Date(p.scheduled_at) > new Date() ? p.scheduled_at : new Date().toISOString();
-        const upd = v ? { status: "pubblicato", published_at: when, error: null } : { status: "approvato", published_at: null };
-        const { error } = await sb.from("posts").update(upd).eq("id", p.id);
-        if (error) { e.target.checked = !v; return toast(error.message); }
-        toast(v ? "Segnato come pubblicato" : "Tolto dai pubblicati"); loadAll();
-      };
+      const p = S.posts.find(x => x.id === btn.dataset.id);
+      if (p && isManualPost(p) && btn.parentElement) addFlag(btn.parentElement, p, false);
+    });
+    // Home (anche su telefono)
+    document.querySelectorAll('#view .hm-row[data-post]').forEach(row => {
+      const p = S.posts.find(x => x.id === row.dataset.post);
+      if (!p || !isManualPost(p)) return;
+      const cell = row.children[1]; if (cell) addFlag(cell, p, true);
     });
   }
   new MutationObserver(() => flagBoxes()).observe(document.body, { childList: true, subtree: true });
