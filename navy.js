@@ -43,6 +43,11 @@
     #app > :not(header) { grid-column:2; min-width:0; }
   }
 
+  header nav button, header nav button:not(.primary) { border:0 !important; background:transparent !important; color:#C9D3E2 !important; }
+  header nav button:hover { background:rgba(255,255,255,.08) !important; color:#fff !important; }
+  header nav button.on { background:rgba(255,255,255,.14) !important; color:#fff !important; font-weight:700 !important; }
+  header .st-theme { border:0 !important; }
+
   /* pulsanti e campi */
   button { border-radius:8px; }
   button.primary { background:var(--navy) !important; color:#fff !important; border:0 !important; box-shadow:none !important; font-weight:700; }
