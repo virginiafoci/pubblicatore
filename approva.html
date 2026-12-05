@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Approvazioni">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Approvazione post</title>
 <script src="config.js"></script>
 <style>
@@ -50,6 +54,7 @@
   <img id="logo" alt="" hidden style="display:block;max-width:260px;width:70%;height:auto;margin:4px 0 14px">
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
+  <div id="pushBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px"></div>
   <div id="contatore" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:#eef3fb;border:1px solid #c9d8f2;font-size:15px"></div>
   <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">In lavorazione</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
   <div id="vApp">
@@ -78,6 +83,64 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   $("vProg").hidden = b.dataset.tab !== "prog";
   window.scrollTo(0, 0);
 });
+
+
+// NOTIFICHE SUL TELEFONO PER IL CLIENTE (05/12/2026)
+// Pulsante "Attiva le notifiche": avvisa quando ci sono contenuti nuovi da approvare, quando il tempo sta per
+// scadere, quando un contenuto esce o se c'e' un problema. Su iPhone serve la pagina aggiunta alla schermata Home.
+(function () {
+  const VAPID = "BFIzdQjWxKYfUpZZjMVYzMKf5LGPaQj-oytY26vd0dN6h9Sq7M7-eFpooF8YcplK0BUpeLSih1bgq8lA1oiJv8c";
+  const bar = $("pushBar"); if (!bar || !token) return;
+  const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const b64 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  // il link di questa pagina resta sul telefono: toccando una notifica si riapre qui
+  try { if ("caches" in window) caches.open("aura-cliente").then(c => c.put(new URL("link-cliente", location.href).href, new Response(location.href))).catch(() => {}); } catch {}
+  if (supported()) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const post = (b) => fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, ...b }) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Non riesco a salvare"); return j; });
+  const current = async () => supported() ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
+  const note = (t) => { const s = bar.querySelector("small"); if (s) s.textContent = t; };
+  async function attiva(btn) {
+    btn.disabled = true;
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw new Error("Permesso negato: abilitalo dalle impostazioni del telefono.");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+      await post({ push: "on", sub: sub.toJSON() });
+      try { localStorage.setItem("approva_push", "1"); } catch {}
+      await draw();
+    } catch (e) { btn.disabled = false; note(e.message); }
+  }
+  async function disattiva(btn) {
+    btn.disabled = true;
+    try {
+      const sub = await current();
+      if (sub) { await post({ push: "off", endpoint: sub.endpoint }).catch(() => null); await sub.unsubscribe(); }
+      try { localStorage.removeItem("approva_push"); } catch {}
+      await draw();
+    } catch (e) { btn.disabled = false; note(e.message); }
+  }
+  async function draw() {
+    bar.style.display = "flex";
+    if (!supported()) {
+      bar.innerHTML = isIos && !standalone
+        ? `<span style="flex:1;min-width:200px">🔔 Notifiche sul telefono<small style="display:block;color:var(--muted);font-size:12.5px">Su iPhone tocca Condividi e poi "Aggiungi alla schermata Home". Apri la pagina dall'icona e attiva qui le notifiche.</small></span>`
+        : `<span style="flex:1;min-width:200px">🔔 Notifiche sul telefono<small style="display:block;color:var(--muted);font-size:12.5px">Questo browser non supporta le notifiche.</small></span>`;
+      return;
+    }
+    const sub = await current();
+    // se il telefono era iscritto, riconfermo l'iscrizione (nel caso fosse stata cancellata)
+    if (sub && !window.__pushOk) { window.__pushOk = true; post({ push: "on", sub: sub.toJSON() }).catch(() => {}); }
+    bar.innerHTML = sub
+      ? `<span style="flex:1;min-width:200px">🔔 Notifiche attive su questo telefono<small style="display:block;color:var(--muted);font-size:12.5px">Ti avvisiamo per i contenuti da approvare, le scadenze e le uscite.</small></span><button type="button" id="pushOff" style="font-size:14px;padding:8px 12px">Disattiva</button>`
+      : `<span style="flex:1;min-width:200px">🔔 Notifiche sul telefono<small style="display:block;color:var(--muted);font-size:12.5px">Ricevi un avviso quando ci sono contenuti da approvare, quando il tempo sta per scadere e quando un post esce.</small></span><button type="button" class="ok" id="pushOn" style="font-size:14px;padding:8px 12px">Attiva le notifiche</button>`;
+    $("pushOn")?.addEventListener("click", (e) => attiva(e.currentTarget));
+    $("pushOff")?.addEventListener("click", (e) => disattiva(e.currentTarget));
+  }
+  draw().catch(() => {});
+})();
 
 async function load() {
   const r = await fetch(`${FN}?t=${encodeURIComponent(token)}`, { headers });
