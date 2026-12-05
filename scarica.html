@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scarica Aura · Socialmediare</title>
-<meta name="description" content="Aura è l'app dei clienti Socialmediare: approvi i contenuti dal telefono e ricevi gli avvisi quando c'è qualcosa da vedere.">
+<title>Aura · Guida per i clienti Socialmediare</title>
+<meta name="description" content="Come scaricare e usare Aura, l'app dei clienti Socialmediare: installazione, notifiche, approvazioni e richieste di modifica.">
 <meta name="theme-color" content="#f6f4ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura">
@@ -14,19 +14,33 @@
 <style>
   :root { --bg:#f6f4ef; --card:#fff; --ink:#26221c; --muted:#7a7266; --line:#e6e0d4; --accent:#2f6f4f; --pink:#eea896; }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
-  .wrap { max-width:560px; margin:auto; padding:28px 18px 60px; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:620px; margin:auto; padding:28px 18px 70px; }
   .top { display:flex; align-items:center; gap:14px; }
   .top img { width:84px; height:84px; border-radius:20px; background:#fff; border:1px solid var(--line); }
   h1 { font-size:28px; margin:0; }
+  h2 { font-size:19px; margin:0 0 10px; scroll-margin-top:16px; }
+  h3 { font-size:16px; margin:16px 0 6px; }
   .sub { color:var(--muted); margin:2px 0 0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin:18px 0; }
-  .card h2 { font-size:17px; margin:0 0 8px; }
-  ol { margin:6px 0 0; padding-left:20px; } li { margin:4px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 18px; margin:18px 0; }
+  .card p { margin:0 0 10px; } .card p:last-child { margin-bottom:0; }
+  ol, ul { margin:6px 0 10px; padding-left:22px; } li { margin:5px 0; }
   button, .btn { font:inherit; display:inline-block; text-decoration:none; border-radius:12px; padding:12px 18px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   .btn.sec { background:#fff; color:var(--ink); border-color:var(--line); }
   .muted { color:var(--muted); font-size:14px; }
-  .dot { display:inline-block; width:10px; height:10px; background:var(--pink); margin-right:6px; }
+  .dot { display:inline-block; width:10px; height:10px; background:var(--pink); margin-right:8px; vertical-align:1px; }
+  .indice a { color:var(--ink); }
+  .indice li { margin:3px 0; }
+  .tag { display:inline-block; font-size:13px; padding:1px 9px; border-radius:20px; background:#fff3d6; }
+  .tag.ok { background:#e7f4ea; } .tag.rev { background:#fde3d8; }
+  .box { border-radius:10px; padding:8px 12px; font-size:14.5px; margin:6px 0; }
+  .verde { background:#eef4ee; color:#2f6f4f; } .arancio { background:#fff0dc; color:#9a5a00; } .rosso { background:#fde3d8; color:#b5432d; }
+  .pulsante { display:inline-block; font-size:14px; padding:2px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; white-space:nowrap; }
+  .pulsante.ok { background:var(--accent); color:#fff; border-color:var(--accent); }
+  details { border-top:1px solid var(--line); padding:10px 0; } details:first-of-type { border-top:0; }
+  summary { cursor:pointer; font-weight:600; }
+  details p { margin:8px 0 0; }
 </style>
 </head>
 <body>
@@ -37,39 +51,167 @@
   </div>
 
   <div class="card">
-    <p style="margin:0">Con Aura vedi in anteprima i contenuti che preparo per i tuoi social, li approvi o chiedi una modifica dal telefono e ricevi un avviso quando c'è qualcosa da guardare, quando il tempo per approvare sta per scadere e quando un post esce.</p>
+    <p>Aura è lo spazio dove trovi in anteprima i contenuti che preparo per i tuoi social. Da qui li guardi con calma, li approvi oppure mi chiedi una modifica, e vedi quando sono programmati e quando sono usciti.</p>
+    <p>Ti arriva anche un avviso sul telefono quando c'è qualcosa di nuovo da guardare, così non devi controllare tu.</p>
   </div>
 
-  <div class="card" id="android">
-    <h2><span class="dot"></span>Android</h2>
-    <p style="margin:0 0 12px" id="andTxt">Apri questa pagina con Chrome e tocca il pulsante qui sotto.</p>
-    <button type="button" id="install" hidden>📲 Installa Aura</button>
-    <ol id="andManual">
-      <li>Tocca i tre puntini in alto a destra di Chrome.</li>
-      <li>Scegli "Installa app" oppure "Aggiungi a schermata Home".</li>
-    </ol>
-  </div>
-
-  <div class="card" id="iphone">
-    <h2><span class="dot"></span>iPhone</h2>
+  <div class="card indice">
+    <h2>In questa guida</h2>
     <ol>
-      <li>Apri questa pagina con Safari.</li>
-      <li>Tocca il pulsante Condividi, il quadrato con la freccia verso l'alto.</li>
-      <li>Scegli "Aggiungi alla schermata Home" e poi "Aggiungi".</li>
+      <li><a href="#installa">Installare l'app</a></li>
+      <li><a href="#accesso">Il primo accesso</a></li>
+      <li><a href="#notifiche">Attivare le notifiche</a></li>
+      <li><a href="#sezioni">Come è fatta l'app</a></li>
+      <li><a href="#approvare">Approvare un contenuto</a></li>
+      <li><a href="#modifica">Chiedere una modifica</a></li>
+      <li><a href="#scadenze">I tempi per rispondere</a></li>
+      <li><a href="#dopo">Cosa succede dopo</a></li>
+      <li><a href="#condividere">Scaricare e condividere i post</a></li>
+      <li><a href="#domande">Domande frequenti</a></li>
     </ol>
   </div>
 
-  <div class="card">
-    <h2><span class="dot"></span>La prima volta</h2>
-    <p style="margin:0 0 12px">Apri Aura dall'icona e incolla il link personale che ti ho mandato. Basta farlo una volta: poi l'app si ricorda di te. Da lì puoi anche attivare le notifiche.</p>
-    <a class="btn sec" href="approva.html">Apri Aura</a>
+  <div class="card" id="installa">
+    <h2><span class="dot"></span>1. Installare l'app</h2>
+    <p>Aura non si scarica dagli store: si installa direttamente da questa pagina e in pochi secondi ti ritrovi l'icona tra le app del telefono.</p>
+    <div id="android">
+      <h3>Su Android</h3>
+      <p id="andTxt">Apri questa pagina con Chrome e tocca il pulsante qui sotto.</p>
+      <p><button type="button" id="install" hidden>📲 Installa Aura</button></p>
+      <ol id="andManual">
+        <li>Apri questa pagina con Chrome. Se l'hai aperta da WhatsApp, tocca i tre puntini in alto a destra e scegli "Apri in Chrome".</li>
+        <li>Tocca i tre puntini in alto a destra di Chrome.</li>
+        <li>Scegli "Installa app" oppure "Aggiungi a schermata Home" e conferma.</li>
+      </ol>
+    </div>
+    <div id="iphone">
+      <h3>Su iPhone</h3>
+      <ol>
+        <li>Apri questa pagina con Safari. Se l'hai aperta da WhatsApp, tocca l'icona della bussola o "Apri in Safari".</li>
+        <li>Tocca il pulsante Condividi, il quadrato con la freccia verso l'alto, in basso al centro.</li>
+        <li>Scorri e scegli "Aggiungi alla schermata Home", poi tocca "Aggiungi".</li>
+        <li>Da questo momento apri sempre Aura dall'icona, non da Safari: solo così funzionano le notifiche.</li>
+      </ol>
+    </div>
+    <h3>Dal computer</h3>
+    <p>Puoi usare Aura anche dal computer: apri il tuo link personale con Chrome o Safari. Con Chrome compare in alto, nella barra dell'indirizzo, l'icona per installarla.</p>
   </div>
 
-  <p class="muted">Aura è uno strumento di Socialmediare. Per qualsiasi dubbio scrivimi sul solito WhatsApp.</p>
+  <div class="card" id="accesso">
+    <h2><span class="dot"></span>2. Il primo accesso</h2>
+    <p>Ti mando un link personale, legato alla tua azienda.</p>
+    <ol>
+      <li>Apri Aura dall'icona.</li>
+      <li>La prima volta l'app ti chiede il tuo link: copialo dal messaggio che ti ho mandato e incollalo nel riquadro, poi tocca <span class="pulsante ok">Apri</span>.</li>
+      <li>Basta farlo una volta: da lì in avanti l'app si apre direttamente sui tuoi contenuti.</li>
+    </ol>
+    <p>Se apri il link direttamente dal messaggio, l'app lo ricorda da sola e non devi incollare niente.</p>
+    <p class="muted">Il link è personale: per favore non inoltrarlo. Se anche un collega deve approvare, scrivimi e lo aggiungo io.</p>
+  </div>
+
+  <div class="card" id="notifiche">
+    <h2><span class="dot"></span>3. Attivare le notifiche</h2>
+    <ol>
+      <li>Apri Aura. In alto trovi il riquadro "🔔 Notifiche sul telefono".</li>
+      <li>Tocca <span class="pulsante ok">Attiva le notifiche</span>.</li>
+      <li>Il telefono ti chiede il permesso: tocca "Consenti".</li>
+      <li>Il riquadro diventa "Notifiche attive su questo telefono". Fatto.</li>
+    </ol>
+    <p>Riceverai un avviso in questi casi:</p>
+    <ul>
+      <li><b>Da approvare</b>: ho caricato contenuti nuovi per te. Se ne carico più di uno ti arriva un solo avviso.</li>
+      <li><b>In scadenza</b>: manca poco al termine per rispondere su un contenuto. Al massimo una volta al giorno, mai di sera o di notte.</li>
+      <li><b>Pubblicato</b>: un tuo post è appena uscito.</li>
+      <li><b>Errore</b>: un post non è uscito come previsto. Non devi fare niente, sono già avvisata anch'io.</li>
+    </ul>
+    <p>Tocca la notifica e si apre direttamente Aura. Se cambi idea, nello stesso riquadro trovi <span class="pulsante">Disattiva</span>.</p>
+  </div>
+
+  <div class="card" id="sezioni">
+    <h2><span class="dot"></span>4. Come è fatta l'app</h2>
+    <p>In alto trovi il nome della tua azienda, quanti contenuti aspettano una risposta e il tempo che hai per rispondere. Sotto ci sono tre schede.</p>
+    <h3>In lavorazione</h3>
+    <p>Tutti i contenuti che non sono ancora usciti. Ognuno ha un'etichetta che ti dice a che punto è:</p>
+    <ul>
+      <li><span class="tag">da approvare</span> aspetta la tua risposta.</li>
+      <li><span class="tag rev">modifica richiesta</span> mi hai chiesto una modifica e ci sto lavorando.</li>
+      <li><span class="tag ok">approvato ✓</span> l'hai approvato, è pronto per uscire.</li>
+      <li><span class="tag rev">non approvato</span> la data di uscita è passata senza risposta.</li>
+    </ul>
+    <h3>Programmati</h3>
+    <p>I contenuti già messi in calendario sulle tue pagine, con giorno e ora di uscita. Hanno l'etichetta <span class="tag ok">programmato 📅</span>.</p>
+    <h3>Pubblicati</h3>
+    <p>Tutto quello che è già uscito sulle tue pagine, dal più recente. In alto vedi quanti post abbiamo pubblicato insieme.</p>
+  </div>
+
+  <div class="card" id="approvare">
+    <h2><span class="dot"></span>5. Approvare un contenuto</h2>
+    <ol>
+      <li>Nella scheda <b>In lavorazione</b> scrivi il tuo nome e cognome nel riquadro in alto. Lo scrivi una volta sola, l'app lo ricorda.</li>
+      <li>Per ogni contenuto trovi giorno e ora di uscita e su quali canali va, per esempio Facebook e Instagram.</li>
+      <li>Guarda le immagini: se è un carosello, scorri verso sinistra per vederle tutte. Se è un video, tocca play.</li>
+      <li>Leggi il testo. Se Facebook e Instagram hanno testi diversi, li trovi uno sotto l'altro.</li>
+      <li>Se va bene così, tocca <span class="pulsante ok">Approvo</span>. Se vuoi, prima puoi lasciarmi una nota nel riquadro.</li>
+    </ol>
+    <p>L'etichetta diventa <span class="tag ok">programmato 📅</span> oppure <span class="tag ok">approvato ✓</span> e il contenuto uscirà nel giorno e all'ora indicati. Non devi fare altro.</p>
+  </div>
+
+  <div class="card" id="modifica">
+    <h2><span class="dot"></span>6. Chiedere una modifica</h2>
+    <ol>
+      <li>Nel riquadro sotto il contenuto scrivi cosa vuoi cambiare. Più sei preciso, più faccio in fretta: per esempio "nella seconda foto metterei quella con il gruppo" oppure "togli la frase sull'orario".</li>
+      <li>Tocca <span class="pulsante">Chiedo una modifica</span>.</li>
+    </ol>
+    <p>Il contenuto passa a <span class="tag rev">modifica richiesta</span> e a me arriva subito un avviso con la tua nota. Quando ho sistemato, lo ritrovi in <b>In lavorazione</b> di nuovo da approvare.</p>
+    <p class="muted">Se non scrivi niente nel riquadro, l'app ti chiede di spiegare cosa modificare: senza indicazioni non saprei da dove partire.</p>
+  </div>
+
+  <div class="card" id="scadenze">
+    <h2><span class="dot"></span>7. I tempi per rispondere</h2>
+    <p>Ogni contenuto va approvato qualche giorno prima dell'uscita, così c'è il tempo per eventuali modifiche. Il termine esatto lo trovi in alto nell'app e su ogni contenuto, con un colore che ti aiuta:</p>
+    <div class="box verde">⏰ Verde: hai tempo, il termine è indicato nel riquadro.</div>
+    <div class="box arancio">⏰ Arancione: manca meno di un giorno al termine.</div>
+    <div class="box rosso">⚠️ Rosso: il termine è passato. Rispondi appena puoi, l'uscita potrebbe slittare.</div>
+    <p style="margin-top:10px">Se un contenuto arriva alla data di uscita senza risposta, non esce: resta lì con l'etichetta <span class="tag rev">non approvato</span>. Se lo approvi dopo, lo pubblico appena possibile.</p>
+  </div>
+
+  <div class="card" id="dopo">
+    <h2><span class="dot"></span>8. Cosa succede dopo</h2>
+    <ol>
+      <li>Approvi il contenuto.</li>
+      <li>Il contenuto viene programmato e lo ritrovi nella scheda <b>Programmati</b>.</li>
+      <li>Nel giorno e all'ora previsti esce da solo sulle tue pagine e ti arriva la notifica "Pubblicato".</li>
+      <li>Da quel momento lo trovi nella scheda <b>Pubblicati</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card" id="condividere">
+    <h2><span class="dot"></span>9. Scaricare e condividere i post</h2>
+    <p>Sotto ogni contenuto trovi tre pulsanti, comodi per esempio per mandare il post a un collega o per ricondividerlo:</p>
+    <ul>
+      <li><span class="pulsante">⬇ Scarica foto e testo</span> salva sul telefono le immagini o il video insieme al testo.</li>
+      <li><span class="pulsante">📋 Copia testo</span> copia il testo del post, pronto da incollare.</li>
+      <li><span class="pulsante ok">💬 Invia su WhatsApp</span> apre WhatsApp con il post già pronto da inviare.</li>
+    </ul>
+  </div>
+
+  <div class="card" id="domande">
+    <h2><span class="dot"></span>10. Domande frequenti</h2>
+    <details><summary>Non vedo nessun contenuto</summary><p>Vuol dire che in questo momento non c'è niente da approvare. Quando carico qualcosa di nuovo ti arriva una notifica.</p></details>
+    <details><summary>Ho attivato le notifiche ma non arrivano</summary><p>Controlla che il telefono non sia in modalità Non disturbare o Full immersion e che nelle impostazioni le notifiche di Aura siano consentite. Su iPhone ricordati di aprire Aura dall'icona e non da Safari.</p></details>
+    <details><summary>Ho cambiato telefono</summary><p>Installa di nuovo l'app seguendo il punto 1, apri il tuo link e riattiva le notifiche.</p></details>
+    <details><summary>Mi dice che il link non è valido o è scaduto</summary><p>Scrivimi e ti mando subito un link nuovo. Incollalo nel riquadro che compare nell'app.</p></details>
+    <details><summary>Può approvare anche un mio collega?</summary><p>Sì. Scrivimi il suo nome e lo aggiungo io, così ogni approvazione porta il nome di chi l'ha fatta.</p></details>
+    <details><summary>Ho approvato per sbaglio</summary><p>Scrivimi subito sul solito WhatsApp: finché il post non è uscito posso fermarlo.</p></details>
+    <details><summary>A chi scrivo per tutto il resto?</summary><p>A me, sul solito WhatsApp. Il numero da cui arrivano gli avvisi automatici non legge le risposte.</p></details>
+  </div>
+
+  <p><a class="btn" href="approva.html">Apri Aura</a></p>
+  <p class="muted">Aura è uno strumento di Socialmediare.</p>
 </div>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), android = /android/i.test(navigator.userAgent);
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
 if (ios) document.getElementById("iphone").after(document.getElementById("android"));
 let ev = null;
 window.addEventListener("beforeinstallprompt", (e) => {
