@@ -115,7 +115,7 @@
 // se una chiamata non indica cacheControl, uso un anno. I file hanno sempre nomi nuovi, quindi non serve aggiornarli.
 (function () {
   try {
-    if (!window.sb?.storage || sb.storage.__cacheLunga) return;
+    if (typeof sb === "undefined" || !sb?.storage || sb.storage.__cacheLunga) return;
     const orig = sb.storage.from.bind(sb.storage);
     sb.storage.from = function (bucket) {
       const api = orig(bucket);
