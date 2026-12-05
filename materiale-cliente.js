@@ -46,6 +46,8 @@
   };
 
   const M = { posts: [], invio: null, busy: false, fatto: false };
+  const post = (b) => fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, c: CLI, ...b }) })
+    .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Non riesco a salvare, riprova"); return j; });
   const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   function nuovoPost() { M.posts.push({ files: [], nota: "" }); }
 
