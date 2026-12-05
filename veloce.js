@@ -109,3 +109,20 @@
   setTimeout(completa, 8000);
   window.auraCompletaAnteprime = completa;
 })();
+
+
+// Cache lunga per ogni file nuovo caricato su Storage (05/12/2026), indipendente da index.html:
+// se una chiamata non indica cacheControl, uso un anno. I file hanno sempre nomi nuovi, quindi non serve aggiornarli.
+(function () {
+  try {
+    if (!window.sb?.storage || sb.storage.__cacheLunga) return;
+    const orig = sb.storage.from.bind(sb.storage);
+    sb.storage.from = function (bucket) {
+      const api = orig(bucket);
+      const up = api.upload.bind(api);
+      api.upload = (path, file, opz) => up(path, file, Object.assign({ cacheControl: "31536000" }, opz || {}));
+      return api;
+    };
+    sb.storage.__cacheLunga = true;
+  } catch (_) { /* non blocca mai i caricamenti */ }
+})();
