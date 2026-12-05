@@ -105,7 +105,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
           ${list.map(p => `<div class="px-card s-${p.status}" style="border-left-color:${colorOf(p)}" draggable="${!LOCKED.includes(p.status)}" data-post="${p.id}" data-tip="${postTip(p)}">
             <div class="t"><b>${romeTime(p.scheduled_at)}</b>${chTags(p)}<span class="badge s-${p.status}">${esc(STATI[p.status])}</span></div>
             ${S.calAll ? `<div class="cl">${esc(clientOf(p.client_id)?.name ?? "")}</div>` : ""}
-            ${p.images?.[0] ? (isVideo(p.images[0]) ? `<video src="${pub(p.images[0])}" muted></video>` : `<img src="${pub(p.images[0])}" loading="lazy">`) : ""}
+            ${p.images?.[0] ? (isVideo(p.images[0]) ? `<video src="${pub(p.images[0])}" muted preload="metadata"></video>` : `<img src="${pub(p.images[0])}" loading="lazy">`) : ""}
             <div class="cp">${esc(capOf(p).slice(0, 120))}</div></div>`).join("")}</div>`;
       }).join("") + `</div>`;
     } else {

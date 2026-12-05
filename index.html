@@ -376,7 +376,7 @@ function banner() {
   if (err) h += `<div class="banner">${err} post in errore: aprili dall'Elenco filtrando “errore” e riprogrammali.</div>`;
   return h;
 }
-const thumbOf = (p) => p.images?.[0] ? (isVideo(p.images[0]) ? `<video class="thumb" src="${pub(p.images[0])}" muted></video>` : `<img class="thumb" src="${pub(p.images[0])}" loading="lazy">`) : `<div class="thumb"></div>`;
+const thumbOf = (p) => p.images?.[0] ? (isVideo(p.images[0]) ? `<video class="thumb" src="${pub(p.images[0])}" muted preload="metadata"></video>` : `<img class="thumb" src="${pub(p.images[0])}" loading="lazy">`) : `<div class="thumb"></div>`;
 const where = (p) => [p.to_facebook && "FB", p.to_instagram && "IG"].filter(Boolean).join("+");
 
 // --- CALENDARIO (trascina per spostare) ---
@@ -509,7 +509,7 @@ async function uploadFile(file, clientId) {
   return path;
 }
 function assetTile(a, picked) {
-  return `<div class="asset ${picked ? "picked" : ""}" data-asset="${a.id}">${a.kind === "video" ? `<video src="${pub(a.path)}" muted></video>` : `<img src="${pub(a.path)}" loading="lazy">`}
+  return `<div class="asset ${picked ? "picked" : ""}" data-asset="${a.id}">${a.kind === "video" ? `<video src="${pub(a.path)}" muted preload="metadata"></video>` : `<img src="${pub(a.path)}" loading="lazy">`}
     <div class="in">${(a.tags ?? []).map(t => `#${esc(t)}`).join(" ") || "<span class='note'>senza tag</span>"}</div></div>`;
 }
 function vLibrary() {
@@ -664,7 +664,7 @@ function openEditor(p, whenLocal) {
   drawMedia(); counters(); $("dlg").showModal();
 }
 function drawMedia() {
-  $("pMedia").innerHTML = S.sel.map((path, i) => `<div class="m">${isVideo(path) ? `<video src="${pub(path)}" muted></video>` : `<img src="${pub(path)}">`}
+  $("pMedia").innerHTML = S.sel.map((path, i) => `<div class="m">${isVideo(path) ? `<video src="${pub(path)}" muted preload="metadata"></video>` : `<img src="${pub(path)}">`}
     <div class="ctl"><button data-mv="${i}|-1">←</button><button data-rm="${i}">✕</button><button data-mv="${i}|1">→</button></div></div>`).join("");
   document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { S.sel.splice(+b.dataset.rm, 1); drawMedia(); });
   document.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
@@ -806,7 +806,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 </html>
 <script src="extra.js"></script>
 <script src="dashboard.js"></script>
-<script src="plus.js"></script>
+<script src="plus.js?v=20261205b"></script>
 <script src="theme.js"></script>
 <script src="stile.js"></script>
 <script src="tiktok.js"></script>
