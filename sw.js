@@ -6,6 +6,18 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
+  // pallino con il numero sull'icona: +1 a ogni notifica per Virginia (non per quelle dei clienti)
+  if (d.url !== "cliente" && self.navigator && "setAppBadge" in self.navigator) {
+    e.waitUntil((async () => {
+      try {
+        const c = await caches.open("aura-pallino");
+        const r = await c.match("conteggio");
+        const n = (parseInt(r ? await r.text() : "0", 10) || 0) + 1;
+        await c.put("conteggio", new Response(String(n)));
+        await self.navigator.setAppBadge(n);
+      } catch (_) {}
+    })());
+  }
   e.waitUntil(self.registration.showNotification(d.title || "Aura", {
     body: d.body || "",
     icon: "icon-192.png",
