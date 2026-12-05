@@ -62,7 +62,7 @@
 </div>
 <script>
 const PROG = "\u2063"; // segno invisibile nel primo commento = programmato a mano
-const isProg = (p) => p.status === "in_corso" || String(p.first_comment || "").startsWith(PROG);
+const isProg = (p) => ["programmato", "in_corso"].includes(p.status) || String(p.first_comment || "").startsWith(PROG);
 const FN = `${window.CONFIG.SUPABASE_URL}/functions/v1/approva`;
 const token = new URLSearchParams(location.search).get("t") ?? "";
 const $ = (id) => document.getElementById(id);
