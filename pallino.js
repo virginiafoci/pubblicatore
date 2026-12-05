@@ -15,7 +15,8 @@
     } catch (_) {}
     const rivedere = (S.posts || []).filter(p => p.status === "da_rivedere").length;
     const commenti = (S.comments || []).length;
-    return wa + rivedere + commenti;
+    const materiali = window.auraMateriali?.nuovi?.() || 0; // materiali nuovi inviati dai clienti
+    return wa + rivedere + commenti + materiali;
   }
 
   async function aggiorna() {
