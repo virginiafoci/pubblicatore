@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Aura</title>
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root { --bg:#f6f4ef; --card:#fff; --ink:#26221c; --muted:#7a7266; --line:#e6e0d4; --accent:#2f6f4f; --warn:#b5432d; }
   * { box-sizing:border-box; }
@@ -80,6 +81,12 @@ const token = (() => {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const headers = { "Content-Type":"application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY };
+// accesso con mail e codice: sessione separata da quella di Aura (chiave di salvataggio diversa)
+const sbC = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: "aura-cliente", persistSession: true, autoRefreshToken: true } });
+let CLI = null; try { CLI = localStorage.getItem("aura_c"); } catch {}
+let UTENTE = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__bip = e; });
+sbC.auth.onAuthStateChange((_e, s) => { if (s?.access_token) headers.Authorization = "Bearer " + s.access_token; else delete headers.Authorization; });
 try { $("name").value = localStorage.getItem("approva_nome") ?? ""; } catch {}
 $("name").oninput = () => { try { localStorage.setItem("approva_nome", $("name").value); } catch {} };
 
@@ -95,14 +102,15 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
 // NOTIFICHE SUL TELEFONO PER IL CLIENTE (05/12/2026)
 // Pulsante "Attiva le notifiche": avvisa quando ci sono contenuti nuovi da approvare, quando il tempo sta per
 // scadere, quando un contenuto esce o se c'e' un problema. Su iPhone serve la pagina aggiunta alla schermata Home.
-(function () {
+function avviaNotifiche() {
+  if (window.__notifiche) return; window.__notifiche = true;
   const VAPID = "BFIzdQjWxKYfUpZZjMVYzMKf5LGPaQj-oytY26vd0dN6h9Sq7M7-eFpooF8YcplK0BUpeLSih1bgq8lA1oiJv8c";
-  const bar = $("pushBar"); if (!bar || !token) return;
+  const bar = $("pushBar"); if (!bar) return;
   const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const b64 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
-  const segnala = (msg) => { try { fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, push: "errore", msg: String(msg).slice(0, 300), ua: navigator.userAgent + (standalone ? " standalone" : " browser") }) }).catch(() => {}); } catch {} };
+  const segnala = (msg) => { try { fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, c: CLI, push: "errore", msg: String(msg).slice(0, 300), ua: navigator.userAgent + (standalone ? " standalone" : " browser") }) }).catch(() => {}); } catch {} };
   // il link di questa pagina resta sul telefono: toccando una notifica si riapre qui
   try { if ("caches" in window) caches.open("aura-cliente").then(c => c.put(new URL("link-cliente", location.href).href, new Response(location.href))).catch(() => {}); } catch {}
   const regP = supported() ? navigator.serviceWorker.register("sw.js").catch((e) => { segnala("registrazione: " + e.message); return null; }) : Promise.resolve(null);
@@ -116,7 +124,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
     if (w) await entro(new Promise((ok) => w.addEventListener("statechange", () => w.state === "activated" && ok())), 15000, "Il telefono non ha completato l'attivazione. Chiudi e riapri la pagina, poi riprova.");
     return reg.active ? reg : await entro(navigator.serviceWorker.ready, 15000, "Il telefono non ha completato l'attivazione. Chiudi e riapri la pagina, poi riprova.");
   }
-  const post = (b) => fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, ...b }) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Non riesco a salvare"); return j; });
+  const post = (b) => fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, c: CLI, ...b }) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Non riesco a salvare"); return j; });
   const current = async () => { if (!supported()) return null; const reg = await regP; return reg ? reg.pushManager.getSubscription() : null; };
   const note = (t) => { const s = bar.querySelector("small"); if (s) s.textContent = t; };
   async function attiva(btn) {
@@ -161,36 +169,86 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   draw().catch(() => {});
   // pulsante "Installa l'app Aura" (Android e computer); su iPhone basta "Aggiungi alla schermata Home"
   let prompt = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); prompt = e;
+  const mostra = (e) => {
+    prompt = e;
     if ($("installAura")) return;
     const b = document.createElement("button"); b.type = "button"; b.id = "installAura"; b.className = "ok";
     b.style.cssText = "font-size:14px;padding:8px 12px;margin:0 0 14px"; b.textContent = "📲 Installa l'app Aura";
     b.onclick = async () => { prompt.prompt(); await prompt.userChoice.catch(() => null); prompt = null; b.remove(); };
     bar.after(b);
-  });
-})();
+  };
+  if (window.__bip) mostra(window.__bip);
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); mostra(e); });
+}
 
 function chiediLink(msg) {
-  $("title").textContent = "Benvenuto in Aura";
-  $("intro").textContent = msg || "Incolla qui il link personale che ti ha mandato Virginia: lo apri una volta sola, poi l'app si ricorda di te.";
+  $("title").textContent = "Accedi ad Aura";
+  $("intro").textContent = msg || "Scrivi la tua mail: ti mandiamo un codice per entrare. Basta farlo una volta su questo telefono.";
   $("tabs").style.display = "none"; $("vApp").hidden = true; $("vProg").hidden = true; $("vPub").hidden = true;
-  const f = document.createElement("form"); f.style.cssText = "display:grid;gap:10px;margin:14px 0";
-  f.innerHTML = `<input id="linkIn" placeholder="Incolla qui il tuo link" autocomplete="off"><button type="submit" class="ok">Apri</button><div class="err" id="linkErr"></div>`;
+  document.getElementById("accesso")?.remove();
+  const f = document.createElement("div"); f.id = "accesso"; f.style.cssText = "display:grid;gap:10px;margin:14px 0";
+  f.innerHTML = `<form id="fMail" style="display:grid;gap:10px"><input id="mailIn" type="email" inputmode="email" autocomplete="email" placeholder="La tua mail" required><button type="submit" class="ok">Invia il codice</button></form>
+    <form id="fCod" hidden style="display:grid;gap:10px"><input id="codIn" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Codice ricevuto via mail" style="font-size:22px;letter-spacing:4px;text-align:center"><button type="submit" class="ok">Entra</button><button type="button" id="altraMail">Usa un'altra mail</button></form>
+    <div class="err" id="accErr"></div>
+    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Hai un link personale? Incollalo qui</summary>
+      <form id="fLink" style="display:grid;gap:10px;margin-top:10px"><input id="linkIn" placeholder="Incolla qui il tuo link" autocomplete="off"><button type="submit">Apri</button></form></details>`;
   $("intro").after(f);
-  f.onsubmit = (e) => {
+  const err = (t) => { $("accErr").textContent = t || ""; };
+  let mail = "";
+  $("fMail").onsubmit = async (e) => {
+    e.preventDefault(); err(""); const b = e.target.querySelector("button"); b.disabled = true;
+    mail = $("mailIn").value.trim().toLowerCase();
+    try {
+      await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ accesso: true, email: mail }) });
+      const { error } = await sbC.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
+      if (error && !/signups not allowed|not found/i.test(error.message)) throw error;
+      $("fMail").hidden = true; $("fCod").hidden = false; $("codIn").focus();
+      $("intro").textContent = `Se ${mail} è abilitata, ti è appena arrivata una mail da Aura con il codice. Controlla anche nella posta indesiderata.`;
+    } catch (x) { err(/rate|seconds/i.test(x.message) ? "Hai già chiesto un codice da poco: aspetta un minuto e riprova." : "Non riesco a mandare il codice, riprova tra poco."); }
+    b.disabled = false;
+  };
+  $("fCod").onsubmit = async (e) => {
+    e.preventDefault(); err(""); const b = e.target.querySelector("button"); b.disabled = true;
+    const { error } = await sbC.auth.verifyOtp({ email: mail, token: $("codIn").value.trim(), type: "email" });
+    b.disabled = false;
+    if (error) { err("Codice non valido o scaduto: controlla di averlo scritto bene oppure chiedine uno nuovo."); return; }
+    location.replace("approva.html");
+  };
+  $("altraMail").onclick = () => { $("fCod").hidden = true; $("fMail").hidden = false; err(""); };
+  $("fLink").onsubmit = (e) => {
     e.preventDefault();
     const v = $("linkIn").value.trim();
     let t = ""; try { t = new URL(v).searchParams.get("t") ?? ""; } catch { t = /^[a-f0-9]{32,128}$/i.test(v) ? v : ""; }
-    if (!t) { $("linkErr").textContent = "Non riconosco il link: copialo intero dal messaggio di Virginia."; return; }
+    if (!t) { err("Non riconosco il link: copialo intero dal messaggio di Virginia."); return; }
     location.href = "approva.html?t=" + encodeURIComponent(t);
   };
 }
+async function esci() { await sbC.auth.signOut().catch(() => {}); try { localStorage.removeItem("aura_c"); localStorage.removeItem("aura_t"); } catch {} location.replace("approva.html"); }
 async function load() {
-  if (!token) { chiediLink(); return; }
-  const r = await fetch(`${FN}?t=${encodeURIComponent(token)}`, { headers });
+  if (!token) {
+    const { data } = await sbC.auth.getSession();
+    if (!data.session) { chiediLink(); return; }
+    headers.Authorization = "Bearer " + data.session.access_token;
+  }
+  const r = await fetch(token ? `${FN}?t=${encodeURIComponent(token)}` : `${FN}?c=${encodeURIComponent(CLI ?? "")}`, { headers });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { try { if (localStorage.getItem("aura_t") === token) localStorage.removeItem("aura_t"); } catch {} chiediLink("Questo link non è valido o è scaduto. Incolla qui il link nuovo che ti ha mandato Virginia."); return; }
+  if (!r.ok) {
+    if (!token) { await sbC.auth.signOut().catch(() => {}); chiediLink("Questa mail non è ancora abilitata ad Aura. Scrivi a Virginia per farti aggiungere."); return; }
+    try { if (localStorage.getItem("aura_t") === token) localStorage.removeItem("aura_t"); } catch {}
+    chiediLink("Questo link non è valido o è scaduto. Entra con la tua mail oppure chiedi un link nuovo a Virginia."); return;
+  }
+  UTENTE = j.utente ?? null;
+  if (UTENTE) {
+    $("name").value = UTENTE.nome; $("name").closest("label")?.remove(); $("name").style.display = "none";
+    document.querySelector('label[for="name"], #vApp > label.muted')?.remove();
+    let u = document.getElementById("chiSono");
+    if (!u) { u = document.createElement("div"); u.id = "chiSono"; u.className = "muted"; u.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px"; $("title").before(u); }
+    const cl = (j.clienti ?? []);
+    u.innerHTML = `<span>Sei entrato come <b>${esc(UTENTE.email)}</b></span>` + (cl.length > 1 ? `<select id="cliSel" style="font:inherit;padding:4px 8px;border-radius:8px;border:1px solid var(--line)">${cl.map(c => `<option value="${esc(c.id)}"${c.id === (j.cliente_id ?? CLI) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : "") + `<button type="button" id="btnEsci" style="font-size:13px;padding:4px 10px">Esci</button>`;
+    $("btnEsci").onclick = esci;
+    if ($("cliSel")) { if (!CLI) $("cliSel").value = cl[0].id; $("cliSel").onchange = (e) => { CLI = e.target.value; try { localStorage.setItem("aura_c", CLI); } catch {} load(); }; }
+  }
+  avviaNotifiche();
   $("title").textContent = j.cliente?.name ?? "";
   if (/croce bianca/i.test(j.cliente?.name ?? "")) { $("logo").src = `${j.media}23d9b3a5-7c1a-4a1d-aa3e-4df5485c2288/1796420658845-logo-croce-bianca.png`; $("logo").hidden = false; }
   const todo = j.posts.filter(p => p.status === "da_approvare").length;
@@ -361,14 +419,13 @@ async function condividi(id) {
 async function send(id, esito) {
   const nota = $(`n-${id}`).value.trim();
   if (esito === "modifica" && !nota) { $(`e-${id}`).textContent = "Scrivi nel riquadro cosa vuoi modificare."; return; }
-  const r = await fetch(FN, { method:"POST", headers, body: JSON.stringify({ t:token, post_id:id, esito, nome:$("name").value, nota }) });
+  const r = await fetch(FN, { method:"POST", headers, body: JSON.stringify({ t:token, c: CLI, post_id:id, esito, nome:$("name").value, nota }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { $(`e-${id}`).textContent = j.error ?? "Errore, riprova"; return; }
   load();
 }
 load();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // CASELLE "PUBBLICATO / PROGRAMMATO" E "MODIFICA FATTA" (04/12/2026)
 // Si vedono sotto ogni post, per tutti. Le puo' spuntare solo chi e' entrato con l'account di Aura:
