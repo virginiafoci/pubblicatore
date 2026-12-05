@@ -188,7 +188,7 @@ function chiediLink(msg) {
   document.getElementById("accesso")?.remove();
   const f = document.createElement("div"); f.id = "accesso"; f.style.cssText = "display:grid;gap:10px;margin:14px 0";
   f.innerHTML = `<form id="fMail" style="display:grid;gap:10px"><input id="mailIn" type="email" inputmode="email" autocomplete="email" placeholder="La tua mail" required><button type="submit" class="ok">Invia il codice</button></form>
-    <form id="fCod" hidden style="display:grid;gap:10px"><input id="codIn" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Codice ricevuto via mail" style="font-size:22px;letter-spacing:4px;text-align:center"><button type="submit" class="ok">Entra</button><button type="button" id="altraMail">Usa un'altra mail</button></form>
+    <form id="fCod" style="display:none;gap:10px"><input id="codIn" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Codice ricevuto via mail" style="font-size:22px;letter-spacing:4px;text-align:center"><button type="submit" class="ok">Entra</button><button type="button" id="altraMail">Usa un'altra mail</button></form>
     <div class="err" id="accErr"></div>
     <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Hai un link personale? Incollalo qui</summary>
       <form id="fLink" style="display:grid;gap:10px;margin-top:10px"><input id="linkIn" placeholder="Incolla qui il tuo link" autocomplete="off"><button type="submit">Apri</button></form></details>`;
@@ -202,7 +202,7 @@ function chiediLink(msg) {
       await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ accesso: true, email: mail }) });
       const { error } = await sbC.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
       if (error && !/signups not allowed|not found/i.test(error.message)) throw error;
-      $("fMail").hidden = true; $("fCod").hidden = false; $("codIn").focus();
+      $("fMail").style.display = "none"; $("fCod").style.display = "grid"; $("codIn").focus();
       $("intro").textContent = `Se ${mail} è abilitata, ti è appena arrivata una mail da Aura con il codice. Controlla anche nella posta indesiderata.`;
     } catch (x) { err(/rate|seconds/i.test(x.message) ? "Hai già chiesto un codice da poco: aspetta un minuto e riprova." : "Non riesco a mandare il codice, riprova tra poco."); }
     b.disabled = false;
@@ -214,7 +214,7 @@ function chiediLink(msg) {
     if (error) { err("Codice non valido o scaduto: controlla di averlo scritto bene oppure chiedine uno nuovo."); return; }
     location.replace("approva.html");
   };
-  $("altraMail").onclick = () => { $("fCod").hidden = true; $("fMail").hidden = false; err(""); };
+  $("altraMail").onclick = () => { $("fCod").style.display = "none"; $("fMail").style.display = "grid"; err(""); };
   $("fLink").onsubmit = (e) => {
     e.preventDefault();
     const v = $("linkIn").value.trim();
