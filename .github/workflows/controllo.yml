@@ -1,0 +1,48 @@
+name: Controllo di Aura
+# A ogni modifica controlla che i file di Aura siano scritti bene, così un errore di battitura
+# non rompe l'app in silenzio. Se qualcosa non va, GitHub manda una mail a chi ha fatto la modifica.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sintassi dei file .js
+        run: |
+          set -e
+          for f in *.js; do node --check "$f"; done
+      - name: Script dentro le pagine e file richiamati
+        run: |
+          node - <<'JS'
+          const fs = require("fs");
+          let errori = 0;
+          for (const pagina of fs.readdirSync(".").filter(f => f.endsWith(".html"))) {
+            const t = fs.readFileSync(pagina, "utf8");
+            let n = 0;
+            for (const m of t.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+              const attr = m[1], codice = m[2];
+              const src = (attr.match(/src="([^"]+)"/) || [])[1];
+              if (src) {
+                if (!/^https?:/.test(src) && !fs.existsSync(src.split("?")[0])) { console.error(`${pagina}: manca il file ${src}`); errori++; }
+                continue;
+              }
+              if (/type="(module|application\/json|application\/ld\+json)"/.test(attr) || !codice.trim()) continue;
+              n++;
+              const tmp = `/tmp/${pagina}-${n}.js`;
+              fs.writeFileSync(tmp, codice);
+              try { require("child_process").execFileSync("node", ["--check", tmp], { stdio: "pipe" }); }
+              catch (e) { console.error(`${pagina}: errore nello script n. ${n}\n${e.stderr}`); errori++; }
+            }
+          }
+          if (errori) { console.error(`${errori} problemi trovati`); process.exit(1); }
+          console.log("Tutto a posto");
+          JS
