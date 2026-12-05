@@ -95,23 +95,35 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const b64 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  const segnala = (msg) => { try { fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, push: "errore", msg: String(msg).slice(0, 300), ua: navigator.userAgent + (standalone ? " standalone" : " browser") }) }).catch(() => {}); } catch {} };
   // il link di questa pagina resta sul telefono: toccando una notifica si riapre qui
   try { if ("caches" in window) caches.open("aura-cliente").then(c => c.put(new URL("link-cliente", location.href).href, new Response(location.href))).catch(() => {}); } catch {}
-  if (supported()) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const regP = supported() ? navigator.serviceWorker.register("sw.js").catch((e) => { segnala("registrazione: " + e.message); return null; }) : Promise.resolve(null);
+  const entro = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
+  // aspetta che il service worker sia attivo (al primo avvio puo' servire qualche secondo)
+  async function swAttivo() {
+    let reg = await regP;
+    if (!reg) reg = await navigator.serviceWorker.register("sw.js");
+    if (reg.active) return reg;
+    const w = reg.installing || reg.waiting;
+    if (w) await entro(new Promise((ok) => w.addEventListener("statechange", () => w.state === "activated" && ok())), 15000, "Il telefono non ha completato l'attivazione. Chiudi e riapri la pagina, poi riprova.");
+    return reg.active ? reg : await entro(navigator.serviceWorker.ready, 15000, "Il telefono non ha completato l'attivazione. Chiudi e riapri la pagina, poi riprova.");
+  }
   const post = (b) => fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, ...b }) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Non riesco a salvare"); return j; });
-  const current = async () => supported() ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
+  const current = async () => { if (!supported()) return null; const reg = await regP; return reg ? reg.pushManager.getSubscription() : null; };
   const note = (t) => { const s = bar.querySelector("small"); if (s) s.textContent = t; };
   async function attiva(btn) {
     btn.disabled = true;
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") throw new Error("Permesso negato: abilitalo dalle impostazioni del telefono.");
-      const reg = await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
-      await post({ push: "on", sub: sub.toJSON() });
+      note("Attivazione in corso…");
+      const reg = await swAttivo();
+      const sub = (await reg.pushManager.getSubscription()) ?? await entro(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) }), 20000, "Il telefono non risponde. Riprova tra poco.");
+      await entro(post({ push: "on", sub: sub.toJSON() }), 20000, "Connessione lenta: riprova tra poco.");
       try { localStorage.setItem("approva_push", "1"); } catch {}
       await draw();
-    } catch (e) { btn.disabled = false; note(e.message); }
+    } catch (e) { btn.disabled = false; segnala(e && e.message || e); const s = bar.querySelector("small"); if (s) { s.style.color = "#b5432d"; s.textContent = "Non attivate: " + (e && e.message || "errore") ; } }
   }
   async function disattiva(btn) {
     btn.disabled = true;
