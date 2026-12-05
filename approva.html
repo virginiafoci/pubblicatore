@@ -7,9 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Approvazioni">
+<meta name="apple-mobile-web-app-title" content="Aura">
+<meta name="theme-color" content="#f6f4ef">
+<link rel="manifest" href="clienti.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Approvazione post</title>
+<title>Aura</title>
 <script src="config.js"></script>
 <style>
   :root { --bg:#f6f4ef; --card:#fff; --ink:#26221c; --muted:#7a7266; --line:#e6e0d4; --accent:#2f6f4f; --warn:#b5432d; }
@@ -69,7 +71,12 @@
 const PROG = "\u2063"; // segno invisibile nel primo commento = programmato a mano
 const isProg = (p) => ["programmato", "in_corso"].includes(p.status) || String(p.first_comment || "").startsWith(PROG);
 const FN = `${window.CONFIG.SUPABASE_URL}/functions/v1/approva`;
-const token = new URLSearchParams(location.search).get("t") ?? "";
+// APP AURA PER I CLIENTI (05/12/2026): il link personale resta salvato sul telefono,
+// cosi' l'app installata si apre gia' sulla pagina del cliente. Senza link chiede di incollarlo.
+const token = (() => {
+  const u = new URLSearchParams(location.search).get("t") ?? "";
+  try { if (u) localStorage.setItem("aura_t", u); return u || localStorage.getItem("aura_t") || ""; } catch { return u; }
+})();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const headers = { "Content-Type":"application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY };
@@ -152,12 +159,38 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
     $("pushOff")?.addEventListener("click", (e) => disattiva(e.currentTarget));
   }
   draw().catch(() => {});
+  // pulsante "Installa l'app Aura" (Android e computer); su iPhone basta "Aggiungi alla schermata Home"
+  let prompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); prompt = e;
+    if ($("installAura")) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "installAura"; b.className = "ok";
+    b.style.cssText = "font-size:14px;padding:8px 12px;margin:0 0 14px"; b.textContent = "📲 Installa l'app Aura";
+    b.onclick = async () => { prompt.prompt(); await prompt.userChoice.catch(() => null); prompt = null; b.remove(); };
+    bar.after(b);
+  });
 })();
 
+function chiediLink(msg) {
+  $("title").textContent = "Benvenuto in Aura";
+  $("intro").textContent = msg || "Incolla qui il link personale che ti ha mandato Virginia: lo apri una volta sola, poi l'app si ricorda di te.";
+  $("tabs").style.display = "none"; $("vApp").hidden = true; $("vProg").hidden = true; $("vPub").hidden = true;
+  const f = document.createElement("form"); f.style.cssText = "display:grid;gap:10px;margin:14px 0";
+  f.innerHTML = `<input id="linkIn" placeholder="Incolla qui il tuo link" autocomplete="off"><button type="submit" class="ok">Apri</button><div class="err" id="linkErr"></div>`;
+  $("intro").after(f);
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const v = $("linkIn").value.trim();
+    let t = ""; try { t = new URL(v).searchParams.get("t") ?? ""; } catch { t = /^[a-f0-9]{32,128}$/i.test(v) ? v : ""; }
+    if (!t) { $("linkErr").textContent = "Non riconosco il link: copialo intero dal messaggio di Virginia."; return; }
+    location.href = "approva.html?t=" + encodeURIComponent(t);
+  };
+}
 async function load() {
+  if (!token) { chiediLink(); return; }
   const r = await fetch(`${FN}?t=${encodeURIComponent(token)}`, { headers });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { $("title").textContent = "Link non valido o scaduto"; $("intro").textContent = "Chiedi un nuovo link a chi gestisce i tuoi social."; return; }
+  if (!r.ok) { try { if (localStorage.getItem("aura_t") === token) localStorage.removeItem("aura_t"); } catch {} chiediLink("Questo link non è valido o è scaduto. Incolla qui il link nuovo che ti ha mandato Virginia."); return; }
   $("title").textContent = j.cliente?.name ?? "";
   if (/croce bianca/i.test(j.cliente?.name ?? "")) { $("logo").src = `${j.media}23d9b3a5-7c1a-4a1d-aa3e-4df5485c2288/1796420658845-logo-croce-bianca.png`; $("logo").hidden = false; }
   const todo = j.posts.filter(p => p.status === "da_approvare").length;
