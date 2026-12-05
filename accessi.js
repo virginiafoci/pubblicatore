@@ -27,7 +27,7 @@
     if (!cli) { box.innerHTML = `<h3>Accessi all'app Aura</h3><p class="muted">Scegli un cliente in alto per gestire chi può entrare.</p>`; return; }
     const r = stato.righe;
     box.innerHTML = `<h3>Accessi all'app Aura · ${esc(cli.name)}</h3>
-      <p class="muted">Le persone in elenco entrano nell'app con la loro mail e un codice che arriva da aura@socialmediare.it. Vedono solo i contenuti di ${esc(cli.name)}. Guida e download per il cliente: <a href="${APP}" target="_blank" rel="noopener">pagina Scarica Aura</a></p>
+      <p class="muted">Le persone entrano da sole: aprono il link di approvazione di ${esc(cli.name)}, scrivono nome e mail e ricevono un codice da aura@socialmediare.it. Da quel momento compaiono qui. Se togli qualcuno e non deve più rientrare, crea un link nuovo e revoca quello vecchio. Puoi anche abilitare una mail a mano qui sotto. Guida per il cliente: <a href="${APP}" target="_blank" rel="noopener">pagina Scarica Aura</a></p>
       ${r === null ? `<p class="muted">Carico…</p>` : r.length ? `<table><tr><th>Nome</th><th>Mail</th><th></th></tr>${r.map(x => `<tr><td>${esc(x.nome ?? "")}</td><td>${esc(x.email)}</td><td style="text-align:right"><button class="sm" data-acc-del="${x.id}">Togli</button></td></tr>`).join("")}</table>` : `<p class="muted">Nessuna persona abilitata per ora.</p>`}
       <form id="accAdd" class="g"><label>Nome e cognome<input name="n" placeholder="Melissa Reggiani" autocomplete="off"></label>
         <label>Mail<input name="e" type="email" placeholder="nome@azienda.it" autocomplete="off" required></label>
@@ -48,7 +48,7 @@
       if (error) { toast(error.message); return; } toast("Accesso tolto"); carica();
     });
     $("accCopia").onclick = async () => {
-      const t = `Ciao! Da oggi i contenuti da approvare li trovi su Aura, l'app dei clienti Socialmediare. Qui c'è la guida con il pulsante per installarla: ${APP}\n\nPer entrare scrivi la tua mail: ti arriva un codice da aura@socialmediare.it. Una volta dentro attiva le notifiche, così ti avviso io quando c'è qualcosa da vedere.`;
+      const t = `Ciao! Da oggi i contenuti da approvare li trovi su Aura, l'app dei clienti Socialmediare. Apri il tuo link di approvazione, scrivi nome e mail e inserisci il codice che ti arriva da aura@socialmediare.it: basta farlo una volta. Puoi girare lo stesso link ai colleghi che devono approvare. Qui c'è la guida per installare l'app e attivare le notifiche: ${APP}`;
       try { await navigator.clipboard.writeText(t); toast("Messaggio copiato"); } catch (_) { prompt("Copia il messaggio:", t); }
     };
   }

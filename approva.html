@@ -187,10 +187,10 @@ function chiediLink(msg) {
   $("tabs").style.display = "none"; $("vApp").hidden = true; $("vProg").hidden = true; $("vPub").hidden = true;
   document.getElementById("accesso")?.remove();
   const f = document.createElement("div"); f.id = "accesso"; f.style.cssText = "display:grid;gap:10px;margin:14px 0";
-  f.innerHTML = `<form id="fMail" style="display:grid;gap:10px"><input id="mailIn" type="email" inputmode="email" autocomplete="email" placeholder="La tua mail" required><button type="submit" class="ok">Invia il codice</button></form>
+  f.innerHTML = `<form id="fMail" style="display:grid;gap:10px">${INVITO ? `<input id="nomeIn" autocomplete="name" placeholder="Nome e cognome">` : ""}<input id="mailIn" type="email" inputmode="email" autocomplete="email" placeholder="La tua mail" required><button type="submit" class="ok">Invia il codice</button></form>
     <form id="fCod" style="display:none;gap:10px"><input id="codIn" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Codice ricevuto via mail" style="font-size:22px;letter-spacing:4px;text-align:center"><button type="submit" class="ok">Entra</button><button type="button" id="altraMail">Usa un'altra mail</button></form>
     <div class="err" id="accErr"></div>
-    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Hai un link personale? Incollalo qui</summary>
+    <details style="margin-top:8px${INVITO ? ";display:none" : ""}"><summary class="muted" style="cursor:pointer">Hai un link personale? Incollalo qui</summary>
       <form id="fLink" style="display:grid;gap:10px;margin-top:10px"><input id="linkIn" placeholder="Incolla qui il tuo link" autocomplete="off"><button type="submit">Apri</button></form></details>`;
   $("intro").after(f);
   const err = (t) => { $("accErr").textContent = t || ""; };
@@ -199,7 +199,7 @@ function chiediLink(msg) {
     e.preventDefault(); err(""); const b = e.target.querySelector("button"); b.disabled = true;
     mail = $("mailIn").value.trim().toLowerCase();
     try {
-      await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ accesso: true, email: mail }) });
+      await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ accesso: true, email: mail, t: INVITO ? token : undefined }) });
       const { error } = await sbC.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
       if (error && !/signups not allowed|not found/i.test(error.message)) throw error;
       $("fMail").style.display = "none"; $("fCod").style.display = "grid"; $("codIn").focus();
@@ -212,6 +212,11 @@ function chiediLink(msg) {
     const { error } = await sbC.auth.verifyOtp({ email: mail, token: $("codIn").value.trim(), type: "email" });
     b.disabled = false;
     if (error) { err("Codice non valido o scaduto: controlla di averlo scritto bene oppure chiedine uno nuovo."); return; }
+    if (INVITO) {
+      const { data } = await sbC.auth.getSession();
+      if (data.session) headers.Authorization = "Bearer " + data.session.access_token;
+      try { await abbinaInvito($("nomeIn")?.value.trim()); return; } catch (x) { err(x.message); return; }
+    }
     location.replace("approva.html");
   };
   $("altraMail").onclick = () => { $("fCod").style.display = "none"; $("fMail").style.display = "grid"; err(""); };
@@ -224,7 +229,40 @@ function chiediLink(msg) {
   };
 }
 async function esci() { await sbC.auth.signOut().catch(() => {}); try { localStorage.removeItem("aura_c"); localStorage.removeItem("aura_t"); } catch {} location.replace("approva.html"); }
+// il link del cliente e' un invito: chi lo apre entra con mail e codice e viene abbinato a quel cliente.
+// Eccezione: chi e' entrato in Aura come amministratore vede il link come prima, senza accedere.
+async function adminQui() {
+  try {
+    const a = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+    const { data } = await a.auth.getSession(); if (!data.session) return false;
+    const { data: p } = await a.from("profiles").select("role").eq("user_id", data.session.user.id).maybeSingle();
+    return p?.role === "admin";
+  } catch { return false; }
+}
+async function abbinaInvito(nome) {
+  const r = await fetch(FN, { method: "POST", headers, body: JSON.stringify({ invito: true, t: token, nome: nome || null }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Link non valido");
+  CLI = j.client_id; try { localStorage.setItem("aura_c", CLI); localStorage.removeItem("aura_t"); } catch {}
+  location.replace("approva.html");
+}
+let INVITO = false;
 async function load() {
+  if (token && !window.__invCheck) {
+    window.__invCheck = true;
+    if (!(await adminQui())) {
+      const { data } = await sbC.auth.getSession();
+      if (data.session) {
+        headers.Authorization = "Bearer " + data.session.access_token;
+        try { await abbinaInvito(); return; } catch (_) { /* link scaduto: mostro l'accesso */ }
+      }
+      INVITO = true;
+      let nomeCli = "";
+      try { const r0 = await fetch(`${FN}?t=${encodeURIComponent(token)}`, { headers: { apikey: window.CONFIG.SUPABASE_ANON_KEY } }); if (r0.ok) nomeCli = (await r0.json()).cliente?.name ?? ""; else INVITO = false; } catch {}
+      chiediLink(INVITO ? `Benvenuto in Aura${nomeCli ? ", lo spazio dei contenuti di " + nomeCli : ""}. Scrivi il tuo nome e la tua mail: ti mandiamo un codice per entrare. Basta farlo una volta su questo telefono.` : "Questo link non è più valido. Entra con la tua mail oppure chiedi un link nuovo a Virginia.");
+      return;
+    }
+  }
   if (!token) {
     const { data } = await sbC.auth.getSession();
     if (!data.session) { chiediLink(); return; }
