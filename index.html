@@ -503,7 +503,7 @@ function vApprovals() {
 // --- LIBRERIA ---
 async function uploadFile(file, clientId) {
   const path = `${clientId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${file.name.replace(/[^\w.-]/g, "_")}`;
-  const { error } = await sb.storage.from("media").upload(path, file, { contentType:file.type, cacheControl:"31536000" });
+  const { error } = await sb.storage.from("media").upload(path, file, { contentType:file.type });
   if (error) throw error;
   await sb.from("media_assets").insert({ client_id:clientId, path, kind: file.type.startsWith("video") ? "video" : "immagine" });
   return path;
@@ -820,7 +820,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 <script src="fatture.js"></script>
 <script src="fiscale.js"></script>
 <script src="commercialista.js"></script>
-<script src="push.js"></script>
+<script src="push.js?v=20261205a"></script>
 <script src="ritocco.js"></script>
 <script src="rss.js"></script>
 <script src="youtube.js"></script>
@@ -828,5 +828,3 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 <script src="manuale.js?v=20261204e"></script>
 <script src="avvisa.js"></script>
 <script src="wa.js"></script>
-<script src="navy.js"></script>
-<script src="veloce.js"></script>

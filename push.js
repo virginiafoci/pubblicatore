@@ -62,6 +62,8 @@
         return;
       }
       const sub = await current();
+      // se il dispositivo e' iscritto ma la riga non c'e' piu' sul server, la risalvo
+      if (sub && !window.__pushSynced) { window.__pushSynced = true; try { const j = sub.toJSON(); await sb.from("push_subs").upsert({ endpoint: j.endpoint, sub: j }, { onConflict: "endpoint" }); } catch (_) {} }
       bar.innerHTML = sub
         ? `<span class="t">🔔 Notifiche attive su questo dispositivo<small>Ti avviso quando un post esce, non esce o un cliente risponde.</small></span><button type="button" class="sm" id="pushOff">Disattiva</button>`
         : `<span class="t">Notifiche sul telefono<small>Ricevi un avviso quando un post esce, non esce o un cliente risponde a un'approvazione.</small></span><button type="button" class="sm primary" id="pushOn">Attiva le notifiche</button>`;
