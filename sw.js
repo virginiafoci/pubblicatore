@@ -30,7 +30,7 @@ self.addEventListener("notificationclick", (e) => {
     const url = new URL(e.notification.data?.url || "./", self.registration.scope).href;
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const open = all.find((c) => c.url.startsWith(self.registration.scope));
-    if (open) { await open.focus(); return; }
+    if (open) { await open.focus(); open.postMessage({ tipo: "apri", url }); return; }
     await self.clients.openWindow(url);
   })());
 });
