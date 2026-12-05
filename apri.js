@@ -33,3 +33,15 @@
     if (giri > 60) clearInterval(t);
   }, 500);
 })();
+
+
+// Toccando la scritta "Aura" in alto si torna sempre alla Home (05/12/2026)
+(function () {
+  const h = document.querySelector("header h1");
+  if (!h || h.dataset.home) return;
+  h.dataset.home = "1"; h.style.cursor = "pointer"; h.title = "Torna alla Home";
+  h.addEventListener("click", () => {
+    document.querySelectorAll("dialog[open]").forEach(d => { try { d.close(); } catch (_) {} });
+    S.view = "home"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+})();
