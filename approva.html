@@ -54,7 +54,7 @@
 <body>
 <div class="wrap">
   <div class="muted">Anteprima dei contenuti social</div>
-  <img id="logo" alt="" hidden style="display:block;max-width:260px;width:70%;height:auto;margin:4px 0 14px">
+  <img id="logo" alt="" hidden style="display:block;max-width:260px;width:70%;max-height:150px;object-fit:contain;object-position:left;height:auto;margin:4px 0 14px">
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
   <div id="pushBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px"></div>
@@ -288,7 +288,7 @@ async function load() {
   }
   avviaNotifiche();
   $("title").textContent = j.cliente?.name ?? "";
-  if (/croce bianca/i.test(j.cliente?.name ?? "")) { $("logo").src = `${j.media}23d9b3a5-7c1a-4a1d-aa3e-4df5485c2288/1796420658845-logo-croce-bianca.png`; $("logo").hidden = false; }
+  { const lp = j.cliente?.logo_path; if (lp) { $("logo").src = `${j.media}${lp}`; $("logo").hidden = false; } else $("logo").hidden = true; }
   const todo = j.posts.filter(p => p.status === "da_approvare").length;
   $("intro").textContent = todo ? `${todo} post da approvare. Scorri le immagini, leggi i testi e conferma o chiedi una modifica.` : "Nessun post in attesa: è tutto approvato. Grazie!";
   { const gg = j.cliente?.approva_giorni ?? 2, ora = j.cliente?.approva_ora ?? "10:00";
@@ -331,9 +331,12 @@ async function load() {
   const pubs = j.pubblicati ?? [];
   $("tabApp").textContent = `In lavorazione (${$("list").querySelectorAll(".card").length})`;
   $("tabPub").textContent = `Pubblicati (${pubs.length})`;
-  { const da = new Date("2026-06-01T00:00:00+02:00");
-    const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
-    $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal 1° giugno 2026: <b style="font-size:20px">${n}</b>`; }
+  { const dal = j.cliente?.contatore_dal; // contatore solo per i clienti che lo hanno attivo (06/12/2026)
+    if (dal) { const da = new Date(`${dal}T00:00:00+01:00`);
+      const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
+      const txt = da.toLocaleDateString("it-IT", { timeZone:"Europe/Rome", day:"numeric", month:"long", year:"numeric" }).replace(/^1 /, "1° ");
+      $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal ${txt}: <b style="font-size:20px">${n}</b>`; }
+    else $("contatore").style.display = "none"; }
   $("pubIntro").textContent = pubs.length ? "I contenuti già usciti, dal più recente: puoi rivederli, scaricarli o copiarne il testo." : "Qui troverai i contenuti già pubblicati.";
   $("pub").innerHTML = pubs.map(p => {
     const d = new Date(p.published_at || p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" });
@@ -560,5 +563,6 @@ load();
 })();
 </script>
 <script src="materiale-cliente.js"></script>
+<script src="benvenuto.js"></script>
 </body>
 </html>
