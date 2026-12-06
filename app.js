@@ -242,9 +242,13 @@ function vApprovals() {
     const raw = crypto.getRandomValues(new Uint8Array(32));
     const token = [...raw].map(b => b.toString(16).padStart(2, "0")).join("");
     const days = Number($("lDays").value);
-    const { error } = await sb.from("approval_links").insert({ client_id:S.client, token_hash: await sha256(token), label:$("lLabel").value.trim() || null, expires_at: new Date(Date.now() + days * 864e5).toISOString() });
+    // link corto (06/12/2026): nome del cliente + codice casuale, es. /pubblicatore/tabacchi-x7k2p9
+    const nomeCli = (S.clients.find(c => c.id === S.client)?.name ?? "cliente").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const slug = (nomeCli.split(/[^a-z0-9]+/).filter(w => w.length > 2)[0] ?? "cliente").slice(0, 14);
+    const breve = `${slug}-${[...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 7)}`;
+    const { error } = await sb.from("approval_links").insert({ client_id:S.client, token_hash: await sha256(token), breve, label:$("lLabel").value.trim() || null, expires_at: new Date(Date.now() + days * 864e5).toISOString() });
     if (error) return toast(error.message);
-    const url = new URL("approva.html", location.href); url.searchParams.set("t", token);
+    const url = new URL(breve, location.href);
     $("lOut").innerHTML = `<p><input readonly value="${esc(url)}" id="lUrl"> <button class="sm" id="lCopy">Copia link</button></p>`;
     $("lCopy").onclick = () => { navigator.clipboard.writeText(url.toString()); toast("Link copiato: mandalo al cliente"); };
     const { data } = await sb.from("approval_links").select("id, client_id, label, expires_at, revoked, created_at").order("created_at", { ascending:false }); S.links = data ?? [];
