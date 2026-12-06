@@ -54,7 +54,7 @@
 <body>
 <div class="wrap">
   <div class="muted">Anteprima dei contenuti social</div>
-  <img id="logo" alt="" hidden style="display:block;max-width:260px;width:70%;max-height:150px;object-fit:contain;object-position:left;height:auto;margin:4px 0 14px">
+  <img id="logo" alt="" hidden style="display:block;max-width:260px;width:70%;height:auto;margin:4px 0 14px">
   <h1 id="title">Caricamento…</h1>
   <p class="muted" id="intro"></p>
   <div id="pushBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px"></div>
@@ -288,7 +288,7 @@ async function load() {
   }
   avviaNotifiche();
   $("title").textContent = j.cliente?.name ?? "";
-  { const lp = j.cliente?.logo_path; if (lp) { $("logo").src = `${j.media}${lp}`; $("logo").hidden = false; } else $("logo").hidden = true; }
+  if (/croce bianca/i.test(j.cliente?.name ?? "")) { $("logo").src = `${j.media}23d9b3a5-7c1a-4a1d-aa3e-4df5485c2288/1796420658845-logo-croce-bianca.png`; $("logo").hidden = false; }
   const todo = j.posts.filter(p => p.status === "da_approvare").length;
   $("intro").textContent = todo ? `${todo} post da approvare. Scorri le immagini, leggi i testi e conferma o chiedi una modifica.` : "Nessun post in attesa: è tutto approvato. Grazie!";
   { const gg = j.cliente?.approva_giorni ?? 2, ora = j.cliente?.approva_ora ?? "10:00";
@@ -297,8 +297,7 @@ async function load() {
   $("list").innerHTML = j.posts.map(p => {
     const when = new Date(p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
     const src = (i) => /^https?:\/\//.test(i) ? i : `${j.media}${encodeURI(i)}`;
-    const th = (i) => /^https?:\/\//.test(i) ? i : `${j.media}thumbs/${encodeURI(i)}.webp`;
-    const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? (p.cover_path ? `<video src="${src(i)}" poster="${th(p.cover_path)}" controls playsinline preload="none"></video>` : `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}" poster="${th(i)}" controls playsinline preload="none" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>`) : `<img src="${th(i)}" onerror="this.onerror=null;this.src='${src(i)}'" loading="lazy" decoding="async" alt="">`).join("");
+    const media = p.images.map(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i) ? (p.cover_path ? `<video src="${src(i)}" poster="${src(p.cover_path)}" controls playsinline preload="none"></video>` : `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}" controls playsinline preload="metadata" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>`) : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     const nonApp = new Date(p.scheduled_at) < new Date() && ["da_approvare", "da_rivedere"].includes(p.status);
     const badge = nonApp ? `<span class="badge rev">non approvato</span>` : p.status === "da_approvare" ? `<span class="badge">da approvare</span>` : p.status === "da_rivedere" ? `<span class="badge rev">modifica richiesta</span>` : isProg(p) ? `<span class="badge done">programmato 📅</span>` : `<span class="badge done">approvato ✓</span>`;
@@ -331,20 +330,16 @@ async function load() {
   const pubs = j.pubblicati ?? [];
   $("tabApp").textContent = `In lavorazione (${$("list").querySelectorAll(".card").length})`;
   $("tabPub").textContent = `Pubblicati (${pubs.length})`;
-  { const dal = j.cliente?.contatore_dal; // contatore solo per i clienti che lo hanno attivo (06/12/2026)
-    if (dal) { const da = new Date(`${dal}T00:00:00+01:00`);
-      const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
-      const txt = da.toLocaleDateString("it-IT", { timeZone:"Europe/Rome", day:"numeric", month:"long", year:"numeric" }).replace(/^1 /, "1° ");
-      $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal ${txt}: <b style="font-size:20px">${n}</b>`; }
-    else $("contatore").style.display = "none"; }
+  { const da = new Date("2026-06-01T00:00:00+02:00");
+    const n = pubs.filter(p => new Date(p.published_at || p.scheduled_at) >= da).length;
+    $("contatore").style.display = ""; $("contatore").innerHTML = `📊 Post pubblicati dal 1° giugno 2026: <b style="font-size:20px">${n}</b>`; }
   $("pubIntro").textContent = pubs.length ? "I contenuti già usciti, dal più recente: puoi rivederli, scaricarli o copiarne il testo." : "Qui troverai i contenuti già pubblicati.";
   $("pub").innerHTML = pubs.map(p => {
     const d = new Date(p.published_at || p.scheduled_at).toLocaleString("it-IT", { timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" });
     const src = (i) => /^https?:\/\//.test(i) ? i : `${j.media}${encodeURI(i)}`;
-    const th = (i) => /^https?:\/\//.test(i) ? i : `${j.media}thumbs/${encodeURI(i)}.webp`;
     const isV = (i) => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i);
     const imgs = p.images ?? [];
-    const media = imgs.map(i => isV(i) ? (p.cover_path ? `<video src="${src(i)}" poster="${th(p.cover_path)}" controls playsinline preload="none"></video>` : `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}" poster="${th(i)}" controls playsinline preload="none" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>`) : `<img src="${th(i)}" onerror="this.onerror=null;this.src='${src(i)}'" loading="lazy" decoding="async" alt="">`).join("");
+    const media = imgs.map(i => isV(i) ? (p.cover_path ? `<video src="${src(i)}" poster="${src(p.cover_path)}" controls playsinline preload="none"></video>` : `<video src="${src(i)}#t=${p.cover_ms ? p.cover_ms / 1000 : 0.1}" controls playsinline preload="metadata" onplay="if(!this.dataset.r){this.dataset.r=1;this.currentTime=0}"></video>`) : `<img src="${src(i)}" loading="lazy" alt="">`).join("");
     const where = [p.to_facebook && "Facebook", p.to_instagram && "Instagram"].filter(Boolean).join(" e ");
     window.__posts[p.id] = { files: imgs.map(src), testo: p.caption_instagram || p.caption_facebook || "", status: "pubblicato", client_note: "", scheduled_at: p.scheduled_at };
     const same = !p.caption_facebook || !p.caption_instagram || p.caption_facebook.trim() === p.caption_instagram.trim();
@@ -551,9 +546,18 @@ load();
       const l = lines[i].startsWith(DONE) ? lines[i].slice(DONE.length) : lines[i];
       lines[i] = v ? DONE + l : l;
       const note = lines.join("\n");
-      const { error } = await sbA.from("posts").update({ client_note: note }).eq("id", id);
+      const upd = { client_note: note };
+      // quando tutte le modifiche richieste sono fatte, il post torna sempre in approvazione al cliente
+      const tutte = lines.length && lines.every(x => x.startsWith(DONE));
+      if (v && tutte && p.status !== "pubblicato") {
+        const cur = (await sbA.from("posts").select("first_comment").eq("id", id).maybeSingle()).data ?? {};
+        Object.assign(upd, { status: "da_approvare", approved_by: null, approved_at: null, first_comment: String(cur.first_comment || "").replace(PROG, "") });
+      }
+      const { error } = await sbA.from("posts").update(upd).eq("id", id);
       if (error) { alert(error.message); return; }
-      p.client_note = note; draw(card, id);
+      p.client_note = note;
+      if (upd.status) { await load(); return; }
+      draw(card, id);
     }); });
   }
   function redraw() { document.querySelectorAll('.card[id^="c-"], .card[id^="p-"]').forEach(c => draw(c, c.id.slice(2))); }
@@ -562,7 +566,5 @@ load();
   scan();
 })();
 </script>
-<script src="materiale-cliente.js"></script>
-<script src="benvenuto.js"></script>
 </body>
 </html>
