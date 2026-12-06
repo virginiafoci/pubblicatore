@@ -49,16 +49,16 @@
     const kpi = (n, label, act, alert) => `<div class="hm-kpi ${alert && n ? "alert" : ""}" data-go="${act}"><b>${n}</b><span>${label}</span></div>`;
     let h = "";
     if (badAcc.length) h += `<div class="banner">⚠️ Collegamento scaduto: ${badAcc.map(a => `${esc(clientOf(a.client_id)?.name ?? "")} · ${esc(a.page_name)}`).join(", ")}. I post non usciranno finché non ricolleghi l'account.</div>`;
-    if (errors.length) h += `<div class="banner">${errors.length} post in errore. Clicca la casella “In errore” per vederli.</div>`;
+    if (errors.length) h += `<div class="banner">${errors.length} post in errore. Tocca la casella “In errore” per vederli.</div>`;
 
     h += `<div class="hm-grid">
-      ${kpi(onDay(today), "post oggi", "calendario")}
-      ${kpi(onDay(tomorrow), "post domani", "calendario")}
-      ${kpi(next7.length, "programmati nei prossimi 7 giorni", "elenco")}
+      ${kpi(onDay(today), "post oggi", "oggi")}
+      ${kpi(onDay(tomorrow), "post domani", "domani")}
+      ${kpi(next7.length, "programmati nei prossimi 7 giorni", "sette")}
       ${kpi(toApprove.length, "da approvare o rivedere", "approvazioni", true)}
       ${kpi(errors.length, "in errore", "errori", true)}
       ${kpi(S.comments.length, "commenti senza risposta", "commenti", true)}
-    </div>`;
+    </div><div id="hmDett"></div>`;
 
     const upcoming = active.filter(p => p.status !== "bozza" && new Date(p.scheduled_at) >= new Date()).slice(0, 12);
     const list = upcoming.map(p => {
@@ -111,13 +111,46 @@
     $("view").innerHTML = h;
     document.querySelectorAll("[data-post]").forEach(el => el.onclick = () => openEditor(S.posts.find(p => p.id === el.dataset.post)));
     document.querySelectorAll("[data-client]").forEach(el => el.onclick = () => goClient(el.dataset.client, "calendario"));
-    document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => {
-      const go = el.dataset.go;
-      if (go === "errori") { const p = errors[0]; if (p) S.client = p.client_id; S.listStatus = "errore"; S.view = "elenco"; render(); return; }
-      const first = go === "approvazioni" ? toApprove[0] : go === "commenti" ? S.comments[0] : null;
-      if (first) S.client = first.client_id;
-      S.view = go; S.checked.clear(); render();
-    });
+    // DETTAGLIO DELLE CASELLE (06/12/2026): il clic mostra qui sotto proprio le cose segnalate, di tutti i clienti
+    const riga = (p) => {
+      const c = clientOf(p.client_id), a = accOf(p.account_id), d = romeDay(p.scheduled_at);
+      const lab = d === today ? "Oggi" : d === tomorrow ? "Domani" : new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday:"short", day:"numeric", month:"short" });
+      const motivo = p.status === "errore" && p.error ? `<div class="note bad" style="white-space:normal">${esc(String(p.error).slice(0, 160))}</div>` : p.client_note ? `<div class="note" style="white-space:normal">💬 ${esc(p.client_note)}</div>` : "";
+      return `<div class="hm-row" data-dpost="${p.id}"><div class="hm-when"><b>${lab}</b><br>${romeTime(p.scheduled_at)}</div>
+        <div><div class="meta"><span class="dot" style="background:${esc(c?.color)}"></span> ${esc(c?.name ?? "")} · ${esc(a?.page_name ?? "")}</div>
+        <div class="hm-cap">${esc((p.caption_facebook || p.caption_instagram || "").split("\n")[0])}</div>${motivo}</div>
+        <span class="badge s-${p.status}">${STATI[p.status] ?? p.status}</span></div>`;
+    };
+    const dett = {
+      oggi: ["Post di oggi", () => active.filter(p => p.status !== "bozza" && romeDay(p.scheduled_at) === today)],
+      domani: ["Post di domani", () => active.filter(p => p.status !== "bozza" && romeDay(p.scheduled_at) === tomorrow)],
+      sette: ["Programmati nei prossimi 7 giorni", () => next7],
+      approvazioni: ["Da approvare o rivedere", () => toApprove],
+      errori: ["Post in errore", () => errors],
+    };
+    let aperto = null;
+    const mostra = (go) => {
+      const box = $("hmDett");
+      document.querySelectorAll("[data-go]").forEach(k => k.classList.toggle("sel", k.dataset.go === go && aperto !== go));
+      if (aperto === go) { aperto = null; box.innerHTML = ""; return; }
+      aperto = go;
+      if (go === "commenti") {
+        const list = S.comments.slice().sort((x, y) => new Date(y.created_time) - new Date(x.created_time));
+        box.innerHTML = `<div class="card" style="margin-bottom:16px"><h3>Commenti senza risposta</h3>${list.map(c => {
+          const cl = clientOf(c.client_id), p = S.posts.find(x => x.id === c.post_id);
+          return `<div class="hm-row" data-dcmt="${c.client_id}"><div class="hm-when">${c.platform === "instagram" ? "📸" : "📘"}<br>${new Date(c.created_time).toLocaleDateString("it-IT", { day:"numeric", month:"short" })}</div>
+            <div><div class="meta"><span class="dot" style="background:${esc(cl?.color)}"></span> ${esc(cl?.name ?? "")} · <b>${esc(c.author ?? "")}</b></div>
+            <div class="hm-cap" style="white-space:normal">${esc(c.message ?? "")}</div>${p ? `<div class="note">sotto: ${esc((p.caption_facebook || p.caption_instagram || "").slice(0, 60))}…</div>` : ""}</div>
+            <span class="badge">Rispondi</span></div>`; }).join("") || `<p class="note">Nessun commento da gestire.</p>`}</div>`;
+        box.querySelectorAll("[data-dcmt]").forEach(el => el.onclick = () => { S.client = el.dataset.dcmt; S.view = "commenti"; S.checked.clear(); render(); });
+      } else {
+        const [tit, f] = dett[go]; const list = f().slice().sort((x, y) => new Date(x.scheduled_at) - new Date(y.scheduled_at));
+        box.innerHTML = `<div class="card" style="margin-bottom:16px"><h3>${tit} (${list.length})</h3>${list.map(riga).join("") || `<p class="note">Niente da mostrare.</p>`}</div>`;
+        box.querySelectorAll("[data-dpost]").forEach(el => el.onclick = () => openEditor(S.posts.find(p => p.id === el.dataset.dpost)));
+      }
+      box.scrollIntoView({ behavior:"smooth", block:"start" });
+    };
+    document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => mostra(el.dataset.go));
   }
 
   const orig = render;
