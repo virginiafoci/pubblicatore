@@ -28,16 +28,17 @@
   el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="guidaTit">
     <h2 id="guidaTit">Benvenuti nella vostra pagina Aura</h2>
     <p class="muted" style="margin:0">Qui gestiamo insieme i post dei vostri social. Ecco come funziona.</p>
-    <div class="sez"><b>✅ Approvare i post</b><p>In "In lavorazione" trovate i post pronti, con foto, video e testo. Premete "Approvo" oppure "Chiedo una modifica" e scrivete cosa cambiare. Ogni post va approvato entro la scadenza indicata sulla scheda.</p></div>
+    <div class="sez"><b>✅ Approvare i post</b><p>In "In lavorazione" trovate i post pronti, con foto, video e testo. Se va bene premete "Approvo". Ogni post va approvato entro la scadenza indicata sulla scheda.</p></div>
+    <div class="sez"><b>✏️ Chiedere una modifica</b><p>Se volete cambiare qualcosa premete "Chiedo una modifica" e scrivete cosa cambiare: una parola del testo, una foto, la data di uscita. Io sistemo il post e ve lo rimando qui da approvare.</p></div>
     <div class="sez"><b>📤 Inviare materiale</b><p>In "Invia materiale" caricate foto e video dal telefono. Se avete materiale per più post aggiungete "Post 1", "Post 2" e così via, e per ognuno scrivete nelle note cosa vorreste raccontare. Ricevo tutto subito e preparo i post.</p></div>
     <div class="sez"><b>📅 Programmati e pubblicati</b><p>In "Programmati" vedete cosa uscirà nei prossimi giorni, in "Pubblicati" tutto quello che è già uscito, da rivedere o scaricare.</p></div>
-    <div class="sez"><b>🔔 Avvisi</b><p>Quando c'è un post da approvare vi arriva un messaggio su WhatsApp. Se premete "Attiva le notifiche" ricevete anche un avviso sul telefono.</p></div>
+    <div class="sez"><b>🔔 Attivate le notifiche</b><p>Premete "Attiva le notifiche" e consentitele sul telefono: così ricevete un avviso quando ci sono post nuovi da approvare, quando la scadenza si avvicina e quando un post viene pubblicato. Su iPhone le notifiche funzionano dopo aver salvato la pagina sulla schermata Home.</p></div>
     <div class="sez" id="guidaApp"><b>📱 Tenerla come un'app</b><p>Salvate questa pagina sulla schermata Home: si apre con un tocco, come un'app.</p>
       <div class="os">
         <div${android ? ' style="display:none"' : ""}><b style="display:inline">iPhone:</b> aprite il link con Safari, toccate Condividi (il quadrato con la freccia in su) e poi "Aggiungi alla schermata Home".</div>
         <div${ios ? ' style="display:none"' : ""}><b style="display:inline">Android:</b> aprite il link con Chrome, toccate i tre puntini in alto a destra e poi "Aggiungi a schermata Home".</div>
       </div></div>
-    <div class="sez"><b>🔒 Link riservato</b><p>Questo link è solo vostro: condividetelo solo con chi vi aiuta con i social. Per qualsiasi dubbio scrivetemi su WhatsApp.</p></div>
+    <div class="sez"><b>🔒 Link riservato</b><p>Questo link è solo vostro: condividetelo solo con chi vi aiuta con i social. Per qualsiasi dubbio scrivetemi.</p></div>
     <button type="button" class="ok fine" id="guidaOk">Ho capito, iniziamo</button>
   </div>`;
   document.body.appendChild(el);
