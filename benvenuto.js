@@ -26,7 +26,7 @@
   const el = document.createElement("div");
   el.id = "guida";
   el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="guidaTit">
-    <h2 id="guidaTit">Benvenuta nella tua pagina Aura</h2>
+    <h2 id="guidaTit">Ecco la tua pagina Aura</h2>
     <p class="muted" style="margin:0">Qui gestiamo insieme i post dei tuoi social. Ti spiego in breve come funziona.</p>
     <div class="sez"><b>🔔 Per prima cosa attiva le notifiche</b><p>Premi "Attiva le notifiche" e consentile sul telefono: così ti arriva un avviso quando ti mando post nuovi da approvare, quando la scadenza si avvicina e quando un post viene pubblicato. Su iPhone le notifiche funzionano dopo aver salvato la pagina sulla schermata Home (te lo spiego qui sotto).</p></div>
     <div class="sez"><b>✅ Approvare i post</b><p>In "In lavorazione" trovi i post pronti, con foto, video e testo. Se va tutto bene premi "Approvo". Ogni post va approvato entro la scadenza che vedi sulla scheda.</p></div>
