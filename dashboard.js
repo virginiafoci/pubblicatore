@@ -152,6 +152,8 @@
       box.scrollIntoView({ behavior:"smooth", block:"start" });
     };
     caselle().forEach(el => el.onclick = () => mostra(el.dataset.go));
+    // gli altri pulsanti con data-go (fuori dalle caselle) aprono la loro sezione come prima
+    document.querySelectorAll("[data-go]").forEach(el => { if (caselle().includes(el) || el.onclick) return; el.onclick = () => { const go = el.dataset.go; const first = go === "approvazioni" ? toApprove[0] : go === "commenti" ? S.comments[0] : null; if (first) S.client = first.client_id; S.view = go; S.checked.clear(); render(); }; });
   }
 
   const orig = render;
