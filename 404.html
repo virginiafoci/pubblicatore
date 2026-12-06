@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Aura</title>
+<script>
+// Link corti dei clienti (06/12/2026): /pubblicatore/<codice> e /pubblicatore/<codice>/<sezione>
+// portano alla pagina del cliente. Il codice viene solo passato alla pagina, che lo verifica sul server.
+(function () {
+  var m = location.pathname.match(/^\/pubblicatore\/([a-z0-9-]{10,40})\/?(materiale|programmati|pubblicati)?\/?$/);
+  if (!m) return;
+  var v = { materiale: "materiale", programmati: "prog", pubblicati: "pub" }[m[2] || ""];
+  location.replace("/pubblicatore/approva.html?t=" + m[1] + (v ? "&v=" + v : ""));
+})();
+</script>
+<style>body{margin:0;font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f4ef;color:#26221c}.w{max-width:520px;margin:18vh auto;padding:0 20px}</style>
+</head>
+<body><div class="w"><h1 style="font-size:22px">Pagina non trovata</h1><p>Controlla il link che hai ricevuto, oppure scrivi a Virginia.</p></div></body>
+</html>
