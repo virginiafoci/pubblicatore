@@ -124,7 +124,8 @@
           </form></details>`;
 
       const dl = view.querySelector("#dlCard");
-      dl.after(card); card.after(jcard);
+      if (dl) dl.after(card); else view.appendChild(card); // la casella scadenze può non esserci
+      card.after(jcard);
       // tolgo i segnaposto ormai pronti
       view.querySelectorAll(".hm-soon div").forEach(d => { if (/^(Fatture|Lavori)/.test(d.textContent)) d.remove(); });
       view.querySelectorAll(".card").forEach(c => { const s = c.querySelector(".hm-soon"); if (s && !s.children.length) c.remove(); });
