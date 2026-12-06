@@ -129,9 +129,10 @@
       errori: ["Post in errore", () => errors],
     };
     let aperto = null;
+    const caselle = () => [...($("hmDett")?.previousElementSibling?.querySelectorAll("[data-go]") ?? [])]; // solo le 6 caselle in alto
     const mostra = (go) => {
       const box = $("hmDett");
-      document.querySelectorAll("[data-go]").forEach(k => k.classList.toggle("sel", k.dataset.go === go && aperto !== go));
+      caselle().forEach(k => k.classList.toggle("sel", k.dataset.go === go && aperto !== go));
       if (aperto === go) { aperto = null; box.innerHTML = ""; return; }
       aperto = go;
       if (go === "commenti") {
@@ -150,7 +151,7 @@
       }
       box.scrollIntoView({ behavior:"smooth", block:"start" });
     };
-    document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => mostra(el.dataset.go));
+    caselle().forEach(el => el.onclick = () => mostra(el.dataset.go));
   }
 
   const orig = render;
