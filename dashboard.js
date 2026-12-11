@@ -19,7 +19,7 @@
     .hm-kpi b { display:block; font-size:26px; }
     .hm-kpi span { font-size:12px; color:var(--muted); }
     .hm-kpi.alert b { color:var(--warn); }
-    .hm-two { display:grid; grid-template-columns:1.3fr 1fr; gap:16px; }
+    .hm-two { display:grid; grid-template-columns:1fr; gap:16px; } /* 11/12/2026: tolto l'elenco dei prossimi post, la tabella clienti prende tutta la larghezza */
     .hm-row { display:grid; grid-template-columns:92px 1fr auto; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); cursor:pointer; align-items:start; }
     .hm-row:last-child { border-bottom:none; }
     .hm-when { font-size:13px; color:var(--muted); }
@@ -102,7 +102,6 @@
     }).join("");
 
     h += `<div class="hm-two">
-      <div class="card"><h3>Prossimi post</h3>${list}</div>
       <div class="card"><h3>Clienti</h3>
         <div class="hm-mesi">${mesi.map((k, i) => `<button type="button" class="sm${i === sel ? " primary" : ""}" data-mese="${i}">${nomeMese(k)}</button>`).join("")}</div>
         <div class="hm-tw"><table><tr><th>Cliente</th><th class="num" title="Post al mese previsti dal contratto">Contratto</th><th class="num" title="Post pubblicati dal primo all'ultimo giorno del mese">Usciti</th><th class="num" title="Post del mese già pronti: programmati, approvati o in approvazione">In programma</th><th class="num" title="Post ancora da preparare per arrivare al contratto">Mancano</th><th class="num" title="Post del mese andati in errore">Errori</th><th title="Stato dei collegamenti: Meta e gli altri canali">Collegamenti</th></tr>${rows || `<tr><td colspan="7" class="note">Nessun cliente.</td></tr>`}</table></div>
