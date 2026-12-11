@@ -59,7 +59,7 @@
   <p class="muted" id="intro"></p>
   <div id="pushBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px"></div>
   <div id="contatore" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:#eef3fb;border:1px solid #c9d8f2;font-size:15px"></div>
-  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">In lavorazione</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
+  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
   <div id="vApp">
   <label class="muted">Il tuo nome (comparirà nell'approvazione)</label>
   <input id="name" maxlength="80" placeholder="Nome e cognome">
@@ -326,10 +326,10 @@ async function load() {
   const nProg = $("prog").children.length;
   $("tabProg").textContent = `Programmati (${nProg})`;
   if (!nProg) $("prog").innerHTML = `<p class="muted">Nessun post programmato.</p>`;
-  if (!$("list").children.length) $("list").innerHTML = `<p class="muted">Nessun post in lavorazione.</p>`;
+  if (!$("list").children.length) $("list").innerHTML = `<p class="muted">Nessun post da approvare.</p>`;
   // storico dei pubblicati
   const pubs = j.pubblicati ?? [];
-  $("tabApp").textContent = `In lavorazione (${$("list").querySelectorAll(".card").length})`;
+  $("tabApp").textContent = `Da approvare (${$("list").querySelectorAll(".card").length})`;
   $("tabPub").textContent = `Pubblicati (${pubs.length})`;
   { const dal = j.cliente?.contatore_dal; // contatore solo per i clienti che lo hanno attivo (06/12/2026)
     if (dal) { const da = new Date(`${dal}T00:00:00+01:00`);
