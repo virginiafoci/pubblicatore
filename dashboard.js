@@ -29,6 +29,7 @@
     .hm-soon div { border:1px dashed var(--line); border-radius:10px; padding:10px; font-size:13px; color:var(--muted); }
     .hm-soon b { display:block; color:var(--ink); }
     body.hm-on aside { display:none; } body.hm-on main { grid-template-columns:1fr; }
+    .hm-mesi { display:flex; gap:6px; margin:0 0 10px; } .hm-mesi button { text-transform:capitalize; }
     @media (max-width: 900px) { .hm-two { grid-template-columns:1fr; } }
   `;
   document.head.appendChild(css);
@@ -72,32 +73,39 @@
         <span class="badge s-${p.status}">${STATI[p.status] ?? p.status}</span></div>`;
     }).join("") || `<p class="note">Nessun post in programma.</p>`;
 
-    const { data: aps } = await sb.from("autopilot").select("client_id, enabled, post_time, warning");
-    const apOf = (id) => (aps ?? []).find(x => x.client_id === id);
+    // TABELLA CLIENTI (11/12/2026): mese in corso o mese successivo, post da contratto, usciti, in programma,
+    // quanti ne mancano, errori del mese e stato di tutti i collegamenti (Meta e altri canali). Uguale per Virginia e Nico.
+    const mesi = [today.slice(0, 7), (() => { const [y, m] = today.slice(0, 7).split("-").map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`; })()];
+    const nomeMese = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+    const sel = window.__hmMese === 1 ? 1 : 0;
+    const mk = mesi[sel];
+    const { data: canali } = await sb.rpc("stato_collegamenti");
+    const NOMI = { linkedin: "LinkedIn", linkedin_persona: "LinkedIn profilo", tiktok: "TikTok", threads: "Threads", google_business: "Google Business", youtube: "YouTube", telegram: "Telegram" };
+    const IN_PROG = ["programmato", "approvato", "da_approvare", "da_rivedere", "in_corso"];
     const rows = S.clients.map(c => {
-      const cp = S.posts.filter(p => p.client_id === c.id);
-      const n7 = cp.filter(p => p.status === "programmato" && romeDay(p.scheduled_at) >= today && romeDay(p.scheduled_at) <= in7).length;
-      const pubM = cp.filter(p => p.status === "pubblicato" && romeDay(p.scheduled_at).startsWith(monthKey)).length;
+      const cp = S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(mk));
+      const usciti = cp.filter(p => p.status === "pubblicato").length;
+      const prog = cp.filter(p => IN_PROG.includes(p.status)).length;
       const err = cp.filter(p => p.status === "errore").length;
-      const nMese = cp.filter(p => !["bozza", "errore", "pausa"].includes(p.status) && romeDay(p.scheduled_at).startsWith(monthKey)).length;
       const q = c.posts_per_month;
-      const manca = q ? Math.max(q - nMese, 0) : null;
+      const manca = q ? Math.max(q - usciti - prog, 0) : null;
       const mancaTxt = manca === null ? `<span class="note">–</span>` : manca ? `<span class="bad">${manca}</span>` : `<span class="ok-c">0</span>`;
-      const ap = apOf(c.id);
-      const left = S.assets.filter(a => a.client_id === c.id && a.kind === "immagine" && !a.used_at).length;
       const accs = S.accounts.filter(a => a.client_id === c.id);
-      const conn = !accs.length ? `<span class="note">non collegato</span>` : accs.some(a => a.token_ok === false) ? `<span class="bad">scaduto</span>` : "ok";
-      const apTxt = ap?.enabled ? `attivo, ore ${esc(ap.post_time)} · ${left} grafiche${left < 5 ? ' <span class="bad">quasi finite</span>' : ""}` : `<span class="note">spento</span>`;
+      const ids = accs.map(a => a.id);
+      const probl = [];
+      if (accs.some(a => a.token_ok === false)) probl.push("Meta scaduto");
+      (canali ?? []).filter(x => ids.includes(x.account_id) && x.token_ok === false).forEach(x => probl.push(`${NOMI[x.channel] ?? x.channel} da ricollegare`));
+      const conn = !accs.length ? `<span class="note">non collegato</span>` : probl.length ? `<span class="bad">${probl.map(esc).join("<br>")}</span>` : `<span class="ok-c">ok</span>`;
       return `<tr class="hm-click" data-client="${c.id}"><td><span class="dot" style="background:${esc(c.color)}"></span> ${esc(c.name)}</td>
-        <td class="num">${q ?? `<span class="note">–</span>`}</td><td class="num">${nMese}</td><td class="num">${mancaTxt}</td>
-        <td class="num">${n7}</td><td class="num">${pubM}</td><td class="num">${err ? `<span class="bad">${err}</span>` : 0}</td>
-        <td>${conn}</td><td>${apTxt}${ap?.warning ? `<br><span class="bad">${esc(ap.warning)}</span>` : ""}</td></tr>`;
+        <td class="num">${q ?? `<span class="note">–</span>`}</td><td class="num">${usciti}</td><td class="num">${prog}</td><td class="num">${mancaTxt}</td>
+        <td class="num">${err ? `<span class="bad">${err}</span>` : 0}</td><td>${conn}</td></tr>`;
     }).join("");
 
     h += `<div class="hm-two">
       <div class="card"><h3>Prossimi post</h3>${list}</div>
       <div class="card"><h3>Clienti</h3>
-        <div class="hm-tw"><table><tr><th>Cliente</th><th class="num" title="Post al mese previsti dal contratto">Contratto</th><th class="num" title="Post del mese programmati o pubblicati">Nel mese</th><th class="num" title="Post che mancano per arrivare al contratto">Mancano</th><th class="num">7 gg</th><th class="num">Pubbl. mese</th><th class="num">Errori</th><th>Meta</th><th>Pilota</th></tr>${rows || `<tr><td colspan="9" class="note">Nessun cliente.</td></tr>`}</table></div>
+        <div class="hm-mesi">${mesi.map((k, i) => `<button type="button" class="sm${i === sel ? " primary" : ""}" data-mese="${i}">${nomeMese(k)}</button>`).join("")}</div>
+        <div class="hm-tw"><table><tr><th>Cliente</th><th class="num" title="Post al mese previsti dal contratto">Contratto</th><th class="num" title="Post pubblicati dal primo all'ultimo giorno del mese">Usciti</th><th class="num" title="Post del mese già pronti: programmati, approvati o in approvazione">In programma</th><th class="num" title="Post ancora da preparare per arrivare al contratto">Mancano</th><th class="num" title="Post del mese andati in errore">Errori</th><th title="Stato dei collegamenti: Meta e gli altri canali">Collegamenti</th></tr>${rows || `<tr><td colspan="7" class="note">Nessun cliente.</td></tr>`}</table></div>
         <p class="note">Clicca un cliente per aprire il suo calendario.</p></div>
     </div>
     ${isAdmin() ? `<div class="card" style="margin-top:16px"><h3>In arrivo nella dashboard</h3>
@@ -111,6 +119,7 @@
     $("view").innerHTML = h;
     document.querySelectorAll("[data-post]").forEach(el => el.onclick = () => openEditor(S.posts.find(p => p.id === el.dataset.post)));
     document.querySelectorAll("[data-client]").forEach(el => el.onclick = () => goClient(el.dataset.client, "calendario"));
+    document.querySelectorAll("[data-mese]").forEach(b => b.onclick = () => { window.__hmMese = +b.dataset.mese; vHome().catch(e => toast(e.message)); });
     // DETTAGLIO DELLE CASELLE (06/12/2026): il clic mostra qui sotto proprio le cose segnalate, di tutti i clienti
     const riga = (p) => {
       const c = clientOf(p.client_id), a = accOf(p.account_id), d = romeDay(p.scheduled_at);
