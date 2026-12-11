@@ -29,7 +29,7 @@
     <h2 id="guidaTit">Ecco la tua pagina Aura</h2>
     <p class="muted" style="margin:0">Qui gestiamo insieme i post dei tuoi social. Ti spiego in breve come funziona.</p>
     <div class="sez"><b>🔔 Per prima cosa attiva le notifiche</b><p>Premi "Attiva le notifiche" e consentile sul telefono: così ti arriva un avviso quando ti mando post nuovi da approvare, quando la scadenza si avvicina e quando un post viene pubblicato. Su iPhone le notifiche funzionano dopo aver salvato la pagina sulla schermata Home (te lo spiego qui sotto).</p></div>
-    <div class="sez"><b>✅ Approvare i post</b><p>In "In lavorazione" trovi i post pronti, con foto, video e testo. Se va tutto bene premi "Approvo". Ogni post va approvato entro la scadenza che vedi sulla scheda.</p></div>
+    <div class="sez"><b>✅ Approvare i post</b><p>In "Da approvare" trovi i post pronti, con foto, video e testo. Se va tutto bene premi "Approvo". Ogni post va approvato entro la scadenza che vedi sulla scheda.</p></div>
     <div class="sez"><b>✏️ Chiedere una modifica</b><p>Se vuoi cambiare qualcosa premi "Chiedo una modifica" e scrivimi cosa cambiare: una parola del testo, una foto, la data di uscita. Io sistemo il post e te lo rimando qui da approvare.</p></div>
     <div class="sez"><b>📤 Mandarmi materiale</b><p>In "Invia materiale" puoi caricarmi foto e video dal telefono. Se hai materiale per più post aggiungi "Post 1", "Post 2" e così via, e per ognuno scrivi nelle note cosa vorresti raccontare. Io ricevo tutto subito e preparo i post.</p></div>
     <div class="sez"><b>📅 Programmati e pubblicati</b><p>In "Programmati" vedi cosa uscirà nei prossimi giorni, in "Pubblicati" tutto quello che è già uscito, da rivedere o scaricare.</p></div>
