@@ -503,6 +503,8 @@ async function save(asCopy = false) {
     caption_facebook: L($("pCapFb").value), caption_instagram: L($("pCapIg").value), first_comment: L($("pFirst").value),
     rubrica: $("pRubrica").value.trim() || null, images: [...S.sel], media_kind: S.sel.some(isVideo) ? "video" : "immagini",
     error: null, ig_container_id: null,
+    // reel di prova Instagram (reel-prova.js): solo se nel post c'è un video e Instagram è scelto
+    ...(document.getElementById("pProva") ? { ig_prova: S.sel.some(isVideo) && $("pIg").checked ? ($("pProva").value || null) : null } : {}),
   };
   if (asCopy) { row.status = "bozza"; row.scheduled_at = new Date(new Date(row.scheduled_at).getTime() + 7 * 864e5).toISOString(); }
   const bad = validate(row); if (bad && !asCopy) return toast(bad);
