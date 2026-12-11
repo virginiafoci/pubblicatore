@@ -42,7 +42,8 @@
     document.getElementById("vpLink")?.remove();
     if (!p) return;
     const l = [];
-    const ig = igLink(p.instagram_post_id); if (ig) l.push(`<a class="ig" href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`);
+    const acc = S.accounts?.find(x => x.id === p.account_id);
+    const ig = igLink(p.instagram_post_id) || (p.instagram_post_id && acc?.ig_username ? `https://www.instagram.com/${acc.ig_username}/` : null); if (ig) l.push(`<a class="ig" href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`);
     const fb = fbLink(p.facebook_post_id); if (fb) l.push(`<a class="fb" href="${esc(fb)}" target="_blank" rel="noopener">Facebook</a>`);
     const li = url(p.linkedin_post_id) || url(p.linkedin_persona_post_id); if (li) l.push(`<a class="li" href="${esc(li)}" target="_blank" rel="noopener">LinkedIn</a>`);
     const tt = url(p.tiktok_post_id); if (tt) l.push(`<a class="tt" href="${esc(tt)}" target="_blank" rel="noopener">TikTok</a>`);
