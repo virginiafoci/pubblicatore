@@ -41,6 +41,11 @@
   .save { padding:10px 14px 14px; display:flex; gap:8px; flex-wrap:wrap; }
   .save button { font-size:14px; padding:8px 12px; }
   .save .st { font-size:13px; color:var(--accent); align-self:center; }
+  .sposta { padding:0 14px 14px; }
+  .sposta > button { font-size:14px; padding:8px 12px; }
+  .spBox { display:grid; gap:8px; margin-top:10px; max-width:360px; }
+  .spBox[hidden] { display:none; }
+  .spBox input { font:inherit; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; }
   .scad { margin:0 14px 4px; padding:8px 12px; border-radius:10px; font-size:14px; background:#eef4ee; color:#2f6f4f; }
   .scad.vicina { background:#fff0dc; color:#9a5a00; }
   .scad.scaduta { background:#fde3d8; color:var(--warn); }
@@ -316,6 +321,8 @@ async function load() {
       <div class="save"><button data-dl="${p.id}">⬇ Scarica ${p.images.some(i => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(i)) ? "video" : "foto"} e testo</button><button data-cp="${p.id}">📋 Copia testo</button><button data-sh="${p.id}" class="ok">💬 Invia su WhatsApp</button><span class="st" id="s-${p.id}"></span></div>
       ${String(p.first_comment || "").replace(PROG, "").trim() ? `<div class="lbl">Primo commento</div><div class="txt">${esc(String(p.first_comment).replace(PROG, ""))}</div>` : ""}
       ${p.client_note ? `<div class="msg">💬 ${esc(p.client_note)}</div>` : ""}
+      ${["da_approvare", "da_rivedere", "approvato", "programmato"].includes(p.status) ? `<div class="sposta"><button data-sp="${p.id}">📅 Cambia data e ora di uscita</button>
+        <div class="spBox" id="sp-${p.id}" hidden><input type="datetime-local" id="spIn-${p.id}" step="300"><button class="ok" data-spok="${p.id}">Salva la nuova data</button><button data-spno="${p.id}">Annulla</button><div class="err" id="spE-${p.id}"></div></div></div>` : ""}
       ${p.status === "da_approvare" ? `<div class="act"><textarea id="n-${p.id}" maxlength="1500" placeholder="Nota facoltativa, oppure cosa vuoi modificare"></textarea>
         <div class="row"><button class="ok" data-ok="${p.id}">Approvo</button><button data-mod="${p.id}">Chiedo una modifica</button></div><div class="err" id="e-${p.id}"></div></div>` : ""}
     </div>`;
@@ -362,6 +369,9 @@ async function load() {
   document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => scarica(b.dataset.dl));
   document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copia(b.dataset.cp));
   document.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => condividi(b.dataset.sh));
+  document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => apriSposta(b.dataset.sp));
+  document.querySelectorAll("[data-spno]").forEach(b => b.onclick = () => { $(`sp-${b.dataset.spno}`).hidden = true; });
+  document.querySelectorAll("[data-spok]").forEach(b => b.onclick = () => sposta(b.dataset.spok, b));
   preparaInAnticipo();
 }
 function scadenza(iso, giorni, ora) {
@@ -458,6 +468,26 @@ async function condividi(id) {
   try { p.cache = await (p.loading || prendiFile(id)); } catch { stato(id, "Caricamento non riuscito, riprova"); return; }
   if (puoFile(p.cache)) stato(id, "Pronto: tocca di nuovo Invia su WhatsApp");
   else { apriApp(id); }
+}
+// IL CLIENTE CAMBIA DATA E ORA DI USCITA (16/12/2026)
+function locale(d) { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
+function apriSposta(id) {
+  const box = $(`sp-${id}`), inp = $(`spIn-${id}`);
+  inp.value = locale(new Date(window.__posts[id].scheduled_at));
+  inp.min = locale(new Date(Date.now() + 20 * 60e3));
+  $(`spE-${id}`).textContent = ""; box.hidden = false; inp.focus();
+}
+async function sposta(id, btn) {
+  const v = $(`spIn-${id}`).value, err = $(`spE-${id}`);
+  const d = new Date(v);
+  if (!v || isNaN(d.getTime())) { err.textContent = "Scegli il giorno e l’ora."; return; }
+  if (d.getTime() < Date.now() + 15 * 60e3) { err.textContent = "Scegli una data e un’ora almeno tra 15 minuti."; return; }
+  btn.disabled = true; err.textContent = "";
+  const r = await fetch(FN, { method: "POST", headers, body: JSON.stringify({ t: token, c: CLI, post_id: id, esito: "sposta", quando: d.toISOString(), nome: $("name").value }) });
+  const j = await r.json().catch(() => ({}));
+  btn.disabled = false;
+  if (!r.ok) { err.textContent = j.error ?? "Errore, riprova"; return; }
+  load();
 }
 async function send(id, esito) {
   const nota = $(`n-${id}`).value.trim();
