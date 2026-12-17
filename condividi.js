@@ -43,6 +43,18 @@
     }
   }
 
+  // UNA SOLA VOLTA (17/12/2026): ogni foto o video si scarica o si invia una sola volta da questo link
+  const MSG_UNA = "Per tutelare la privacy, foto e video si possono scaricare una sola volta: questo link è riservato a una sola persona responsabile, così i vostri contenuti non finiscono in mani sbagliate. Il file l'hai già scaricato: puoi inviarlo su WhatsApp direttamente tu, dalla galleria del telefono.";
+  const TOK = new URLSearchParams(location.search).get("t") || "";
+  const usati = () => { try { return JSON.parse(localStorage.getItem("aura_scaricati") || "{}"); } catch { return {}; } };
+  const gia = (id) => !!usati()[TOK + ":" + id];
+  const segna = (id) => { try { const u = usati(); u[TOK + ":" + id] = Date.now(); localStorage.setItem("aura_scaricati", JSON.stringify(u)); } catch {} };
+  function bloccato(id) {
+    ripristina(id);
+    const e = document.getElementById(`s-${id}`);
+    if (e) { e.textContent = MSG_UNA; e.style.cssText = "display:block;flex-basis:100%;color:#7a4a00;background:#fff4e0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4"; }
+  }
+
   let tenuti = [];
   // scarica i file in memoria mostrando la percentuale
   function carica(id) {
@@ -82,7 +94,7 @@
     if (occupato) return; occupato = true;
     while (coda.length) {
       const id = coda.shift(); const p = post(id);
-      if (!p || p.cache) continue;
+      if (!p || p.cache || gia(id)) continue;
       const c = document.getElementById(`c-${id}`) || document.getElementById(`p-${id}`);
       if (c && !c.__vis) continue; // non è più sullo schermo
       try { await carica(id); } catch {}
@@ -108,6 +120,7 @@
   // download diretto (computer o browser senza menu di condivisione): niente pagine nuove
   function scaricaDiretto(id) {
     const p = post(id);
+    segna(id);
     p.files.forEach((u, i) => setTimeout(() => {
       const a = document.createElement("a");
       a.href = u + (u.includes("?") ? "&" : "?") + "download=" + encodeURIComponent(nome(u, i));
@@ -135,6 +148,7 @@
     if (p.cache) {
       ripristina(id);
       const r = await apriMenu(id, conTesto);
+      if (r === "ok") segna(id);
       st(id, r === "ok" ? (conTesto ? "Inviato ✓" : "Salvato ✓ (testo copiato)") : r === "annullato" ? "" : r === "tocco" ? "" : "Non riuscito, riprova");
       if (r === "tocco") etichetta(id, k, conTesto ? "✅ Pronto: tocca per inviare" : "✅ Pronto: tocca per salvare", "pronto");
       return;
@@ -148,7 +162,7 @@
     // entro pochi secondi dal tocco il telefono permette ancora di aprire il menu
     if (Date.now() - t0 < 4500) {
       const r = await apriMenu(id, conTesto);
-      if (r === "ok") { ripristina(id); st(id, conTesto ? "Inviato ✓" : "Salvato ✓ (testo copiato)"); return; }
+      if (r === "ok") { segna(id); ripristina(id); st(id, conTesto ? "Inviato ✓" : "Salvato ✓ (testo copiato)"); return; }
       if (r === "annullato") { ripristina(id); st(id, ""); return; }
     }
     etichetta(id, k, conTesto ? "✅ Pronto: tocca per inviare" : "✅ Pronto: tocca per salvare", "pronto");
@@ -171,6 +185,7 @@
 
   scarica = async function (id) {
     const p = post(id); if (!p) return;
+    if (gia(id)) return bloccato(id);
     copiaTesto(p.testo);
     if (!telefono || !navigator.share || !navigator.canShare) {
       scaricaDiretto(id);
@@ -192,6 +207,7 @@
 
   condividi = async function (id) {
     const p = post(id); if (!p) return;
+    if (gia(id)) { copiaTesto(p.testo); return bloccato(id); }
     copiaTesto(p.testo);
     if (!navigator.share || !navigator.canShare) return noShare(id);
     return azione(id, "sh");
