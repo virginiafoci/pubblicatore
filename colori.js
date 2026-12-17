@@ -88,3 +88,7 @@
   new MutationObserver(() => decora()).observe(document.getElementById("view") ?? document.body, { childList: true, subtree: true });
   decora();
 })();
+
+
+/* Firma Socialmediare sotto il nome Aura (richiesta TikTok: nome app visibile) */
+(()=>{const f=()=>{const h=[...document.querySelectorAll('body *')].find(e=>e.childElementCount===0&&e.textContent.trim()==='Aura'&&e.getBoundingClientRect().left<260&&e.getBoundingClientRect().top<80);if(h&&!h.dataset.sm){h.dataset.sm='1';const s=document.createElement('div');s.textContent='by Socialmediare';s.style.cssText='font-size:11px;font-weight:500;opacity:.7;margin-top:2px';h.after(s);}};setTimeout(f,300);setInterval(f,2000);})();
