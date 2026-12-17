@@ -43,16 +43,31 @@
     }
   }
 
-  // UNA SOLA VOLTA (17/12/2026): ogni foto o video si scarica o si invia una sola volta da questo link
-  const MSG_UNA = "Per tutelare la privacy, foto e video si possono scaricare una sola volta: questo link è riservato a una sola persona responsabile, così i vostri contenuti non finiscono in mani sbagliate. Il file l'hai già scaricato: puoi inviarlo su WhatsApp direttamente tu, dalla galleria del telefono.";
+  // UNA SOLA VOLTA (17/12/2026): ogni foto o video si scarica o si invia una sola volta, per tutti.
+  // Lo stato è salvato nel database di Aura (tabella scaricati), quindi vale su qualsiasi telefono o browser.
+  const msgUna = (id) => { const v = (post(id)?.files || []).some(isVid); return `${v ? "Il video è già stato scaricato" : "La foto è già stata scaricata"} una volta dal referente del progetto. Per tutelare la tua privacy, chiedi a lui di mandartel${v ? "o" : "a"}.`; };
   const TOK = new URLSearchParams(location.search).get("t") || "";
   const usati = () => { try { return JSON.parse(localStorage.getItem("aura_scaricati") || "{}"); } catch { return {}; } };
-  const gia = (id) => !!usati()[TOK + ":" + id];
-  const segna = (id) => { try { const u = usati(); u[TOK + ":" + id] = Date.now(); localStorage.setItem("aura_scaricati", JSON.stringify(u)); } catch {} };
+  const dalServer = new Set();
+  const cliente = () => (typeof sbC !== "undefined" ? sbC : null);
+  async function aggiornaScaricati() {
+    const ids = Object.keys(window.__posts || {}); const c = cliente();
+    if (!ids.length || !c) return;
+    try { const { data } = await c.rpc("scaricati_stato", { ids }); (data || []).forEach(x => dalServer.add(typeof x === "string" ? x : (x.scaricati_stato || x.post_id))); } catch {}
+  }
+  setInterval(aggiornaScaricati, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) aggiornaScaricati(); });
+  setTimeout(aggiornaScaricati, 1500);
+  const gia = (id) => dalServer.has(id) || !!usati()[TOK + ":" + id];
+  const segna = (id) => {
+    dalServer.add(id);
+    try { const u = usati(); u[TOK + ":" + id] = Date.now(); localStorage.setItem("aura_scaricati", JSON.stringify(u)); } catch {}
+    try { cliente()?.rpc("scaricato_segna", { p_post: id }).then(() => {}, () => {}); } catch {}
+  };
   function bloccato(id) {
     ripristina(id);
     const e = document.getElementById(`s-${id}`);
-    if (e) { e.textContent = MSG_UNA; e.style.cssText = "display:block;flex-basis:100%;color:#7a4a00;background:#fff4e0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4"; }
+    if (e) { e.textContent = msgUna(id); e.style.cssText = "display:block;flex-basis:100%;color:#7a4a00;background:#fff4e0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4"; }
   }
 
   let tenuti = [];
