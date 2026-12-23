@@ -58,4 +58,65 @@
   }, true);
 
   new MutationObserver(() => disegna()).observe(document.body, { childList: true, subtree: true });
+
+  // EDITOR (23/12/2026): se modifichi un post che era da approvare o da rivedere e lo salvi come "Programmato",
+  // prima di tutto Aura chiede cosa fare: rimetterlo in approvazione (e avvisare il cliente su WhatsApp)
+  // oppure programmarlo senza approvazione (poi arriva la solita domanda sul cliente giusto).
+  const css2 = document.createElement("style");
+  css2.textContent = `#rmDlg{width:min(560px,94vw);border:none;border-radius:22px;padding:26px 24px 20px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.3);background:var(--card,#fff);color:var(--ink)}
+    #rmDlg::backdrop{background:rgba(20,18,30,.55)}
+    #rmDlg h3{font-size:22px;margin:0 0 6px} #rmDlg .q{font-size:15px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+    #rmDlg .nota{font-size:14px;background:rgba(127,127,127,.12);border-radius:12px;padding:10px 12px;margin:0 0 16px;text-align:left}
+    #rmDlg .btns{display:flex;flex-direction:column;gap:8px}
+    #rmDlg .btns button{font-size:15px;padding:12px 18px;border-radius:14px}
+    #rmDlg .si{background:#b4540f;color:#fff;border-color:#b4540f;font-weight:700}
+    #rmDlg .no{background:transparent}`;
+  document.head.appendChild(css2);
+  const dlg = document.createElement("dialog"); dlg.id = "rmDlg"; document.body.appendChild(dlg);
+
+  function chiedi(p) {
+    const cli = clientOf(p.client_id)?.name ?? "il cliente";
+    const rivedere = p.status === "da_rivedere";
+    dlg.innerHTML = `<h3>${rivedere ? "Il cliente aveva chiesto una modifica" : "Questo post è in attesa di approvazione"}</h3>
+      <p class="q">Vuoi rimetterlo in approvazione e avvisare ${esc(cli)} su WhatsApp, oppure programmarlo senza approvazione?</p>
+      ${p.client_note ? `<div class="nota"><b>Nota del cliente:</b> ${esc(p.client_note)}</div>` : ""}
+      <div class="btns"><button type="button" class="si" id="rmSi">Sì, rimetti in approvazione e manda il WhatsApp</button>
+        <button type="button" id="rmProg">No, programmalo senza approvazione</button>
+        <button type="button" class="no" id="rmAnn">Annulla, torna al post</button></div>`;
+    return new Promise((res) => {
+      const done = (v) => { dlg.close(); res(v); };
+      $("rmSi").onclick = () => done("rimanda");
+      $("rmProg").onclick = () => done("programma");
+      $("rmAnn").onclick = () => done("annulla");
+      dlg.oncancel = (e) => { e.preventDefault(); done("annulla"); };
+      dlg.showModal(); $("rmAnn").focus();
+    });
+  }
+
+  const prevSave = save;
+  save = async function (asCopy = false) {
+    const ed = S.editing;
+    if (asCopy || !ed || !["da_approvare", "da_rivedere"].includes(ed.status) || $("pStatus").value !== "programmato") return prevSave(asCopy);
+    const scelta = await chiedi(ed);
+    if (scelta === "annulla") return toast("Non ho salvato nulla");
+    if (scelta === "programma") {
+      // la domanda vecchia ("programmarlo comunque?") e' gia' stata fatta qui: la salto
+      const oc = window.confirm;
+      window.confirm = (m) => String(m).startsWith("Il cliente aveva chiesto modifiche") ? true : oc.call(window, m);
+      try { return await prevSave(false); } finally { window.confirm = oc; }
+    }
+    // rimetti in approvazione: salvo le modifiche come "da approvare", poi avviso il cliente
+    $("pStatus").value = "da_approvare";
+    await prevSave(false);
+    const { data: ora } = await sb.from("posts").select("status").eq("id", ed.id).maybeSingle();
+    if (ora?.status !== "da_approvare") return;   // salvataggio non riuscito: il messaggio d'errore l'ha gia' mostrato l'editor
+    await sb.from("posts").update({ rimandato_at: new Date().toISOString() }).eq("id", ed.id);
+    let msg = "Rimesso in approvazione";
+    try {
+      const { data, error } = await sb.functions.invoke("whatsapp", { body: { azione: "invia", client_id: ed.client_id, tipo: "nuovi", da: "rimanda" } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).error ?? m; } catch (_) {} throw new Error(m); }
+      msg += data?.ok ? (data.saltato ? ": il cliente era già stato avvisato pochi minuti fa" : " e cliente avvisato su WhatsApp") : `, ma il WhatsApp non è partito: ${data?.errore ?? "errore"}`;
+    } catch (e) { msg += `, ma il WhatsApp non è partito: ${e.message}`; }
+    toast(msg); loadAll();
+  };
 })();
