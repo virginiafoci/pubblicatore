@@ -59,8 +59,8 @@
       if (legal.querySelector("a") || !legal.textContent) return;
       const bc = legal.textContent.includes("Branded");
       legal.innerHTML = bc
-        ? `Pubblicando accetti la <a href="${BRAND}" target="_blank" rel="noopener">Branded Content Policy</a> e la <a href="${MUSIC}" target="_blank" rel="noopener">Music Usage Confirmation</a> di TikTok.`
-        : `Pubblicando accetti la <a href="${MUSIC}" target="_blank" rel="noopener">Music Usage Confirmation</a> di TikTok.`;
+        ? `Pubblicando accetti la <a href="${BRAND}" target="_blank" rel="noopener">Branded Content Policy</a> e la <a href="${MUSIC}" target="_blank" rel="noopener">Music Usage Confirmation</a> di TikTok.<br>By posting, you agree to TikTok's <a href="${BRAND}" target="_blank" rel="noopener">Branded Content Policy</a> and <a href="${MUSIC}" target="_blank" rel="noopener">Music Usage Confirmation</a>.`
+        : `Pubblicando accetti la <a href="${MUSIC}" target="_blank" rel="noopener">Music Usage Confirmation</a> di TikTok.<br>By posting, you agree to TikTok's <a href="${MUSIC}" target="_blank" rel="noopener">Music Usage Confirmation</a>.`;
     };
     new MutationObserver(fix).observe(legal, { childList: true, characterData: true, subtree: true });
     fix();
@@ -83,7 +83,7 @@
       } catch { /* se il controllo non risponde, decide TikTok alla pubblicazione */ }
     }
     const r = await origSave(asCopy);
-    if (tt && !asCopy && !$("dlg").open) setTimeout(() => toast("Su TikTok il contenuto può impiegare qualche minuto per comparire sul profilo dopo la pubblicazione."), 4200);
+    if (tt && !asCopy && !$("dlg").open) setTimeout(() => toast("Su TikTok il contenuto può impiegare qualche minuto per comparire sul profilo dopo la pubblicazione. (It may take a few minutes for your post to appear on your TikTok profile.)"), 4200);
     return r;
   };
 
