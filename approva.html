@@ -605,5 +605,16 @@ load();
 <script src="materiale-cliente.js"></script>
 <script src="benvenuto.js"></script>
 <script src="vetro.js"></script>
+<!-- 23/12/2026: tasto fisso in basso per scrivere a Virginia su WhatsApp -->
+<style>
+  #waVir{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:10px;padding:11px 18px 11px 14px;border-radius:999px;background:#1fa855;color:#fff;text-decoration:none;font-weight:600;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:nowrap;max-width:calc(100vw - 24px)}
+  #waVir svg{width:24px;height:24px;flex:none}
+  #waVir span{overflow:hidden;text-overflow:ellipsis}
+  body{padding-bottom:84px}
+</style>
+<a id="waVir" href="https://wa.me/393921499285?text=Ciao%20Virginia%2C%20ti%20scrivo%20dalla%20pagina%20Aura%3A%20" target="_blank" rel="noopener" aria-label="Hai dubbi? Scrivi a Virginia su WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 2 .8 2.4.6 2.8.6.4 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>
+  <span>Hai dubbi? Scrivi a Virginia su WhatsApp</span>
+</a>
 </body>
 </html>
