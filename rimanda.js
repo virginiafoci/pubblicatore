@@ -123,4 +123,26 @@
     } catch (e) { msg += `, ma il WhatsApp non è partito: ${e.message}`; }
     toast(msg); loadAll();
   };
+
+  // PUBBLICA SUBITO (24/12/2026): accanto a "Salva" nell'editor. Mette l'orario di adesso, stato "Programmato",
+  // salva (con le solite domande: cliente giusto, eventuale approvazione) e fa partire subito il giro di pubblicazione.
+  const salvaBtn = document.getElementById("btnSave");
+  if (salvaBtn && !document.getElementById("btnOra")) {
+    const ora = document.createElement("button"); ora.id = "btnOra"; ora.type = "button"; ora.textContent = "Pubblica subito";
+    ora.style.cssText = "background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700";
+    salvaBtn.before(ora, document.createTextNode(" "));
+    ora.onclick = async () => {
+      const adesso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(" ", "T");
+      $("pWhen").value = adesso; $("pWhen").dispatchEvent(new Event("change", { bubbles: true }));
+      $("pStatus").value = "programmato"; $("pStatus").dispatchEvent(new Event("change", { bubbles: true }));
+      ora.disabled = true;
+      try {
+        await save(false);
+        if ($("dlg").open || $("pStatus").value !== "programmato") return;   // non salvato, oppure rimesso in approvazione
+        toast("Pubblicazione in corso: tra un minuto controlla lo stato nel calendario");
+        await fn("azioni", { azione: "pubblica_ora" }).catch(() => toast("Salvato: uscirà entro 5 minuti"));
+        setTimeout(loadAll, 60000);
+      } finally { ora.disabled = false; }
+    };
+  }
 })();
