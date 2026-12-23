@@ -49,7 +49,7 @@
   const testo = (cw, n) => `Ciao ${cw.nome || ""}! Ho caricato ${n === 1 ? "un nuovo post" : n + " nuovi post"} di ${S.clients.find(c => c.id === S.client)?.name ?? ""} da guardare: ${cw.link_url}\n\nPer ognuno puoi approvarlo oppure scrivermi cosa cambiare. Grazie!`;
 
   async function draw() {
-    if (!S.client || !isAdmin() || !["calendario", "elenco", "approvazioni"].includes(S.view)) return;
+    if (!S.client || !isAgency() || !["calendario", "elenco", "approvazioni"].includes(S.view)) return;
     await load();
     const view = $("view"); if (!view) return;
     view.querySelector("#waBar")?.remove();
