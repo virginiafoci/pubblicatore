@@ -27,8 +27,8 @@
   const stCache = {};
   async function refreshBox() {
     const accs = S.accounts.filter(a => a.client_id === S.client);
-    box.style.display = S.client && accs.length ? "" : "none";
-    if (!S.client || !accs.length) return;
+    box.style.display = S.client ? "" : "none";   // anche per i clienti senza pagina Facebook (solo TikTok)
+    if (!S.client) return;
     const key = S.client;
     if (!(key in stCache)) {
       stCache[key] = null;
