@@ -353,12 +353,12 @@
   btn.onclick = () => { S.view = "contabilita"; render(); };
   const orig = render;
   render = function () {
-    btn.style.display = isAdmin() ? "" : "none";
-    if (S.view === "contabilita" && isAdmin()) {
+    btn.style.display = isAgency() ? "" : "none";
+    if (S.view === "contabilita" && isAgency()) {
       document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "contabilita"));
       page(); return;
     }
     orig();
   };
-  if (S.me && !document.getElementById("app").hidden) btn.style.display = isAdmin() ? "" : "none";
+  if (S.me && !document.getElementById("app").hidden) btn.style.display = isAgency() ? "" : "none";
 })();
