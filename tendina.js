@@ -40,6 +40,8 @@
 
   const orig = render;
   render = function () { orig(); setTimeout(barra, 60); };
+  // il calendario a volte si ridisegna da solo (dati caricati dopo): rimetto la tendina se sparisce
+  new MutationObserver(() => barra()).observe(document.body, { childList: true, subtree: true });
 
   // all'apertura: calendario dell'ultimo cliente scelto (una volta sola, appena i dati sono pronti)
   let fatto = false;
