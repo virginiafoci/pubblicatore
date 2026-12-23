@@ -66,7 +66,7 @@
   }
 
   function monta() {
-    if (!isAdmin() || S.view !== "approvazioni") return;
+    if (!isAgency() || S.view !== "approvazioni") return;
     const view = $("view"); if (!view || view.querySelector("#waAuto")) return;
     const card = view.querySelector(".card"); if (!card) return;
     const box = document.createElement("div"); box.id = "waAuto"; card.appendChild(box);
