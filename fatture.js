@@ -30,7 +30,7 @@
   let busy = false, mostraTutti = false;
 
   async function draw() {
-    if (S.view !== "home" || !isAdmin() || busy) return;
+    if (S.view !== "home" || !isAgency() || busy) return;
     const view = $("view");
     if (!view.querySelector("#dlCard") || view.querySelector("#fxInv")) return;
     busy = true;
