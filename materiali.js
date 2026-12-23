@@ -139,7 +139,7 @@
   }
   const orig = render;
   render = function () {
-    const adm = typeof isAdmin === "function" && isAdmin();
+    const adm = typeof isAgency === "function" && isAgency();
     btn.style.display = adm ? "" : "none";
     const th = document.querySelector(".th-mat"); if (th) th.style.display = adm ? "" : "none";
     if (S.view === "materiali" && adm) {
@@ -153,8 +153,8 @@
   let giri = 0;
   const pronto = setInterval(() => {
     giri++;
-    if (S.me && typeof isAdmin === "function" && isAdmin()) { clearInterval(pronto); btn.style.display = ""; carica().catch(() => null); }
+    if (S.me && typeof isAgency === "function" && isAgency()) { clearInterval(pronto); btn.style.display = ""; carica().catch(() => null); }
     if (giri > 60) clearInterval(pronto);
   }, 500);
-  setInterval(() => { if (!document.hidden && S.me && typeof isAdmin === "function" && isAdmin()) carica().then(() => { if (S.view === "materiali") disegna(); }).catch(() => null); }, 120000);
+  setInterval(() => { if (!document.hidden && S.me && typeof isAgency === "function" && isAgency()) carica().then(() => { if (S.view === "materiali") disegna(); }).catch(() => null); }, 120000);
 })();
