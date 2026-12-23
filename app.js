@@ -84,6 +84,8 @@ async function loadAll() {
     isAgency() ? sb.from("client_members").select("*") : { data:[] },
   ]);
   [S.clients, S.accounts, S.posts, S.assets, S.pm, S.am, S.comments, S.links, S.profiles, S.members] = q.map(r => r.data ?? []);
+  // 23/12/2026: i clienti con solo TikTok (page_id "tt_...") non hanno una pagina Meta: niente avviso "collegamento scaduto"
+  S.accounts.forEach(a => { if (String(a.page_id ?? "").startsWith("tt_")) a.token_ok = null; });
   if (!S.clients.find(c => c.id === S.client)) S.client = S.clients[0]?.id ?? null;
   render();
 }
