@@ -10,7 +10,8 @@ const isVideo = (p) => /\.(mp4|mov)$/i.test(p);
 const STATI = { bozza:"bozza", da_approvare:"da approvare", da_rivedere:"da rivedere", programmato:"programmato", in_corso:"in corso", pubblicato:"pubblicato", errore:"errore", pausa:"in pausa" };
 const LOCKED = ["pubblicato", "in_corso"];
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3800); }
-const isAdmin = () => S.me?.role === "admin";
+const isAdmin = () => ["admin", "titolare"].includes(S.me?.role);   // gestisce clienti e post (anche gli utenti registrati)
+const isAgency = () => S.me?.role === "admin";                        // solo Virginia: team, contabilità, materiali, WhatsApp
 const lowerTags = (s) => (s ?? "").replace(/#[\p{L}\p{N}_]+/gu, (h) => h.toLowerCase());
 const nTags = (s) => ((s ?? "").match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
 
@@ -45,7 +46,7 @@ async function boot() {
   const { data: me } = await sb.from("profiles").select("*").eq("user_id", session.user.id).single();
   S.me = me ?? { role:"collaboratore" };
   document.querySelectorAll(".admin-only").forEach(e => e.classList.toggle("hidden", !isAdmin()));
-  $("navTeam").classList.toggle("hidden", !isAdmin());
+  $("navTeam").classList.toggle("hidden", !isAgency());
   const now = new Date(); S.month = new Date(now.getFullYear(), now.getMonth(), 1);
   await loadAll();
   const e = new URLSearchParams(location.search).get("esito"); if (e) { toast(e); history.replaceState({}, "", location.pathname); }
@@ -79,8 +80,8 @@ async function loadAll() {
     sb.from("account_metrics").select("*").order("day"),
     sb.from("comments").select("*").eq("replied", false).eq("hidden", false).order("created_time", { ascending:false }).limit(300),
     sb.from("approval_links").select("id, client_id, label, expires_at, revoked, created_at").order("created_at", { ascending:false }),
-    isAdmin() ? sb.from("profiles").select("*").order("created_at") : { data:[] },
-    isAdmin() ? sb.from("client_members").select("*") : { data:[] },
+    isAgency() ? sb.from("profiles").select("*").order("created_at") : { data:[] },
+    isAgency() ? sb.from("client_members").select("*") : { data:[] },
   ]);
   [S.clients, S.accounts, S.posts, S.assets, S.pm, S.am, S.comments, S.links, S.profiles, S.members] = q.map(r => r.data ?? []);
   if (!S.clients.find(c => c.id === S.client)) S.client = S.clients[0]?.id ?? null;
@@ -374,7 +375,7 @@ function vComments() {
 
 // --- TEAM (solo admin) ---
 function vTeam() {
-  if (!isAdmin()) return $("view").innerHTML = `<p class="note">Solo l'amministratore gestisce il team.</p>`;
+  if (!isAgency()) return $("view").innerHTML = `<p class="note">Solo l'amministratore gestisce il team.</p>`;
   $("view").innerHTML = `<div class="card" style="margin-bottom:16px"><h3>Invita un collaboratore</h3>
     <div class="row"><input id="tEmail" type="email" placeholder="email@esempio.it" style="flex:1"><button class="primary" id="tInvite">Invia invito</button></div>
     <p class="note">Riceverà un'email per impostare la password. Vedrà solo i clienti che spunti qui sotto; non potrà collegare account né gestire il team.</p></div>
@@ -561,3 +562,57 @@ async function askPassword() {
 }
 sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") setTimeout(askPassword, 300); });
 boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.session) { history.replaceState({}, "", location.pathname); askPassword(); } });
+
+// --- registrazione libera (23/12/2026): chiunque può creare un account con 14 giorni di prova ---
+(() => {
+  const box = $("login"); if (!box || $("regBox")) return;
+  const reg = document.createElement("div");
+  reg.id = "regBox";
+  reg.innerHTML = `<hr style="margin:18px 0;border:0;border-top:1px solid rgba(0,0,0,.12)">
+    <p style="margin:0 0 8px"><strong>Non hai un account?</strong> Prova Aura gratis per 14 giorni, senza carta di credito.</p>
+    <button id="btnRegApri" class="sm">Crea un account</button>
+    <div id="regForm" hidden style="margin-top:12px">
+      <label>Email</label><input id="regEm" type="email" autocomplete="email">
+      <label>Password (almeno 8 caratteri)</label><input id="regPw" type="password" autocomplete="new-password">
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px"><input id="regOk" type="checkbox" style="width:auto;margin-top:3px">
+        <span>Accetto i <a href="https://www.socialmediare.it/terms-and-conditions" target="_blank" rel="noopener">termini di servizio</a> e ho letto l'<a href="https://www.socialmediare.it/privacy-policy" target="_blank" rel="noopener">informativa sulla privacy</a></span></label>
+      <p><button class="primary" id="btnReg">Inizia la prova gratuita</button></p>
+    </div>`;
+  box.appendChild(reg);
+  const apri = () => { $("regForm").hidden = false; $("btnRegApri").hidden = true; $("regEm").focus(); };
+  $("btnRegApri").onclick = apri;
+  if (new URLSearchParams(location.search).has("registrati")) setTimeout(apri, 0);
+  $("btnReg").onclick = async () => {
+    const email = $("regEm").value.trim(), password = $("regPw").value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast("Scrivi un indirizzo email valido");
+    if (password.length < 8) return toast("La password deve avere almeno 8 caratteri");
+    if (!$("regOk").checked) return toast("Per continuare accetta termini e privacy");
+    $("btnReg").disabled = true;
+    const { data, error } = await sb.auth.signUp({ email, password,
+      options: { data: { registrazione: "pubblica" }, emailRedirectTo: location.origin + location.pathname } });
+    $("btnReg").disabled = false;
+    if (error) return toast("Registrazione non riuscita: " + error.message);
+    if (data.session) return boot();
+    reg.innerHTML = `<p class="note" style="margin-top:16px">Ti ho mandato un'email a <strong>${esc(email)}</strong>: apri il link per confermare l'indirizzo e poi entra qui con email e password.</p>`;
+  };
+})();
+
+// --- prova gratuita: avviso nei giorni di prova e blocco a prova scaduta (solo utenti registrati) ---
+(() => {
+  const giri = setInterval(() => {
+    if (!S.me || S.me.role !== "titolare") return;
+    clearInterval(giri);
+    const fine = S.me.prova_fino ? new Date(S.me.prova_fino) : null;
+    if (S.me.piano !== "prova" || !fine) return;
+    const giorni = Math.ceil((fine - Date.now()) / 864e5);
+    const bar = document.createElement("div");
+    bar.style.cssText = "background:#eef3fb;color:#14284b;padding:8px 14px;font-size:13px;text-align:center";
+    if (giorni > 0) bar.innerHTML = `Prova gratuita: ancora ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. Per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
+    else {
+      bar.innerHTML = `La prova gratuita è finita. Per continuare a usare Aura scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
+      bar.style.background = "#fdecec"; bar.style.color = "#7a1c1c";
+      $("view") && ($("view").style.pointerEvents = "none", $("view").style.opacity = ".45");
+    }
+    $("app").prepend(bar);
+  }, 500);
+})();
