@@ -78,14 +78,16 @@
     const cli = clientOf(p.client_id)?.name ?? "il cliente";
     const rivedere = p.status === "da_rivedere";
     dlg.innerHTML = `<h3>${rivedere ? "Il cliente aveva chiesto una modifica" : "Questo post è in attesa di approvazione"}</h3>
-      <p class="q">Vuoi rimetterlo in approvazione e avvisare ${esc(cli)} su WhatsApp, oppure programmarlo senza approvazione?</p>
+      <p class="q">Vuoi rimetterlo in approvazione (con o senza WhatsApp a ${esc(cli)}) oppure programmarlo senza approvazione?</p>
       ${p.client_note ? `<div class="nota"><b>Nota del cliente:</b> ${esc(p.client_note)}</div>` : ""}
       <div class="btns"><button type="button" class="si" id="rmSi">Sì, rimetti in approvazione e manda il WhatsApp</button>
-        <button type="button" id="rmProg">No, programmalo senza approvazione</button>
+        <button type="button" id="rmNoWa">Sì, rimetti in approvazione senza WhatsApp</button>
+        <button type="button" id="rmProg">Programma senza richiesta di approvazione</button>
         <button type="button" class="no" id="rmAnn">Annulla, torna al post</button></div>`;
     return new Promise((res) => {
       const done = (v) => { dlg.close(); res(v); };
       $("rmSi").onclick = () => done("rimanda");
+      $("rmNoWa").onclick = () => done("rimanda_muto");
       $("rmProg").onclick = () => done("programma");
       $("rmAnn").onclick = () => done("annulla");
       dlg.oncancel = (e) => { e.preventDefault(); done("annulla"); };
@@ -110,6 +112,8 @@
     await prevSave(false);
     const { data: ora } = await sb.from("posts").select("status").eq("id", ed.id).maybeSingle();
     if (ora?.status !== "da_approvare") return;   // salvataggio non riuscito: il messaggio d'errore l'ha gia' mostrato l'editor
+    // senza WhatsApp: non segno la data di rinvio, cosi' nemmeno l'invio automatico lo conta come "nuovo"
+    if (scelta === "rimanda_muto") { toast("Rimesso in approvazione, senza WhatsApp"); return loadAll(); }
     await sb.from("posts").update({ rimandato_at: new Date().toISOString() }).eq("id", ed.id);
     let msg = "Rimesso in approvazione";
     try {
