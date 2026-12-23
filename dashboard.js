@@ -107,7 +107,7 @@
         <div class="hm-tw"><table><tr><th>Cliente</th><th class="num" title="Post al mese previsti dal contratto">Contratto</th><th class="num" title="Post pubblicati dal primo all'ultimo giorno del mese">Usciti</th><th class="num" title="Post del mese già pronti: programmati, approvati o in approvazione">In programma</th><th class="num" title="Post ancora da preparare per arrivare al contratto">Mancano</th><th class="num" title="Post del mese andati in errore">Errori</th><th title="Stato dei collegamenti: Meta e gli altri canali">Collegamenti</th></tr>${rows || `<tr><td colspan="7" class="note">Nessun cliente.</td></tr>`}</table></div>
         <p class="note">Clicca un cliente per aprire il suo calendario.</p></div>
     </div>
-    ${isAdmin() ? `<div class="card" style="margin-top:16px"><h3>In arrivo nella dashboard</h3>
+    ${isAgency() ? `<div class="card" style="margin-top:16px"><h3>In arrivo nella dashboard</h3>
       <div class="hm-soon">
         <div><b>Scadenze</b>siti, domini e pagamenti</div>
         <div><b>Fatture</b>da emettere ogni mese</div>
