@@ -99,3 +99,4 @@
   @media (max-width: 900px) { main { grid-template-columns:1fr; } .ed { grid-template-columns:1fr; } .cell { min-height:80px; } }
 /* 23/12/2026: un elemento con hidden resta nascosto anche se un altro stile gli dà display */
 [hidden] { display:none !important; }
+#app[hidden], #login[hidden] { display:none !important; }
