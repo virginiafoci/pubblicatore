@@ -183,7 +183,7 @@
     bar.querySelector('[data-th="altro"] .th-n').innerHTML = nApp + nCmt ? `<span class="pill">${nApp + nCmt}</span>` : "";
     $("thApp").innerHTML = nApp ? `<span class="pill">${nApp}</span>` : "";
     $("thCmt").innerHTML = nCmt ? `<span class="pill">${nCmt}</span>` : "";
-    sheet.querySelector(".th-team").style.display = typeof isAdmin === "function" && isAdmin() ? "" : "none";
+    sheet.querySelector(".th-team").style.display = typeof isAgency === "function" && isAgency() ? "" : "none";
     const bad = S.accounts.filter(a => a.token_ok === false).length;
     rec.style.display = v === "home" && bad && typeof isAdmin === "function" && isAdmin() ? "" : "none";
     rec.querySelector("b").textContent = `${bad} pagine da ricollegare.`;
