@@ -26,7 +26,7 @@
   let filtro = "tutte", busy = false;
 
   async function draw() {
-    if (S.view !== "home" || !isAdmin() || busy) return;
+    if (S.view !== "home" || !isAgency() || busy) return;
     const view = $("view");
     if (!view.querySelector(".hm-soon") || view.querySelector("#dlCard")) return;
     busy = true;
