@@ -145,4 +145,16 @@
       } finally { ora.disabled = false; }
     };
   }
+
+  // CLIENTI SENZA FACEBOOK/INSTAGRAM (24/12/2026): account "solo TikTok" (tt_) o "solo LinkedIn" (li_).
+  // Nell'editor tolgo e blocco Facebook e Instagram, così il post non prova a uscire su una pagina che non esiste.
+  function soloAltri() {
+    const a = S.accounts.find(x => x.id === $("pAccount")?.value);
+    const solo = !!a && /^(tt_|li_)/.test(String(a.page_id ?? ""));
+    ["pFb", "pIg"].forEach(id => { const el = document.getElementById(id); if (!el) return;
+      if (solo) { el.checked = false; el.disabled = true; el.title = "Questo cliente non ha Facebook o Instagram collegati"; } else { el.disabled = false; el.title = ""; } });
+  }
+  document.getElementById("pAccount")?.addEventListener("change", () => setTimeout(soloAltri, 0));
+  const dlgEd = document.getElementById("dlg");
+  if (dlgEd) new MutationObserver(() => { if (dlgEd.open) setTimeout(soloAltri, 50); }).observe(dlgEd, { attributes: true, attributeFilter: ["open"] });
 })();
