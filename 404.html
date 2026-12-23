@@ -10,10 +10,11 @@
 // Link corti dei clienti (06/12/2026): /pubblicatore/<codice> e /pubblicatore/<codice>/<sezione>
 // portano alla pagina del cliente. Il codice viene solo passato alla pagina, che lo verifica sul server.
 (function () {
-  var m = location.pathname.match(/^\/pubblicatore\/([a-z0-9-]{10,40})\/?(materiale|programmati|pubblicati)?\/?$/);
+  // 23/12/2026: vale sia per il vecchio indirizzo (/pubblicatore/<codice>) sia per aura.socialmediare.it/<codice>
+  var m = location.pathname.match(/^(\/pubblicatore)?\/([a-z0-9-]{10,40})\/?(materiale|programmati|pubblicati)?\/?$/);
   if (!m) return;
-  var v = { materiale: "materiale", programmati: "prog", pubblicati: "pub" }[m[2] || ""];
-  location.replace("/pubblicatore/approva.html?t=" + m[1] + (v ? "&v=" + v : ""));
+  var v = { materiale: "materiale", programmati: "prog", pubblicati: "pub" }[m[3] || ""];
+  location.replace((m[1] || "") + "/approva.html?t=" + m[2] + (v ? "&v=" + v : ""));
 })();
 </script>
 <style>body{margin:0;font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f4ef;color:#26221c}.w{max-width:520px;margin:18vh auto;padding:0 20px}</style>
