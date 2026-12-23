@@ -90,7 +90,7 @@
   }
 
   async function draw() {
-    const qui = () => (S.view === "home" && isAdmin()) || (S.view === "fisco" && S.me?.role === "commercialista");
+    const qui = () => (S.view === "home" && isAgency()) || (S.view === "fisco" && S.me?.role === "commercialista");
     if (!qui() || busy) return;
     const view = $("view");
     const anchor = () => view.querySelector("#dlCard") || view.querySelector("#fsAnchor");
@@ -148,7 +148,7 @@
             <table class="fs-cal">${cal.map(s => `<tr><td class="fs-when ${s.data < oggi ? "fs-late" : (new Date(s.data) - new Date(oggi)) / 86400000 <= 15 ? "fs-soon" : ""}">${fmt(s.data)}</td><td>${esc(s.cosa)}</td><td class="num" style="white-space:nowrap">${s.importo ? eur(s.importo, 2) : ""}</td></tr>`).join("")}</table>
             <p class="fs-sub">Il bollo è dovuto sulle fatture sopra 77,47 €. Se il bollo del 1° trimestre è sotto 5.000 € si può versare entro il 30/09.</p></div>
         </div>
-        ${isAdmin() ? `<details style="margin-top:10px"><summary class="fs-sub" style="cursor:pointer">Parametri ${anno}</summary>
+        ${isAgency() ? `<details style="margin-top:10px"><summary class="fs-sub" style="cursor:pointer">Parametri ${anno}</summary>
           <form id="fsPar">
             <label>Coefficiente di redditività %<input name="coefficiente" type="number" step="0.01" value="${p.coefficiente}"></label>
             <label>Imposta sostitutiva %<input name="imposta" type="number" step="0.01" value="${p.imposta}"></label>
@@ -167,7 +167,7 @@
       anchor().before(card);
       const redraw = () => { card.remove(); draw(); };
       card.querySelector("#fsAnno").onchange = (e) => { anno = Number(e.target.value); redraw(); };
-      if (isAdmin()) card.querySelector("#fsPar").onsubmit = async (e) => {
+      if (isAgency()) card.querySelector("#fsPar").onsubmit = async (e) => {
         e.preventDefault();
         const f = new FormData(e.target), dati = {};
         for (const k of Object.keys(DEF)) dati[k] = k === "riduzione_35" ? f.has(k) : k === "gestione" ? f.get(k) : Number(f.get(k));
