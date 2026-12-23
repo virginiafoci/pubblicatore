@@ -146,7 +146,7 @@
   }
   const orig = render;
   render = function () {
-    const adm = typeof isAdmin === "function" && isAdmin();
+    const adm = typeof isAgency === "function" && isAgency();
     btn.style.display = adm ? "" : "none";
     const th = document.querySelector(".th-wa"); if (th) th.style.display = adm ? "" : "none";
     if (S.view === "messaggi" && adm) {
@@ -161,7 +161,7 @@
   let giri = 0;
   const pronto = setInterval(() => {
     giri++;
-    if (S.me && typeof isAdmin === "function" && isAdmin()) {
+    if (S.me && typeof isAgency === "function" && isAgency()) {
       clearInterval(pronto);
       btn.style.display = "";
       carica().catch(() => null);
@@ -172,7 +172,7 @@
   // aggiornamento: ogni 20 secondi se la sezione è aperta, altrimenti ogni 2 minuti per il contatore
   let tick = 0;
   setInterval(async () => {
-    if (!(S.me && typeof isAdmin === "function" && isAdmin()) || document.hidden) return;
+    if (!(S.me && typeof isAgency === "function" && isAgency()) || document.hidden) return;
     tick++; if (S.view !== "messaggi" && tick % 6) return;
     const prima = JSON.stringify(M.conv.map(c => [c.numero, c.msgs.length, c.nuovi]));
     await carica().catch(() => null);
