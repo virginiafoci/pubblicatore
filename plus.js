@@ -260,19 +260,20 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
     `<div id="pTtBox" style="display:none" class="px-tt-box">
        <div class="who" id="ttWho">Carico i dati dell'account TikTok…</div>
        <label>Testo TikTok <span class="note">(se vuoto uso quello di Instagram)</span></label><textarea id="pCapTt"></textarea><div class="count" id="cTt"></div>
-       <label>Chi può vedere questo post *</label>
-       <select id="pTtPriv"><option value="">Scegli la visibilità</option></select>
-       <div class="row"><label style="margin:0"><input type="checkbox" id="pTtCom"> Consenti commenti</label>
-         <label style="margin:0" id="pTtDueW"><input type="checkbox" id="pTtDue"> Consenti duetti</label>
-         <label style="margin:0" id="pTtStiW"><input type="checkbox" id="pTtSti"> Consenti stitch</label></div>
-       <div class="row"><label style="margin:0"><input type="checkbox" id="pTtDisc"> Contenuto commerciale</label></div>
-       <div class="row" id="pTtBrandRow" style="display:none"><label style="margin:0"><input type="checkbox" id="pTtOwn"> Il tuo brand</label>
-         <label style="margin:0"><input type="checkbox" id="pTtBr"> Contenuto brandizzato (per conto di terzi)</label></div>
+       <label>Chi può vedere questo post * <span class="note">(Who can view this post)</span></label>
+       <select id="pTtPriv"><option value="">Scegli la visibilità (choose privacy)</option></select>
+       <div class="row"><label style="margin:0"><input type="checkbox" id="pTtCom"> Consenti commenti (Allow comments)</label>
+         <label style="margin:0" id="pTtDueW"><input type="checkbox" id="pTtDue"> Consenti duetti (Allow Duet)</label>
+         <label style="margin:0" id="pTtStiW"><input type="checkbox" id="pTtSti"> Consenti stitch (Allow Stitch)</label></div>
+       <div class="row"><label style="margin:0"><input type="checkbox" id="pTtDisc"> Contenuto commerciale (Disclose commercial content)</label></div>
+       <div class="legal" id="ttDiscHelp" style="display:none">Indica se il contenuto promuove te stesso, terzi o entrambi. (You need to indicate if your content promotes yourself, a third party, or both.)</div>
+       <div class="row" id="pTtBrandRow" style="display:none"><label style="margin:0"><input type="checkbox" id="pTtOwn"> Il tuo brand (Your brand)</label>
+         <label style="margin:0"><input type="checkbox" id="pTtBr"> Contenuto brandizzato per conto di terzi (Branded content)</label></div>
        <div class="legal" id="ttLegal"></div>
        <div class="legal" id="ttNote"></div>
      </div>` +
     `<div id="pGoBox" style="display:none"><label>Testo Google Business <span class="note">(se vuoto uso quello di Facebook)</span></label><textarea id="pCapGo"></textarea><div class="count" id="cGo"></div></div>`);
-  const PRIV = { PUBLIC_TO_EVERYONE: "Tutti", MUTUAL_FOLLOW_FRIENDS: "Amici", FOLLOWER_OF_CREATOR: "Follower", SELF_ONLY: "Solo io" };
+  const PRIV = { PUBLIC_TO_EVERYONE: "Tutti (Everyone)", MUTUAL_FOLLOW_FRIENDS: "Amici (Friends)", FOLLOWER_OF_CREATOR: "Follower (Followers)", SELF_ONLY: "Solo io (Only me)" };
   const chCache = {}, ttCache = {};
   let ttInfo = null;
   async function canaliDi(accId) {
@@ -284,9 +285,9 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
     $("ttWho").textContent = "Carico i dati dell'account TikTok…";
     try { ttInfo = ttCache[accId] ??= await fn("azioni", { azione: "tiktok_info", account_id: accId }); }
     catch (e) { ttInfo = null; $("ttWho").textContent = e.message; return; }
-    $("ttWho").innerHTML = `${ttInfo.avatar ? `<img src="${esc(ttInfo.avatar)}" alt="">` : ""}<span>Pubblica su TikTok come <b>${esc(ttInfo.nickname ?? "")}</b>${ttInfo.username ? ` (@${esc(ttInfo.username)})` : ""}</span>`;
+    $("ttWho").innerHTML = `${ttInfo.avatar ? `<img src="${esc(ttInfo.avatar)}" alt="">` : ""}<span>Pubblica su TikTok come <b>${esc(ttInfo.nickname ?? "")}</b>${ttInfo.username ? ` (@${esc(ttInfo.username)})` : ""} <span class="note">(Posting to TikTok as this account)</span></span>`;
     const keep = $("pTtPriv").value;
-    $("pTtPriv").innerHTML = `<option value="">Scegli la visibilità</option>` + (ttInfo.privacy ?? []).map(v => `<option value="${esc(v)}">${PRIV[v] ?? esc(v)}</option>`).join("");
+    $("pTtPriv").innerHTML = `<option value="">Scegli la visibilità (choose privacy)</option>` + (ttInfo.privacy ?? []).map(v => `<option value="${esc(v)}">${PRIV[v] ?? esc(v)}</option>`).join("");
     if ((ttInfo.privacy ?? []).includes(keep)) $("pTtPriv").value = keep;
     ttSync();
   }
@@ -299,11 +300,16 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
     $("pTtBrandRow").style.display = $("pTtDisc").checked ? "" : "none";
     if (!$("pTtDisc").checked) { $("pTtOwn").checked = false; $("pTtBr").checked = false; }
     const so = [...$("pTtPriv").options].find(o => o.value === "SELF_ONLY");
-    if (so) { so.disabled = $("pTtBr").checked; if ($("pTtBr").checked && $("pTtPriv").value === "SELF_ONLY") $("pTtPriv").value = ""; }
+    if (so) { so.disabled = $("pTtBr").checked; so.title = $("pTtBr").checked ? "Branded content visibility cannot be set to private." : ""; if ($("pTtBr").checked && $("pTtPriv").value === "SELF_ONLY") $("pTtPriv").value = ""; }
+    // contenuto brandizzato non può essere privato (linee guida TikTok)
+    const privato = $("pTtPriv").value === "SELF_ONLY";
+    $("pTtBr").disabled = privato; if (privato) $("pTtBr").checked = false;
+    $("pTtBr").closest("label").title = privato ? "Branded content visibility cannot be set to private." : "";
+    $("ttDiscHelp").style.display = $("pTtDisc").checked && !$("pTtOwn").checked && !$("pTtBr").checked ? "" : "none";
     $("ttLegal").textContent = $("pTtBr").checked
-      ? "Pubblicando accetti la Branded Content Policy e la Music Usage Confirmation di TikTok."
-      : "Pubblicando accetti la Music Usage Confirmation di TikTok.";
-    $("ttNote").textContent = $("pTtOwn").checked || $("pTtBr").checked ? (($("pTtBr").checked ? "Il post sarà etichettato come «Partnership a pagamento»." : "Il post sarà etichettato come «Contenuto promozionale».")) : "";
+      ? "Pubblicando accetti la Branded Content Policy e la Music Usage Confirmation di TikTok. By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation."
+      : "Pubblicando accetti la Music Usage Confirmation di TikTok. By posting, you agree to TikTok's Music Usage Confirmation.";
+    $("ttNote").textContent = $("pTtOwn").checked || $("pTtBr").checked ? (($("pTtBr").checked ? "Il post sarà etichettato come «Partnership a pagamento». (Your photo/video will be labeled as 'Paid partnership')" : "Il post sarà etichettato come «Contenuto promozionale». (Your photo/video will be labeled as 'Promotional content')")) : "";
     $("cTt").textContent = `${$("pCapTt").value.length} / 2200 caratteri`;
   }
   async function extraSync() {
@@ -346,6 +352,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
     if (row.to_instagram && !row.images.length) return "Instagram richiede almeno un'immagine o un video";
     if (!row.to_facebook && !row.to_instagram && !row.to_linkedin && !row.to_linkedin_persona && !row.to_threads && !row.to_tiktok && !row.to_google) return "Scegli almeno un social";
     if (row.to_tiktok && !row.images.length) return "TikTok richiede un video o almeno una foto";
+    if (row.to_tiktok && !ttInfo) return "TikTok non permette di pubblicare da questo account in questo momento: riprova più tardi";
     if (row.to_tiktok && !row.tiktok_privacy) return "Scegli chi può vedere il post su TikTok";
     if (row.to_tiktok && $("pTtDisc").checked && !row.tiktok_brand_proprio && !row.tiktok_brand_terzi) return "Contenuto commerciale: indica se è il tuo brand o un contenuto brandizzato";
     if ((row.caption_tiktok ?? "").length > 2200) return "Testo TikTok oltre 2200 caratteri";
