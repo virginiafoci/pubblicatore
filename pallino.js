@@ -7,7 +7,7 @@
   let ultimo = -1;
 
   async function conta() {
-    if (!(S.me && typeof isAdmin === "function" && isAdmin())) return 0;
+    if (!(S.me && typeof isAgency === "function" && isAgency())) return 0;
     let wa = 0;
     try {
       const { count } = await sb.from("wa_log").select("id", { count: "exact", head: true }).eq("tipo", "ricevuto").eq("letto", false);
