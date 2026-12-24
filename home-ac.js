@@ -18,7 +18,7 @@
   .ac-card .t { flex:1; min-width:0; } .ac-card .t b { font-size:16px; display:block; }
   .ac-card .t span { font-size:12px; color:var(--muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ac-card button { height:40px; padding:0 14px; border-radius:12px; font-size:13px; font-weight:600; cursor:pointer; border:0; color:#fff; }
-  .ac-card.ok { opacity:.6; } .ac-card.ok button { display:none; }
+  .ac-card.ac-zero { opacity:.6; } .ac-card.ac-zero button { display:none; }
   .ac-body { display:flex; gap:18px; align-items:flex-start; }
   .ac-cli { flex:1; min-width:0; }
   .ac-cli h2, .ac-side h2 { margin:0 0 12px; font-size:17px; }
@@ -38,6 +38,13 @@
   .ac-up .m { min-width:0; } .ac-up .m div:first-child { font-size:12px; color:var(--muted); }
   .ac-up .m div:last-child { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
   body.ac-on .hm-grid { display:none; }
+  #view .ac-card { background:var(--card,#fff) !important; }
+  #view button.ac-c { background:var(--card,#fff) !important; color:inherit !important; border:1px solid var(--line) !important; border-radius:18px !important; padding:14px !important; box-shadow:none !important; width:100%; height:auto; font-weight:400; }
+  #view .ac-card button { color:#fff !important; border:0 !important; }
+  #view .ac-card button[data-ac="modifica"] { background:#b4540f !important; }
+  #view .ac-card button[data-ac="attesa"] { background:#8a6200 !important; }
+  #view .ac-card button[data-ac="errori"] { background:#b42318 !important; }
+  #view button.ac-new { background:#1d4fd8 !important; color:#fff !important; }
   @media (max-width: 900px) {
     .ac-act { grid-template-columns:1fr; } .ac-body { flex-direction:column; } .ac-side { width:auto; align-self:stretch; }
     .ac-head h1 { font-size:22px; }
@@ -63,7 +70,7 @@
     const dataTxt = new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" });
     const cosa = totale === 0 ? "oggi è tutto a posto" : totale === 1 ? "oggi c'è 1 cosa da fare" : `oggi ci sono ${totale} cose da fare`;
 
-    const card = (n, tit, sub, ic, bg, col, btn, act) => `<div class="ac-card ${n ? "" : "ok"}">
+    const card = (n, tit, sub, ic, bg, col, btn, act) => `<div class="ac-card ${n ? "" : "ac-zero"}">
       <span class="ac-ic" style="background:${bg};color:${col}">${ic}</span>
       <div class="t"><b>${tit}</b><span>${esc(sub)}</span></div>
       <button style="background:${col}" data-ac="${act}">${btn}</button></div>`;
