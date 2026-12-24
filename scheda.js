@@ -16,8 +16,8 @@
   .sc-canva { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:44px; border-radius:12px; border:0; background:linear-gradient(135deg,#00c4cc,#7d2ae8) !important; color:#fff !important; font-weight:700; font-size:15px; cursor:pointer; text-decoration:none; }
   .sc-timer { display:flex; align-items:center; gap:8px; margin:10px 0; }
   .sc-timer b { font-variant-numeric:tabular-nums; font-size:18px; }
-  aside .sc-card button.sc-go, .sc-go { background:#1f7a3d !important; color:#fff !important; border:0 !important; }
-  aside .sc-card button.sc-stop, .sc-stop { background:#b42318 !important; color:#fff !important; border:0 !important; }
+  #scStart#scStart, .sc-go { background:#1f7a3d !important; color:#fff !important; border:0 !important; }
+  #scStop#scStop, .sc-stop { background:#b42318 !important; color:#fff !important; border:0 !important; }
   .sc-sec { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin:14px 0 4px; }
   .sc-idea { display:flex; gap:8px; align-items:flex-start; font-size:13px; padding:4px 0; border-bottom:1px solid var(--line); }
   .sc-idea.fatta span { text-decoration:line-through; color:var(--muted); }
