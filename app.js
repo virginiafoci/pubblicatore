@@ -7,6 +7,11 @@ const S = { clients:[], accounts:[], posts:[], assets:[], pm:[], am:[], comments
 const pub = (p) => /^https?:\/\//.test(p) ? p : `${window.CONFIG.SUPABASE_URL}/storage/v1/object/public/media/${encodeURI(p)}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const isVideo = (p) => /\.(mp4|mov)$/i.test(p);
+// anteprime leggere negli elenchi (riduce il traffico Supabase): webp in media/thumbs, se manca si usa l'originale (solo foto)
+const thumbSrc = (p) => /^https?:\/\//.test(p) ? p : `${window.CONFIG.SUPABASE_URL}/storage/v1/object/public/media/thumbs/${encodeURI(p)}.webp`;
+const listMedia = (p, cls = "") => isVideo(p)
+  ? `<img class="${cls} av-vid" src="${thumbSrc(p)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">`
+  : `<img class="${cls}" src="${thumbSrc(p)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${pub(p)}'">`;
 const STATI = { bozza:"bozza", da_approvare:"da approvare", da_rivedere:"da rivedere", programmato:"programmato", in_corso:"in corso", pubblicato:"pubblicato", errore:"errore", pausa:"in pausa" };
 const LOCKED = ["pubblicato", "in_corso"];
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3800); }
@@ -133,7 +138,7 @@ function banner() {
   if (err) h += `<div class="banner">${err} post in errore: aprili dall'Elenco filtrando “errore” e riprogrammali.</div>`;
   return h;
 }
-const thumbOf = (p) => p.images?.[0] ? (isVideo(p.images[0]) ? `<video class="thumb" src="${pub(p.images[0])}" muted preload="metadata"></video>` : `<img class="thumb" src="${pub(p.images[0])}" loading="lazy">`) : `<div class="thumb"></div>`;
+const thumbOf = (p) => p.images?.[0] ? listMedia(p.images[0], "thumb") : `<div class="thumb"></div>`;
 const where = (p) => [p.to_facebook && "FB", p.to_instagram && "IG"].filter(Boolean).join("+");
 
 // --- CALENDARIO (trascina per spostare) ---
@@ -149,7 +154,7 @@ function vCalendar() {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const chips = (byDay[key] ?? []).map(p => `<div class="chip s-${p.status}" style="border-color:${color}" draggable="${!LOCKED.includes(p.status)}" data-post="${p.id}" title="${esc(STATI[p.status])}">
-      ${p.images?.[0] && !isVideo(p.images[0]) ? `<img src="${pub(p.images[0])}" loading="lazy">` : (p.media_kind === "video" ? "🎬" : "")}
+      ${p.images?.[0] && !isVideo(p.images[0]) ? listMedia(p.images[0]) : (p.media_kind === "video" ? "🎬" : "")}
       <b>${romeTime(p.scheduled_at)}</b> ${esc((p.caption_facebook || p.caption_instagram).slice(0, 40))}</div>`).join("");
     cells += `<div class="cell ${d.getMonth() !== mo ? "out" : ""} ${key === today ? "today" : ""}" data-day="${key}"><div class="n">${d.getDate()}</div>${chips}</div>`;
   }
@@ -270,7 +275,7 @@ async function uploadFile(file, clientId) {
   return path;
 }
 function assetTile(a, picked) {
-  return `<div class="asset ${picked ? "picked" : ""}" data-asset="${a.id}">${a.kind === "video" ? `<video src="${pub(a.path)}" muted preload="metadata"></video>` : `<img src="${pub(a.path)}" loading="lazy">`}
+  return `<div class="asset ${picked ? "picked" : ""}" data-asset="${a.id}">${listMedia(a.path)}
     <div class="in">${(a.tags ?? []).map(t => `#${esc(t)}`).join(" ") || "<span class='note'>senza tag</span>"}</div></div>`;
 }
 function vLibrary() {
