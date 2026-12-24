@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura · il gestionale per chi segue i social dei clienti</title>
+<meta name="description" content="Calendario, approvazioni dei clienti su WhatsApp, pubblicazione su Instagram, Facebook, LinkedIn e TikTok, contratti, ore e preventivi in un solo posto. Prova gratis per 14 giorni.">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#17203a; --blu:#1d4fd8; --muted:#5b6582; --line:#e3e6ef; --soft:#f5f6fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,sans-serif; color:var(--navy); background:#fff; line-height:1.55; }
+  a { color:var(--blu); }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 22px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:20px 0; }
+  .logo { font-family:"Space Grotesk",sans-serif; font-weight:700; font-size:24px; letter-spacing:-.02em; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; height:48px; padding:0 22px; border-radius:14px; font-weight:600; text-decoration:none; font-size:15px; }
+  .btn.pri { background:var(--blu); color:#fff; } .btn.sec { border:1.5px solid var(--line); color:var(--navy); }
+  .hero { padding:56px 0 40px; display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; }
+  h1 { font-family:"Space Grotesk",sans-serif; font-size:46px; line-height:1.08; margin:0 0 18px; letter-spacing:-.02em; }
+  .lead { font-size:19px; color:var(--muted); margin:0 0 26px; }
+  .cta { display:flex; gap:12px; flex-wrap:wrap; }
+  .note { font-size:13px; color:var(--muted); margin-top:12px; }
+  .mock { background:var(--soft); border:1px solid var(--line); border-radius:22px; padding:18px; }
+  .mock .r { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; gap:12px; align-items:center; margin:8px 0; }
+  .ring { width:46px; height:46px; border-radius:50%; flex:none; display:grid; place-items:center; font-weight:700; font-size:12px; }
+  .ring i { width:36px; height:36px; border-radius:50%; background:#fff; display:grid; place-items:center; font-style:normal; }
+  .pill { font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px; margin-left:auto; white-space:nowrap; }
+  section { padding:52px 0; }
+  h2 { font-family:"Space Grotesk",sans-serif; font-size:32px; margin:0 0 10px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:0 0 30px; font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .card { border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .card b { display:block; font-size:17px; margin:8px 0 6px; } .card p { margin:0; color:var(--muted); font-size:15px; }
+  .ic { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-size:20px; background:var(--soft); }
+  .band { background:var(--navy); color:#fff; border-radius:26px; padding:40px; display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+  .band h2 { color:#fff; } .band p, .band li { color:#c9d0e6; } .band ul { margin:0; padding-left:18px; }
+  .steps { counter-reset:s; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .steps div { border-left:3px solid var(--blu); padding:4px 0 4px 16px; } .steps b { display:block; margin-bottom:4px; }
+  .faq details { border-bottom:1px solid var(--line); padding:14px 0; } .faq summary { font-weight:600; cursor:pointer; }
+  .faq p { color:var(--muted); margin:10px 0 0; }
+  .final { text-align:center; padding:60px 0 70px; }
+  footer { border-top:1px solid var(--line); padding:24px 0; font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
+  @media (max-width: 860px) {
+    .hero, .band { grid-template-columns:1fr; } .grid, .steps { grid-template-columns:1fr; } h1 { font-size:34px; } .band { padding:26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Aura</div>
+    <a class="btn sec" href="./" style="height:40px">Entra</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>I social dei tuoi clienti, finalmente in un posto solo</h1>
+      <p class="lead">Prepari i post, il cliente li approva dal telefono, Aura li pubblica all'ora giusta. Intanto tieni sotto controllo contratti, ore e preventivi senza fogli sparsi.</p>
+      <div class="cta"><a class="btn pri" href="./?registrati">Prova gratis per 14 giorni</a><a class="btn sec" href="#come">Come funziona</a></div>
+      <p class="note">Senza carta di credito. Pensato da un'agenzia social di Reggio Emilia per il proprio lavoro quotidiano.</p>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <b style="font-size:15px">Oggi ci sono 3 cose da fare</b>
+      <div class="r"><div class="ring" style="background:conic-gradient(#1d4fd8 0 75%,#e3e6ef 75%)"><i>6/8</i></div><div><b style="font-size:14px">Forno di quartiere</b><div class="note" style="margin:0">Dicembre · 2 da preparare</div></div><span class="pill" style="background:#fdf1c8;color:#6e4e00">1 in attesa</span></div>
+      <div class="r"><div class="ring" style="background:conic-gradient(#2f7d5b 0 100%)"><i>4/4</i></div><div><b style="font-size:14px">Studio legale</b><div class="note" style="margin:0">Contratto coperto</div></div><span class="pill" style="background:#dff2e7;color:#1f5f3f">Tutto a posto</span></div>
+      <div class="r"><div class="ring" style="background:conic-gradient(#b5652d 0 40%,#e3e6ef 40%)"><i>4/10</i></div><div><b style="font-size:14px">Centro estetico</b><div class="note" style="margin:0">Prossimo: domani 18:00</div></div><span class="pill" style="background:#fdeadf;color:#9a3412">1 da modificare</span></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Tutto quello che serve a chi segue più clienti</h2>
+    <p class="sub">Niente abbonamenti a cinque strumenti diversi: calendario, approvazioni e gestione dell'agenzia stanno insieme.</p>
+    <div class="grid">
+      <div class="card"><span class="ic">🗓️</span><b>Calendario per cliente</b><p>Vedi a colpo d'occhio cosa esce, cosa manca e cosa aspetta il via libera, mese per mese.</p></div>
+      <div class="card"><span class="ic">✅</span><b>Approvazioni su WhatsApp</b><p>Il cliente riceve il link sul telefono, guarda il post com'è davvero e approva o chiede modifiche. Niente PDF, niente email perse.</p></div>
+      <div class="card"><span class="ic">🚀</span><b>Pubblicazione automatica</b><p>Instagram, Facebook, LinkedIn, TikTok, Threads, Google Business e YouTube, anche quando il computer è spento.</p></div>
+      <div class="card"><span class="ic">📊</span><b>Uscite reali del mese</b><p>Aura conta i post davvero usciti e li confronta con il contratto, così sai sempre quanti ne mancano.</p></div>
+      <div class="card"><span class="ic">⏱️</span><b>Ore, contratti e rinnovi</b><p>Avvii il timer quando lavori su un cliente e scopri quanto ti rende davvero ogni ora. I rinnovi arrivano con un mese di anticipo.</p></div>
+      <div class="card"><span class="ic">🧾</span><b>Preventivi in due minuti</b><p>Pacchetti pronti, testo da incollare in email o WhatsApp e, quando il cliente accetta, un clic per crearlo con il contratto già compilato.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="come" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>Come funziona</h2>
+    <p class="sub">Si parte in un pomeriggio.</p>
+    <div class="steps">
+      <div><b>1. Colleghi i profili</b>Accedi con Meta, LinkedIn o TikTok e scegli le pagine di ogni cliente. Le password restano tue.</div>
+      <div><b>2. Prepari il mese</b>Carichi foto e video, scrivi i testi (anche con l'assistente) e li metti in calendario.</div>
+      <div><b>3. Il cliente approva</b>Gli arriva il link su WhatsApp. Quando dice sì, Aura pubblica all'ora prevista.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="band">
+      <div><h2>Il tuo marchio, non il nostro</h2><p>Dalla pagina di approvazione i tuoi clienti scrivono direttamente al tuo numero WhatsApp. Ogni agenzia ha il suo spazio separato: nessuno vede i clienti degli altri.</p></div>
+      <ul>
+        <li>Collaboratori con accesso solo ai clienti che scegli tu</li>
+        <li>Pagina di approvazione installabile come app sul telefono del cliente</li>
+        <li>Il cliente può mandarti foto e video per i prossimi post</li>
+        <li>Dati in Europa, collegamenti ufficiali alle piattaforme</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap">
+    <h2>Domande frequenti</h2>
+    <details><summary>Serve la carta di credito per provare?</summary><p>No. Ti registri con email e password e hai 14 giorni con tutte le funzioni.</p></details>
+    <details><summary>I clienti devono installare qualcosa?</summary><p>No. Ricevono un link e lo aprono dal telefono. Se vogliono, possono salvarlo come app.</p></details>
+    <details><summary>Posso usarla da sola, senza un team?</summary><p>Sì. È nata proprio per chi segue i social di più clienti da solo o con pochi collaboratori.</p></details>
+    <details><summary>Cosa succede alla fine della prova?</summary><p>Ti scriviamo per attivare l'abbonamento. Se decidi di non continuare, i tuoi dati non vengono usati per nient'altro.</p></details>
+  </div>
+</section>
+
+<div class="wrap final">
+  <h2>Prova Aura sui tuoi clienti veri</h2>
+  <p class="sub">Quattordici giorni sono abbastanza per preparare un mese intero.</p>
+  <a class="btn pri" href="./?registrati">Crea il tuo account gratuito</a>
+</div>
+
+<div class="wrap">
+  <footer>
+    <span>Aura è un servizio di Socialmediare · Reggio Emilia · P. IVA 02979120355</span>
+    <span><a href="privacy.html">Privacy</a> · <a href="termini.html">Termini</a> · <a href="mailto:virginiafoci@socialmediare.it">Contatti</a></span>
+  </footer>
+</div>
+</body>
+</html>
