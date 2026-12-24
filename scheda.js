@@ -16,8 +16,8 @@
   .sc-canva { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:44px; border-radius:12px; border:0; background:linear-gradient(135deg,#00c4cc,#7d2ae8) !important; color:#fff !important; font-weight:700; font-size:15px; cursor:pointer; text-decoration:none; }
   .sc-timer { display:flex; align-items:center; gap:8px; margin:10px 0; }
   .sc-timer b { font-variant-numeric:tabular-nums; font-size:18px; }
-  .sc-go { background:#1f7a3d !important; color:#fff !important; border:0 !important; }
-  .sc-stop { background:#b42318 !important; color:#fff !important; border:0 !important; }
+  aside .sc-card button.sc-go, .sc-go { background:#1f7a3d !important; color:#fff !important; border:0 !important; }
+  aside .sc-card button.sc-stop, .sc-stop { background:#b42318 !important; color:#fff !important; border:0 !important; }
   .sc-sec { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin:14px 0 4px; }
   .sc-idea { display:flex; gap:8px; align-items:flex-start; font-size:13px; padding:4px 0; border-bottom:1px solid var(--line); }
   .sc-idea.fatta span { text-decoration:line-through; color:var(--muted); }
@@ -170,6 +170,13 @@
   const nav = document.getElementById("nav");
   const mk = (v, label, solo) => { const b = document.createElement("button"); b.dataset.v = v; b.textContent = label; b.dataset.scSolo = solo ? "1" : ""; b.onclick = () => { S.view = v; render(); }; nav?.appendChild(b); return b; };
   const bAtt = mk("attivita", "Attività", false), bCon = mk("contratti", "Contratti", true), bPrev = mk("preventivi", "Preventivi", true);
+  // sul telefono le stesse voci stanno nel menu "Altro"
+  const sheet = document.querySelector(".th-sheet");
+  if (sheet) [["attivita", "🗒️ Attività", false], ["contratti", "📑 Contratti", true], ["preventivi", "🧾 Preventivi", true]].forEach(([v, l, solo]) => {
+    const b = document.createElement("button"); b.textContent = l; b.className = "th-sc" + (solo ? " th-sc-solo" : "");
+    b.onclick = () => { document.querySelector(".th-shade")?.click(); S.view = v; render(); window.scrollTo({ top: 0 }); };
+    sheet.insertBefore(b, sheet.children[4] ?? null);
+  });
 
   // ---------------- Attività ----------------
   const gcal = (t) => {
@@ -304,6 +311,7 @@
   render = function () {
     const ag = agency();
     bCon.style.display = bPrev.style.display = ag ? "" : "none";
+    document.querySelectorAll(".th-sc-solo").forEach(b => { b.style.display = ag ? "" : "none"; });
     if (VISTE[S.view] && (S.view === "attivita" || ag)) {
       document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view));
       try { orig.apply(this, arguments); } catch (_) {}
