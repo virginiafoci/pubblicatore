@@ -105,7 +105,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
           ${list.map(p => `<div class="px-card s-${p.status}" style="border-left-color:${colorOf(p)}" draggable="${!LOCKED.includes(p.status)}" data-post="${p.id}" data-tip="${postTip(p)}">
             <div class="t"><b>${romeTime(p.scheduled_at)}</b>${chTags(p)}<span class="badge s-${p.status}">${esc(STATI[p.status])}</span></div>
             ${S.calAll ? `<div class="cl">${esc(clientOf(p.client_id)?.name ?? "")}</div>` : ""}
-            ${p.images?.[0] ? (isVideo(p.images[0]) ? `<video src="${pub(p.images[0])}" muted preload="metadata"></video>` : `<img src="${pub(p.images[0])}" loading="lazy">`) : ""}
+            ${p.images?.[0] ? listMedia(p.images[0]) : ""}
             <div class="cp">${esc(capOf(p).slice(0, 120))}</div></div>`).join("")}</div>`;
       }).join("") + `</div>`;
     } else {
@@ -118,7 +118,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
         const d = new Date(start); d.setDate(start.getDate() + i); const k = keyOf(d);
         const list = byDay[k] ?? [];
         const chips = list.slice(0, MAX).map(p => `<div class="chip s-${p.status}" style="border-color:${colorOf(p)}" draggable="${!LOCKED.includes(p.status)}" data-post="${p.id}" data-tip="${postTip(p)}">
-          ${p.images?.[0] && !isVideo(p.images[0]) ? `<img src="${pub(p.images[0])}" loading="lazy">` : (p.media_kind === "video" ? "🎬" : "")}
+          ${p.images?.[0] && !isVideo(p.images[0]) ? listMedia(p.images[0]) : (p.media_kind === "video" ? "🎬" : "")}
           <b>${romeTime(p.scheduled_at)}</b>${chTags(p)} ${esc((S.calAll ? (clientOf(p.client_id)?.name ?? "") : capOf(p)).slice(0, 34))}</div>`).join("");
         const more = list.length > MAX ? `<div class="px-more" data-more="${k}">+${list.length - MAX} altri</div>` : "";
         cells += `<div class="cell ${d.getMonth() !== mo ? "out" : ""} ${k === today ? "today" : ""}" data-day="${k}"><div class="n">${d.getDate()}</div>${chips}${more}</div>`;
