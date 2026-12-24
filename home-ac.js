@@ -61,6 +61,20 @@
   document.head.appendChild(css);
 
   const PROG = ["programmato", "approvato", "da_approvare", "da_rivedere", "in_corso"];
+  // uscite reali lette da Instagram/Facebook (funzione uscite-reali): aggiornate al massimo ogni 6 ore
+  let REALI = {};
+  async function caricaReali() { const { data } = await sb.from("uscite_reali").select("client_id,mese,ig,fb"); REALI = {}; (data ?? []).forEach(r => { REALI[r.client_id + "|" + r.mese] = r.ig || r.fb || 0; }); }
+  setTimeout(async () => {
+    try {
+      await caricaReali();
+      let last = 0; try { last = +(localStorage.getItem("aura_reali_at") || 0); } catch (_) {}
+      if (Date.now() - last > 6 * 3600e3 && ["admin", "collaboratore"].includes(S.me?.role)) {
+        try { localStorage.setItem("aura_reali_at", String(Date.now())); } catch (_) {}
+        await sb.functions.invoke("uscite-reali", { body: {} }); await caricaReali();
+      }
+      if (S.view === "home") { document.querySelector(".ac-wrap")?.remove(); blocco(); }
+    } catch (_) {}
+  }, 2500);
   const dayISO = (o) => romeDay(new Date(Date.now() + o * 864e5).toISOString());
   const capOf = (p) => (p.caption_all || p.caption_facebook || p.caption_instagram || p.caption_linkedin || p.caption_tiktok || "").split("\n")[0];
   const nomi = (list) => [...new Set(list.map(p => clientOf(p.client_id)?.name).filter(Boolean))].slice(0, 3).join(", ");
@@ -94,7 +108,7 @@
       const col = c.color || "#1d4fd8", q = c.posts_per_month || 0;
       const nel = (k) => S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(k));
       const cp = nel(mk), np = nel(mk2);
-      const usciti = cp.filter(p => p.status === "pubblicato").length, prog = cp.filter(p => PROG.includes(p.status)).length;
+      const usciti = REALI[c.id + "|" + mk] ?? cp.filter(p => p.status === "pubblicato").length, prog = cp.filter(p => PROG.includes(p.status)).length;
       const prog2 = np.filter(p => PROG.includes(p.status) || p.status === "pubblicato").length;
       const manca = q ? Math.max(q - usciti - prog, 0) : 0, manca2 = q ? Math.max(q - prog2, 0) : 0;
       const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
