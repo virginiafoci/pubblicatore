@@ -8,7 +8,7 @@
     const view = document.getElementById("view");
     if (!view || S.view !== "team" || !["admin", "titolare"].includes(S.me?.role) || view.querySelector("#agBox")) return;
     const d = document.createElement("div");
-    d.id = "agBox"; d.className = "card"; d.style.marginBottom = "16px";
+    d.id = "agBox"; d.className = "card"; d.style.marginBottom = "16px"; d.style.maxWidth = "720px";
     d.innerHTML = `<h3 style="margin:0 0 6px">La tua agenzia</h3>
       <p class="note" style="margin:0 0 10px">Nella pagina dei tuoi clienti il tasto WhatsApp porta a questo numero, con questo nome.</p>
       <div class="row" style="gap:8px;flex-wrap:wrap">
