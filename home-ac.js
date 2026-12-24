@@ -37,7 +37,7 @@
   .ac-up img, .ac-up .ph { width:42px; height:42px; border-radius:10px; flex:none; object-fit:cover; background:#eef0f5; }
   .ac-up .m { min-width:0; } .ac-up .m div:first-child { font-size:12px; color:var(--muted); }
   .ac-up .m div:last-child { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
-  body.ac-on .hm-grid { display:none; }
+  body.ac-on .hm-grid, body.ac-on .hm-two { display:none; }
   #view .ac-card { background:var(--card,#fff) !important; }
   #view .ac-c { background:var(--card,#fff) !important; color:inherit !important; border:1px solid var(--line) !important; border-radius:18px !important; padding:14px !important; box-shadow:none !important; }
   #view .ac-card button { color:#fff !important; border:0 !important; }
@@ -89,7 +89,7 @@
     const errori = S.posts.filter(p => p.status === "errore");
     const totale = modificare.length + attesa.length + errori.length;
     const ora = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "numeric" }));
-    const saluto = ora < 13 ? "Buongiorno" : ora < 18 ? "Buon pomeriggio" : "Buonasera";
+    const saluto = ora < 5 ? "Buonasera" : ora < 13 ? "Buongiorno" : ora < 18 ? "Buon pomeriggio" : "Buonasera";
     const dataTxt = new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" });
     const cosa = totale === 0 ? "oggi è tutto a posto" : totale === 1 ? "oggi c'è 1 cosa da fare" : `oggi ci sono ${totale} cose da fare`;
 
@@ -118,7 +118,7 @@
       const scad = S.accounts.some(a => a.client_id === c.id && a.token_ok === false);
       const pill = scad ? ["⚠ Da ricollegare", "#a11f14", "#fde2e2"] : err ? [`⚠ ${err} non pubblicat${err > 1 ? "i" : "o"}`, "#a11f14", "#fde2e2"]
         : mod ? [`✎ ${mod} da modificare`, "#9a3412", "#fdeadf"] : att ? [`◷ ${att} in attesa`, "#6e4e00", "#fdf1c8"]
-        : manca || manca2 ? [`${manca + manca2} da preparare`, "#3d4766", "#eef0f5"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
+        : manca ? [`${manca} da preparare`, "#3d4766", "#eef0f5"] : manca2 ? [`${nomeM(mk2)}: ${manca2} da preparare`, "#3d4766", "#eef0f5"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
       return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
