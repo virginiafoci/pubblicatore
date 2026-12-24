@@ -1,0 +1,140 @@
+// Aura - HOME A+C (24/12/2026)
+// In cima alla Home: saluto con il numero di cose da fare, tre riquadri d'azione
+// (da modificare, in attesa del cliente, non pubblicati), i clienti del mese con l'anello
+// post fatti/contratto e la colonna "Escono a breve". Sotto resta la tabella clienti di prima.
+// Legge solo i dati già caricati (S.posts, S.clients, S.accounts): non scrive nulla.
+(function () {
+  if (window.__homeAC) return; window.__homeAC = true;
+  const css = document.createElement("style");
+  css.textContent = `
+  .ac-wrap { display:flex; flex-direction:column; gap:18px; margin:0 0 22px; }
+  .ac-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+  .ac-head .d { font-size:14px; color:var(--muted); }
+  .ac-head h1 { margin:4px 0 0; font-size:28px; line-height:1.2; font-weight:650; }
+  .ac-new { height:46px; padding:0 20px; border:0; border-radius:14px; background:#1d4fd8; color:#fff; font-size:15px; font-weight:600; cursor:pointer; }
+  .ac-act { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .ac-card { background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:16px 18px; display:flex; align-items:center; gap:12px; }
+  .ac-ic { width:42px; height:42px; flex:none; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:19px; }
+  .ac-card .t { flex:1; min-width:0; } .ac-card .t b { font-size:16px; display:block; }
+  .ac-card .t span { font-size:12px; color:var(--muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ac-card button { height:40px; padding:0 14px; border-radius:12px; font-size:13px; font-weight:600; cursor:pointer; border:0; color:#fff; }
+  .ac-card.ok { opacity:.6; } .ac-card.ok button { display:none; }
+  .ac-body { display:flex; gap:18px; align-items:flex-start; }
+  .ac-cli { flex:1; min-width:0; }
+  .ac-cli h2, .ac-side h2 { margin:0 0 12px; font-size:17px; }
+  .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  .ac-c { background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; gap:14px; align-items:center; cursor:pointer; text-align:left; font:inherit; color:inherit; }
+  .ac-c:hover { border-color:#1d4fd8; }
+  .ac-ring { width:64px; height:64px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .ac-ring i { width:50px; height:50px; border-radius:50%; background:var(--card,#fff); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:700; font-size:15px; }
+  .ac-c .n { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .ac-c .n b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ac-c .n span { font-size:12px; color:var(--muted); }
+  .ac-pill { align-self:flex-start; font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }
+  .ac-side { width:310px; flex:none; background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:16px; }
+  .ac-day { font-size:12px; font-weight:700; color:var(--muted); margin:10px 0 6px; text-transform:uppercase; }
+  .ac-up { display:flex; gap:10px; align-items:center; padding:5px 0; cursor:pointer; }
+  .ac-up img, .ac-up .ph { width:42px; height:42px; border-radius:10px; flex:none; object-fit:cover; background:#eef0f5; }
+  .ac-up .m { min-width:0; } .ac-up .m div:first-child { font-size:12px; color:var(--muted); }
+  .ac-up .m div:last-child { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
+  body.ac-on .hm-grid { display:none; }
+  @media (max-width: 900px) {
+    .ac-act { grid-template-columns:1fr; } .ac-body { flex-direction:column; } .ac-side { width:auto; align-self:stretch; }
+    .ac-head h1 { font-size:22px; }
+  }`;
+  document.head.appendChild(css);
+
+  const PROG = ["programmato", "approvato", "da_approvare", "da_rivedere", "in_corso"];
+  const dayISO = (o) => romeDay(new Date(Date.now() + o * 864e5).toISOString());
+  const capOf = (p) => (p.caption_all || p.caption_facebook || p.caption_instagram || p.caption_linkedin || p.caption_tiktok || "").split("\n")[0];
+  const nomi = (list) => [...new Set(list.map(p => clientOf(p.client_id)?.name).filter(Boolean))].slice(0, 3).join(", ");
+  const go = (cid, view) => { if (cid) S.client = cid; S.view = view; S.checked?.clear?.(); render(); };
+
+  function blocco() {
+    const view = document.getElementById("view");
+    if (!view || S.view !== "home" || view.querySelector(".ac-wrap")) return;
+    const today = dayISO(0), tomorrow = dayISO(1), mk = today.slice(0, 7);
+    const modificare = S.posts.filter(p => p.status === "da_rivedere");
+    const attesa = S.posts.filter(p => p.status === "da_approvare");
+    const errori = S.posts.filter(p => p.status === "errore");
+    const totale = modificare.length + attesa.length + errori.length;
+    const ora = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Rome", hour: "numeric" }));
+    const saluto = ora < 13 ? "Buongiorno" : ora < 18 ? "Buon pomeriggio" : "Buonasera";
+    const dataTxt = new Date().toLocaleDateString("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" });
+    const cosa = totale === 0 ? "oggi è tutto a posto" : totale === 1 ? "oggi c'è 1 cosa da fare" : `oggi ci sono ${totale} cose da fare`;
+
+    const card = (n, tit, sub, ic, bg, col, btn, act) => `<div class="ac-card ${n ? "" : "ok"}">
+      <span class="ac-ic" style="background:${bg};color:${col}">${ic}</span>
+      <div class="t"><b>${tit}</b><span>${esc(sub)}</span></div>
+      <button style="background:${col}" data-ac="${act}">${btn}</button></div>`;
+
+    // clienti del mese: anello usciti+in programma su contratto
+    const cards = S.clients.map(c => {
+      const cp = S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(mk));
+      const fatti = cp.filter(p => p.status === "pubblicato" || PROG.includes(p.status)).length;
+      const q = c.posts_per_month || 0;
+      const pct = q ? Math.min(100, Math.round(fatti / q * 100)) : (fatti ? 100 : 0);
+      const col = c.color || "#1d4fd8";
+      const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
+        .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
+      const quando = prossimo ? (() => { const d = romeDay(prossimo.scheduled_at); const g = d === today ? "oggi" : d === tomorrow ? "domani" : new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long" }); return `Prossimo: ${g} ${romeTime(prossimo.scheduled_at)}`; })() : "Nessun post in programma";
+      const mod = cp.filter(p => p.status === "da_rivedere").length, att = cp.filter(p => p.status === "da_approvare").length, err = cp.filter(p => p.status === "errore").length;
+      const scad = S.accounts.some(a => a.client_id === c.id && a.token_ok === false);
+      const pill = scad ? ["⚠ Da ricollegare", "#a11f14", "#fde2e2"] : err ? [`⚠ ${err} non pubblicat${err > 1 ? "i" : "o"}`, "#a11f14", "#fde2e2"]
+        : mod ? [`✎ ${mod} da modificare`, "#9a3412", "#fdeadf"] : att ? [`◷ ${att} in attesa`, "#6e4e00", "#fdf1c8"]
+        : q && fatti < q ? [`${q - fatti} da preparare`, "#3d4766", "#eef0f5"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
+      return { c, html: `<button class="ac-c" data-acc="${c.id}">
+        <div class="ac-ring" role="img" aria-label="${fatti} post su ${q || "?"}" style="background:conic-gradient(${esc(col)} 0 ${pct}%, #eceef4 ${pct}% 100%)"><i>${fatti}/${q || "–"}</i></div>
+        <div class="n"><b>${esc(c.name)}</b><span>${esc(quando)}</span><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div></button>`,
+        serve: !!(scad || err || mod || att) };
+    }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
+
+    // escono a breve: oggi e domani
+    const prossimi = S.posts.filter(p => ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date() && romeDay(p.scheduled_at) <= tomorrow)
+      .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)).slice(0, 10);
+    const riga = (p) => `<div class="ac-up" data-acp="${p.id}">${p.images?.[0] && typeof listMedia === "function" ? listMedia(p.images[0]) : `<span class="ph"></span>`}
+      <div class="m"><div>${romeTime(p.scheduled_at)} · ${esc(clientOf(p.client_id)?.name ?? "")}</div><div>${esc(capOf(p) || "(senza testo)")}</div></div></div>`;
+    const oggi = prossimi.filter(p => romeDay(p.scheduled_at) === today), dom = prossimi.filter(p => romeDay(p.scheduled_at) === tomorrow);
+
+    const h = `<div class="ac-wrap">
+      <div class="ac-head"><div><div class="d">${esc(dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1))}</div><h1>${saluto}, ${cosa}</h1></div>
+        <button class="ac-new" data-ac="nuovo">+ Nuovo post</button></div>
+      <div class="ac-act">
+        ${card(modificare.length, `${modificare.length} da modificare`, modificare.length ? nomi(modificare) : "Nessuna modifica richiesta", "✎", "#fde8d7", "#b4540f", "Modifica", "modifica")}
+        ${card(attesa.length, `${attesa.length} in attesa`, attesa.length ? nomi(attesa) : "Nessun post in approvazione", "◷", "#fff3c9", "#8a6200", "Vedi", "attesa")}
+        ${card(errori.length, `${errori.length} non pubblicat${errori.length === 1 ? "o" : "i"}`, errori.length ? nomi(errori) : "Nessun errore", "⚠", "#fde2e2", "#b42318", "Risolvi", "errori")}
+      </div>
+      <div class="ac-body">
+        <section class="ac-cli"><h2>I tuoi clienti a ${new Date(mk + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" })}</h2>
+          <div class="ac-grid">${cards.map(x => x.html).join("") || `<p class="note">Nessun cliente.</p>`}</div></section>
+        <aside class="ac-side"><h2>Escono a breve</h2>
+          ${oggi.length ? `<div class="ac-day">Oggi</div>${oggi.map(riga).join("")}` : ""}
+          ${dom.length ? `<div class="ac-day">Domani</div>${dom.map(riga).join("")}` : ""}
+          ${prossimi.length ? "" : `<p class="note">Niente in uscita oggi e domani.</p>`}</aside>
+      </div></div>`;
+    view.insertAdjacentHTML("afterbegin", h);
+    document.body.classList.add("ac-on");
+
+    const w = view.querySelector(".ac-wrap");
+    w.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => go(b.dataset.acc, "calendario"));
+    w.querySelectorAll("[data-acp]").forEach(el => el.onclick = () => openEditor(S.posts.find(p => p.id === el.dataset.acp)));
+    w.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
+      const a = b.dataset.ac;
+      if (a === "nuovo") return document.getElementById("btnNew")?.click();
+      if (a === "modifica") { const p = modificare[0]; return p ? openEditor(p) : null; }
+      if (a === "attesa") return go(attesa[0]?.client_id, "approvazioni");
+      if (a === "errori") { const k = view.querySelector('.hm-kpi[data-go="errori"]'); if (k) { k.click(); return; } return go(errori[0]?.client_id, "elenco"); }
+    });
+  }
+
+  const orig = render;
+  render = function () {
+    orig.apply(this, arguments);
+    document.body.classList.toggle("ac-on", S.view === "home");
+    if (S.view === "home") setTimeout(blocco, 0);
+  };
+  // la Home di dashboard.js è asincrona: se riscrive #view, rimetto il blocco in cima
+  const v = document.getElementById("view");
+  if (v) new MutationObserver(() => { if (S.view === "home" && !v.querySelector(".ac-wrap")) blocco(); }).observe(v, { childList: true });
+  if (S.me && S.view === "home") setTimeout(blocco, 0);
+})();
