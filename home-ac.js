@@ -1,4 +1,4 @@
-// Aura - HOME A+C (24/12/2026)
+// Aura - HOME A+C (24/12/2026, mese in corso + mese successivo per cliente)
 // In cima alla Home: saluto con il numero di cose da fare, tre riquadri d'azione
 // (da modificare, in attesa del cliente, non pubblicati), i clienti del mese con l'anello
 // post fatti/contratto e la colonna "Escono a breve". Sotto resta la tabella clienti di prima.
@@ -22,7 +22,7 @@
   .ac-body { display:flex; gap:18px; align-items:flex-start; }
   .ac-cli { flex:1; min-width:0; }
   .ac-cli h2, .ac-side h2 { margin:0 0 12px; font-size:17px; }
-  .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:12px; }
   .ac-c { background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; gap:14px; align-items:center; cursor:pointer; text-align:left; font:inherit; color:inherit; }
   .ac-c:hover { border-color:#1d4fd8; }
   .ac-ring { width:64px; height:64px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; }
@@ -39,12 +39,21 @@
   .ac-up .m div:last-child { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
   body.ac-on .hm-grid { display:none; }
   #view .ac-card { background:var(--card,#fff) !important; }
-  #view button.ac-c { background:var(--card,#fff) !important; color:inherit !important; border:1px solid var(--line) !important; border-radius:18px !important; padding:14px !important; box-shadow:none !important; width:100%; height:auto; font-weight:400; }
+  #view .ac-c { background:var(--card,#fff) !important; color:inherit !important; border:1px solid var(--line) !important; border-radius:18px !important; padding:14px !important; box-shadow:none !important; }
   #view .ac-card button { color:#fff !important; border:0 !important; }
   #view .ac-card button[data-ac="modifica"] { background:#b4540f !important; }
   #view .ac-card button[data-ac="attesa"] { background:#8a6200 !important; }
   #view .ac-card button[data-ac="errori"] { background:#b42318 !important; }
   #view button.ac-new { background:#1d4fd8 !important; color:#fff !important; }
+  .ac-c { flex-direction:column; align-items:stretch !important; gap:10px !important; }
+  .ac-top { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+  .ac-top b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ac-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .ac-m { display:flex; gap:10px; align-items:center; min-width:0; }
+  .ac-m + .ac-m { border-left:1px solid var(--line); padding-left:10px; }
+  .ac-m .i { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:12px; color:var(--muted); }
+  .ac-m .i .mn { font-weight:700; color:inherit; text-transform:capitalize; font-size:13px; }
+  .ac-m .ac-ring { width:54px; height:54px; } .ac-m .ac-ring i { width:42px; height:42px; font-size:13px; }
   @media (max-width: 900px) {
     .ac-act { grid-template-columns:1fr; } .ac-body { flex-direction:column; } .ac-side { width:auto; align-self:stretch; }
     .ac-head h1 { font-size:22px; }
@@ -75,24 +84,33 @@
       <div class="t"><b>${tit}</b><span>${esc(sub)}</span></div>
       <button style="background:${col}" data-ac="${act}">${btn}</button></div>`;
 
-    // clienti del mese: anello usciti+in programma su contratto
+    // clienti: mese in corso e mese successivo. Anello pieno = usciti davvero (pubblicati), parte chiara = in programma.
+    const [yy, mm] = mk.split("-").map(Number);
+    const mk2 = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, "0")}`;
+    const nomeM = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
+    const ring = (col, a, b, q, lab) => { const pa = q ? Math.min(100, a / q * 100) : (a ? 100 : 0), pb = q ? Math.min(100, (a + b) / q * 100) : (a + b ? 100 : 0);
+      return `<div class="ac-ring" role="img" aria-label="${lab}" style="background:conic-gradient(${esc(col)} 0 ${pa}%, ${esc(col)}55 ${pa}% ${pb}%, #eceef4 ${pb}% 100%)"><i>${lab}</i></div>`; };
     const cards = S.clients.map(c => {
-      const cp = S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(mk));
-      const fatti = cp.filter(p => p.status === "pubblicato" || PROG.includes(p.status)).length;
-      const q = c.posts_per_month || 0;
-      const pct = q ? Math.min(100, Math.round(fatti / q * 100)) : (fatti ? 100 : 0);
-      const col = c.color || "#1d4fd8";
+      const col = c.color || "#1d4fd8", q = c.posts_per_month || 0;
+      const nel = (k) => S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(k));
+      const cp = nel(mk), np = nel(mk2);
+      const usciti = cp.filter(p => p.status === "pubblicato").length, prog = cp.filter(p => PROG.includes(p.status)).length;
+      const prog2 = np.filter(p => PROG.includes(p.status) || p.status === "pubblicato").length;
+      const manca = q ? Math.max(q - usciti - prog, 0) : 0, manca2 = q ? Math.max(q - prog2, 0) : 0;
       const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
         .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
-      const quando = prossimo ? (() => { const d = romeDay(prossimo.scheduled_at); const g = d === today ? "oggi" : d === tomorrow ? "domani" : new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long" }); return `Prossimo: ${g} ${romeTime(prossimo.scheduled_at)}`; })() : "Nessun post in programma";
-      const mod = cp.filter(p => p.status === "da_rivedere").length, att = cp.filter(p => p.status === "da_approvare").length, err = cp.filter(p => p.status === "errore").length;
+      const quando = prossimo ? (() => { const d = romeDay(prossimo.scheduled_at); const g = d === today ? "oggi" : d === tomorrow ? "domani" : new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }); return `Prossimo: ${g} ${romeTime(prossimo.scheduled_at)}`; })() : "Nessun post in programma";
+      const mod = [...cp, ...np].filter(p => p.status === "da_rivedere").length, att = [...cp, ...np].filter(p => p.status === "da_approvare").length, err = cp.filter(p => p.status === "errore").length;
       const scad = S.accounts.some(a => a.client_id === c.id && a.token_ok === false);
       const pill = scad ? ["⚠ Da ricollegare", "#a11f14", "#fde2e2"] : err ? [`⚠ ${err} non pubblicat${err > 1 ? "i" : "o"}`, "#a11f14", "#fde2e2"]
         : mod ? [`✎ ${mod} da modificare`, "#9a3412", "#fdeadf"] : att ? [`◷ ${att} in attesa`, "#6e4e00", "#fdf1c8"]
-        : q && fatti < q ? [`${q - fatti} da preparare`, "#3d4766", "#eef0f5"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
-      return { c, html: `<button class="ac-c" data-acc="${c.id}">
-        <div class="ac-ring" role="img" aria-label="${fatti} post su ${q || "?"}" style="background:conic-gradient(${esc(col)} 0 ${pct}%, #eceef4 ${pct}% 100%)"><i>${fatti}/${q || "–"}</i></div>
-        <div class="n"><b>${esc(c.name)}</b><span>${esc(quando)}</span><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div></button>`,
+        : manca || manca2 ? [`${manca + manca2} da preparare`, "#3d4766", "#eef0f5"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
+      return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
+        <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
+        <div class="ac-two">
+          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti${prog ? ` · ${prog} in programma` : ""}</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span></div></div>
+          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} in programma</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span></div></div>
+        </div></div>`,
         serve: !!(scad || err || mod || att) };
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
 
@@ -112,7 +130,7 @@
         ${card(errori.length, `${errori.length} non pubblicat${errori.length === 1 ? "o" : "i"}`, errori.length ? nomi(errori) : "Nessun errore", "⚠", "#fde2e2", "#b42318", "Risolvi", "errori")}
       </div>
       <div class="ac-body">
-        <section class="ac-cli"><h2>I tuoi clienti a ${new Date(mk + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" })}</h2>
+        <section class="ac-cli"><h2>I tuoi clienti</h2>
           <div class="ac-grid">${cards.map(x => x.html).join("") || `<p class="note">Nessun cliente.</p>`}</div></section>
         <aside class="ac-side"><h2>Escono a breve</h2>
           ${oggi.length ? `<div class="ac-day">Oggi</div>${oggi.map(riga).join("")}` : ""}
@@ -123,7 +141,7 @@
     document.body.classList.add("ac-on");
 
     const w = view.querySelector(".ac-wrap");
-    w.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => go(b.dataset.acc, "calendario"));
+    w.querySelectorAll("[data-acc]").forEach(b => { b.onclick = () => go(b.dataset.acc, "calendario"); b.onkeydown = (e) => { if (e.key === "Enter") go(b.dataset.acc, "calendario"); }; });
     w.querySelectorAll("[data-acp]").forEach(el => el.onclick = () => openEditor(S.posts.find(p => p.id === el.dataset.acp)));
     w.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
       const a = b.dataset.ac;
