@@ -49,6 +49,7 @@
   .ac-c { flex-direction:column; align-items:stretch !important; gap:10px !important; }
   .ac-top { display:flex; align-items:center; gap:8px; justify-content:space-between; }
   .ac-top b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ac-rin { background:#fff0cc; color:#6b4500; border-radius:14px; padding:10px 14px; margin:0 0 12px; font-size:14px; font-weight:600; }
   .ac-tot { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 18px; }
   .ac-t { display:flex; gap:14px; align-items:center; background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:14px 18px; min-width:0; }
   .ac-t .n { font-size:34px; font-weight:800; line-height:1; letter-spacing:-.02em; min-width:56px; text-align:center; }
@@ -70,9 +71,12 @@
   const PROG = ["programmato", "approvato", "da_approvare", "da_rivedere", "in_corso"];
   // uscite reali lette da Instagram/Facebook (funzione uscite-reali): aggiornate al massimo ogni 6 ore
   // ESTERNI: post ancora da uscire programmati su Postpickr (tabella programmati_esterni), sommati a quelli di Aura
-  let REALI = {}, ESTERNI = [];
+  let REALI = {}, ESTERNI = [], RINNOVI = [];
   async function caricaReali() { const { data } = await sb.from("uscite_reali").select("client_id,mese,ig,fb"); REALI = {}; (data ?? []).forEach(r => { REALI[r.client_id + "|" + r.mese] = r.ig || r.fb || 0; });
-    try { const e = await sb.from("programmati_esterni").select("client_id,quando").gt("quando", new Date().toISOString()); ESTERNI = e.data ?? []; } catch (_) { ESTERNI = []; } }
+    try { const e = await sb.from("programmati_esterni").select("client_id,quando").gt("quando", new Date().toISOString()); ESTERNI = e.data ?? []; } catch (_) { ESTERNI = []; }
+    // contratti in scadenza entro 30 giorni (solo chi guida l'agenzia li vede: il database lo nega agli altri)
+    try { const lim = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+      const k = await sb.from("client_contracts").select("client_id,rinnovo").not("rinnovo", "is", null).lte("rinnovo", lim); RINNOVI = k.data ?? []; } catch (_) { RINNOVI = []; } }
   setTimeout(async () => {
     try {
       await caricaReali();
@@ -125,6 +129,7 @@
       const prog2 = uni(np.filter(p => PROG.includes(p.status) || p.status === "pubblicato")) + est(mk2);
       const oltre = uni(S.posts.filter(p => p.client_id === c.id && PROG.includes(p.status) && romeDay(p.scheduled_at).slice(0, 7) > mk2)) + est(">");
       const manca = q ? Math.max(q - usciti - prog, 0) : 0, manca2 = q ? Math.max(q - prog2, 0) : 0;
+      const extra = q ? Math.max(usciti + prog - q, 0) : 0;   // post oltre quelli previsti dal contratto
       const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
         .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
       const quando = prossimo ? (() => { const d = romeDay(prossimo.scheduled_at); const g = d === today ? "oggi" : d === tomorrow ? "domani" : new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }); return `Prossimo: ${g} ${romeTime(prossimo.scheduled_at)}`; })() : "Nessun post in programma";
@@ -132,22 +137,24 @@
       const scad = S.accounts.some(a => a.client_id === c.id && a.token_ok === false);
       const pill = scad ? ["⚠ Da ricollegare", "#a11f14", "#fde2e2"] : err ? [`⚠ ${err} non pubblicat${err > 1 ? "i" : "o"}`, "#a11f14", "#fde2e2"]
         : mod ? [`✎ ${mod} da modificare`, "#9a3412", "#fdeadf"] : att ? [`◷ ${att} in attesa`, "#6e4e00", "#fdf1c8"]
-        : manca ? [`${manca} da preparare`, "#3d4766", "#eef0f5"] : manca2 ? [`${nomeM(mk2)}: ${manca2} da preparare`, "#3d4766", "#eef0f5"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
+        : manca ? [`${manca} da preparare`, "#3d4766", "#eef0f5"] : manca2 ? [`${nomeM(mk2)}: ${manca2} da preparare`, "#3d4766", "#eef0f5"] : extra ? [`${extra} oltre il contratto`, "#8a5a00", "#fff0cc"] : ["✓ Tutto a posto", "#1f5f3f", "#dff2e7"];
       return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
-          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : extra ? `${extra} oltre il contratto` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
           <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
         </div></div>`,
         serve: !!(scad || err || mod || att),
-        n: { u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2), m2: manca2, dopo: oltre } };
+        n: { x: extra, u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2), m2: manca2, dopo: oltre } };
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
 
     // riepilogo generale (25/12/2026): totale = usciti + programmati di tutti i clienti, con il dettaglio di fianco
     const T = cards.reduce((t, x) => { for (const k in x.n) t[k] = (t[k] || 0) + x.n[k]; return t; }, {});
     const totBox = (nome, tot, righe) => `<div class="ac-t"><b class="n">${tot}</b><div class="i"><span class="mn">Totale ${nome}</span>${righe.map(r => `<span>${r}</span>`).join("")}</div></div>`;
-    const riepilogo = `<section class="ac-tot" aria-label="Riepilogo generale">
-      ${totBox(nomeM(mk), T.u + T.p, [`${T.u} usciti · ${T.p} programmati${T.pp ? ` (${T.pp} su Postpickr)` : ""}`, `${T.m} da preparare su ${T.q} previsti dai contratti`])}
+    const rinn = RINNOVI.map(r => { const c = S.clients.find(x => x.id === r.client_id); const gg = Math.round((new Date(r.rinnovo + "T12:00:00") - Date.now()) / 864e5); return c ? `${esc(c.name)} (${gg < 0 ? "scaduto" : gg + " gg"})` : null; }).filter(Boolean);
+    const avvisoRinnovi = rinn.length ? `<div class="ac-rin">Contratti da rinnovare entro 30 giorni: ${rinn.join(", ")}</div>` : "";
+    const riepilogo = avvisoRinnovi + `<section class="ac-tot" aria-label="Riepilogo generale">
+      ${totBox(nomeM(mk), T.u + T.p, [`${T.u} usciti · ${T.p} programmati${T.pp ? ` (${T.pp} su Postpickr)` : ""}`, `${T.m} da preparare su ${T.q} previsti dai contratti${T.x ? ` · ${T.x} oltre il contratto` : ""}`])}
       ${totBox(nomeM(mk2), T.p2, [`${T.p2} programmati${T.pp2 ? ` (${T.pp2} su Postpickr)` : ""}${T.dopo ? ` · +${T.dopo} dopo` : ""}`, `${T.m2} da preparare su ${T.q} previsti dai contratti`])}</section>`;
 
     // escono a breve: oggi e domani
@@ -189,10 +196,12 @@
     });
   }
 
-  AuraBase.dopo("home-ac", () => {
+  const orig = render;
+  render = function () {
+    orig.apply(this, arguments);
     document.body.classList.toggle("ac-on", S.view === "home");
     if (S.view === "home") setTimeout(blocco, 0);
-  });
+  };
   // la Home di dashboard.js è asincrona: se riscrive #view, rimetto il blocco in cima
   const v = document.getElementById("view");
   if (v) new MutationObserver(() => { if (S.view === "home" && !v.querySelector(".ac-wrap")) blocco(); }).observe(v, { childList: true });
