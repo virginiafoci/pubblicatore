@@ -1,5 +1,5 @@
 // Aura - STILE APPLE CON I COLORI SOCIALMEDIARE (06/12/2026)
-// Vale sia per Aura (index.html) sia per la pagina dei clienti (approva.html).
+// Vale solo per la pagina dei clienti (approva.html): il pannello usa tema.css dal 25/12/2026.
 // Solo aspetto grafico, nessuna logica. Colori: blu navy Socialmediare, blu, pesca del logo.
 // Ispirazione: app Apple (font di sistema, sfondi grigio chiaro, schede raggruppate, barre in vetro).
 (function () {

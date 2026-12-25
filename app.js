@@ -636,18 +636,19 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // BASE DEI MODULI (25/12/2026)
 // 1) MODULI è l'unico elenco dei file del pannello: per aggiungerne uno basta scriverlo qui.
 //    L'ordine conta: ogni modulo può contare su quelli scritti prima.
-//    Dopo una modifica cambia anche VERSIONE_MODULI, così i browser scaricano subito i file nuovi.
+//    Dopo una modifica cambia anche VERSIONE_MODULI (e i ?v= in index.html), così i browser
+//    scaricano subito i file nuovi. Colori e aspetto stanno tutti in tema.css.
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261225b";
+const VERSIONE_MODULI = "20261225c";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
   "scadenze.js", "fatture.js", "fiscale.js", "commercialista.js", "push.js", "ritocco.js",
   "rss.js", "youtube.js", "contabilita.js", "manuale.js", "avvisa.js", "wa.js",
-  "accessi.js", "navy.js", "veloce.js", "messaggi.js", "materiali.js", "apri.js",
-  "pallino.js", "vetro.js", "notifiche.js", "reel-prova.js", "colori.js", "video-play.js",
+  "accessi.js", "veloce.js", "messaggi.js", "materiali.js", "apri.js",
+  "pallino.js", "notifiche.js", "reel-prova.js", "colori.js", "video-play.js",
   "rimanda.js", "tendina.js", "home-ac.js", "scheda.js", "agenzia.js", "resoconto.js",
   "logo.js",
 ];
@@ -678,13 +679,15 @@ window.AuraBase = (() => {
   // carica i moduli dell'elenco che la pagina non ha già
   function carica() {
     const presenti = new Set([...document.scripts].map(s => (s.getAttribute("src") || "").split("?")[0]));
-    for (const f of MODULI) {
-      if (presenti.has(f)) continue;
+    const metti = (f, prova) => {
       const s = document.createElement("script");
-      s.src = `${f}?v=${VERSIONE_MODULI}`; s.async = false;      // async=false: in ordine
-      s.onerror = () => segnala(f, "file non caricato");
+      s.src = `${f}?v=${VERSIONE_MODULI}${prova ? "&prova=" + prova : ""}`; s.async = false;      // async=false: in ordine
+      // intoppo di rete: riprova una volta da solo, e avvisa solo se fallisce di nuovo
+      s.onerror = () => prova ? segnala(f, "file non caricato") : setTimeout(() => metti(f, 1), 1500);
+      if (prova) s.onload = () => { if (S.me && !$("app").hidden) render(); };
       document.body.appendChild(s);
-    }
+    };
+    for (const f of MODULI) if (!presenti.has(f)) metti(f, 0);
   }
   return { dopo, carica, errori };
 })();
