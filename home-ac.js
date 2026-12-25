@@ -49,6 +49,12 @@
   .ac-c { flex-direction:column; align-items:stretch !important; gap:10px !important; }
   .ac-top { display:flex; align-items:center; gap:8px; justify-content:space-between; }
   .ac-top b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ac-tot { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 18px; }
+  .ac-t { display:flex; gap:14px; align-items:center; background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:14px 18px; min-width:0; }
+  .ac-t .n { font-size:34px; font-weight:800; line-height:1; letter-spacing:-.02em; min-width:56px; text-align:center; }
+  .ac-t .i { display:flex; flex-direction:column; gap:2px; font-size:13px; color:var(--muted); min-width:0; }
+  .ac-t .i .mn { font-weight:700; font-size:14px; color:inherit; }
+  @media (max-width:640px) { .ac-tot { grid-template-columns:1fr; } .ac-t .n { font-size:28px; min-width:46px; } }
   .ac-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .ac-m { display:flex; gap:10px; align-items:center; min-width:0; }
   .ac-m + .ac-m { border-left:1px solid var(--line); padding-left:10px; }
@@ -130,11 +136,19 @@
       return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
-          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti${prog ? ` · ${prog} in programma` : ""}</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
-          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} in programma${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
         </div></div>`,
-        serve: !!(scad || err || mod || att) };
+        serve: !!(scad || err || mod || att),
+        n: { u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2) + est(">"), m2: manca2, dopo: oltre } };
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
+
+    // riepilogo generale (25/12/2026): totale = usciti + programmati di tutti i clienti, con il dettaglio di fianco
+    const T = cards.reduce((t, x) => { for (const k in x.n) t[k] = (t[k] || 0) + x.n[k]; return t; }, {});
+    const totBox = (nome, tot, righe) => `<div class="ac-t"><b class="n">${tot}</b><div class="i"><span class="mn">Totale ${nome}</span>${righe.map(r => `<span>${r}</span>`).join("")}</div></div>`;
+    const riepilogo = `<section class="ac-tot" aria-label="Riepilogo generale">
+      ${totBox(nomeM(mk), T.u + T.p, [`${T.u} usciti · ${T.p} programmati${T.pp ? ` (${T.pp} su Postpickr)` : ""}`, `${T.m} da preparare su ${T.q} previsti dai contratti`])}
+      ${totBox(nomeM(mk2), T.p2, [`${T.p2} programmati${T.pp2 ? ` (${T.pp2} su Postpickr)` : ""}${T.dopo ? ` · +${T.dopo} dopo` : ""}`, `${T.m2} da preparare su ${T.q} previsti dai contratti`])}</section>`;
 
     // escono a breve: oggi e domani
     const prossimi = S.posts.filter(p => ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date() && romeDay(p.scheduled_at) <= tomorrow)
@@ -151,6 +165,7 @@
         ${card(attesa.length, `${attesa.length} in attesa`, attesa.length ? nomi(attesa) : "Nessun post in approvazione", "◷", "#fff3c9", "#8a6200", "Vedi", "attesa")}
         ${card(errori.length, `${errori.length} non pubblicat${errori.length === 1 ? "o" : "i"}`, errori.length ? nomi(errori) : "Nessun errore", "⚠", "#fde2e2", "#b42318", "Risolvi", "errori")}
       </div>
+      ${riepilogo}
       <div class="ac-body">
         <section class="ac-cli"><h2>I tuoi clienti</h2>
           <div class="ac-grid">${cards.map(x => x.html).join("") || `<p class="note">Nessun cliente.</p>`}</div></section>
