@@ -395,8 +395,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
     $("dlg").close(); toast(asCopy ? "Copia creata come bozza tra 7 giorni" : row.status === "programmato" ? "Post programmato" : row.status === "da_approvare" ? "In attesa di approvazione del cliente" : "Bozza salvata"); loadAll();
   };
 
-  const origRender = render;
-  render = function () { origRender(); document.body.classList.toggle("px-all", S.view === "calendario" && S.calAll); };
+  AuraBase.dopo("plus", () => { document.body.classList.toggle("px-all", S.view === "calendario" && S.calAll); });
   if (S.me && !document.getElementById("app").hidden) render();
 })();
 

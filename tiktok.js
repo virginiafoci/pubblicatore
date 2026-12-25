@@ -49,8 +49,7 @@
     try { location.href = (await fn("tiktok-oauth", { client_id: S.client })).url; }
     catch (e) { toast(e.message); $("ttConnBtn").disabled = false; }
   };
-  const origRender = render;
-  render = function () { origRender(); refreshBox(); };
+  AuraBase.dopo("tiktok", refreshBox);
 
   // dichiarazioni TikTok con i link alle pagine ufficiali
   const legal = document.getElementById("ttLegal");

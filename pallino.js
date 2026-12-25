@@ -30,8 +30,7 @@
   }
   window.auraPallino = aggiorna;
 
-  const orig = render;
-  render = function () { const r = orig.apply(this, arguments); setTimeout(aggiorna, 300); return r; };
+  AuraBase.dopo("pallino", aggiorna, 300);
   setInterval(() => { if (!document.hidden) aggiorna(); }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) aggiorna(); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", () => setTimeout(aggiorna, 1500));

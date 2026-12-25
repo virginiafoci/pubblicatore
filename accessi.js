@@ -61,6 +61,5 @@
     if (!box) { box = document.createElement("div"); box.id = "accCli"; card.appendChild(box); if (stato.cliente === S.client && stato.righe) { disegna(); return; } stato.righe = null; disegna(); carica(); return; }
     if (stato.cliente !== S.client) { stato.righe = null; disegna(); carica(); }
   }
-  const orig = render;
-  render = function () { orig(); setTimeout(monta, 180); };
+  AuraBase.dopo("accessi", monta, 180);
 })();

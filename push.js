@@ -71,7 +71,6 @@
       document.getElementById("pushOff")?.addEventListener("click", (e) => disattiva(e.currentTarget));
     } finally { busy = false; }
   }
-  const orig = render;
-  render = function () { orig(); setTimeout(() => draw(false), 300); };
+  AuraBase.dopo("push", () => draw(false), 300);
   setInterval(() => draw(false), 2000);
 })();

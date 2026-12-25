@@ -232,6 +232,5 @@
   }
   new MutationObserver(() => rollButtons()).observe(document.body, { childList: true, subtree: true });
 
-  const orig = render;
-  render = function () { orig(); setTimeout(enhance, 50); };
+  AuraBase.dopo("manuale", enhance, 50);
 })();

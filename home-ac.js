@@ -189,12 +189,10 @@
     });
   }
 
-  const orig = render;
-  render = function () {
-    orig.apply(this, arguments);
+  AuraBase.dopo("home-ac", () => {
     document.body.classList.toggle("ac-on", S.view === "home");
     if (S.view === "home") setTimeout(blocco, 0);
-  };
+  });
   // la Home di dashboard.js è asincrona: se riscrive #view, rimetto il blocco in cima
   const v = document.getElementById("view");
   if (v) new MutationObserver(() => { if (S.view === "home" && !v.querySelector(".ac-wrap")) blocco(); }).observe(v, { childList: true });

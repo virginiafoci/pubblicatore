@@ -114,6 +114,5 @@
     const inp = document.querySelector('#waSet [name="link_url"]'); if (inp) inp.value = u;
   }).observe(document.body, { childList: true, subtree: true });
 
-  const orig = render;
-  render = function () { orig(); setTimeout(draw, 80); };
+  AuraBase.dopo("avvisa", draw, 80);
 })();

@@ -97,6 +97,5 @@
   }
 
   btn.onclick = show;
-  const orig = render;
-  render = function () { orig(); btn.style.display = S.client && S.me?.role !== "commercialista" ? "" : "none"; };
+  AuraBase.dopo("rss", () => { btn.style.display = S.client && S.me?.role !== "commercialista" ? "" : "none"; });
 })();

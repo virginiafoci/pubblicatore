@@ -78,7 +78,6 @@
     } catch (e) { toast(e.message); w?.close(); }
     btn.disabled = false;
   }
-  const origRender = render;
-  render = function () { origRender(); draw(); };
+  AuraBase.dopo("canali", draw);
   if (S.me && !document.getElementById("app").hidden) draw();
 })();

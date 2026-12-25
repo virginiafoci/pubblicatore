@@ -168,9 +168,7 @@
 
   const NEEDS_CLIENT = ["elenco", "statistiche", "libreria", "commenti", "approvazioni"];
   let lastClient = S.client;
-  const origRender = render;
-  render = function () {
-    origRender();
+  AuraBase.dopo("theme", () => {
     filterClients();
     if (S.client !== lastClient) { lastClient = S.client; document.body.classList.remove("th-cl-open"); }
     const v = S.view ?? "home";
@@ -187,6 +185,6 @@
     const bad = S.accounts.filter(a => a.token_ok === false).length;
     rec.style.display = v === "home" && bad && typeof isAdmin === "function" && isAdmin() ? "" : "none";
     rec.querySelector("b").textContent = `${bad} pagine da ricollegare.`;
-  };
+  });
   if (S.me && !document.getElementById("app").hidden) render();
 })();

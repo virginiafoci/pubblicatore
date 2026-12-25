@@ -38,8 +38,7 @@
   // anche cliccando un cliente nella colonna di sinistra lo ricordo
   document.addEventListener("click", (e) => { const el = e.target.closest?.(".client[data-id]"); if (el) salva(el.dataset.id); }, true);
 
-  const orig = render;
-  render = function () { orig(); setTimeout(barra, 60); };
+  AuraBase.dopo("tendina", barra, 60);
   // il calendario a volte si ridisegna da solo (dati caricati dopo): rimetto la tendina se sparisce
   new MutationObserver(() => barra()).observe(document.body, { childList: true, subtree: true });
 

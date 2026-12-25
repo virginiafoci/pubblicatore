@@ -164,12 +164,10 @@
     document.querySelectorAll("[data-go]").forEach(el => { if (caselle().includes(el) || el.onclick) return; el.onclick = () => { const go = el.dataset.go; const first = go === "approvazioni" ? toApprove[0] : go === "commenti" ? S.comments[0] : null; if (first) S.client = first.client_id; S.view = go; S.checked.clear(); render(); }; });
   }
 
-  const orig = render;
-  render = function () {
-    orig();
+  AuraBase.dopo("dashboard", () => {
     document.body.classList.toggle("hm-on", S.view === "home");
     if (S.view === "home") vHome().catch(e => toast(e.message));
-  };
+  });
   // se il pannello ha già caricato i dati prima di questo file, ridisegno subito sulla Home
   if (S.me && !document.getElementById("app").hidden) render();
 })();

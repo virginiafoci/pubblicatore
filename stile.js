@@ -160,8 +160,7 @@
       requestAnimationFrame(step);
     });
   }
-  const origRender = render;
-  render = function () { origRender(); countUp(); };
+  AuraBase.dopo("stile", countUp);
 
   // ---------- REEL: copertina e musica ----------
   const R = { coverPath: null, coverMs: null, audio: null, audioVol: 100, videoVol: 100, playing: null };

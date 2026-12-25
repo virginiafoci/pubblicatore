@@ -25,6 +25,5 @@
       toast("Dati dell'agenzia salvati");
     };
   }
-  const orig = render;
-  render = function () { orig.apply(this, arguments); if (S.view === "team") setTimeout(box, 0); };
+  AuraBase.dopo("agenzia", () => { if (S.view === "team") setTimeout(box, 0); });
 })();

@@ -83,8 +83,7 @@
       if (b) b.insertAdjacentHTML("beforebegin", SOC(p));
     });
   }
-  const orig = render;
-  render = function () { orig(); setTimeout(decora, 30); setTimeout(decora, 400); };
+  AuraBase.dopo("colori", decora, 30, 400);
   new MutationObserver(() => decora()).observe(document.getElementById("view") ?? document.body, { childList: true, subtree: true });
   decora();
 })();

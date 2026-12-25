@@ -81,12 +81,10 @@
     });
   }
 
-  const orig = render;
-  render = function () {
-    orig();
+  AuraBase.dopo("notifiche", () => {
     if (S.view === "notifiche") { $("view").innerHTML = `<div class="card"><h3>Notifiche</h3><p class="note">Carico…</p></div>`; carica().then(disegna); }
     else conta();
-  };
+  });
   carica();
   setInterval(() => { if (!document.hidden) carica().then(() => { if (S.view === "notifiche") disegna(); }); }, 60000);
 })();

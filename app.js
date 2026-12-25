@@ -623,3 +623,62 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
     $("app").prepend(bar);
   }, 500);
 })();
+
+// ---------------------------------------------------------------------------------------------
+// BASE DEI MODULI (25/12/2026)
+// 1) MODULI è l'unico elenco dei file del pannello: per aggiungerne uno basta scriverlo qui.
+//    L'ordine conta: ogni modulo può contare su quelli scritti prima.
+//    Dopo una modifica cambia anche VERSIONE_MODULI, così i browser scaricano subito i file nuovi.
+// 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
+//    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
+// ---------------------------------------------------------------------------------------------
+const VERSIONE_MODULI = "20261225a";
+const MODULI = [
+  "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
+  "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
+  "scadenze.js", "fatture.js", "fiscale.js", "commercialista.js", "push.js", "ritocco.js",
+  "rss.js", "youtube.js", "contabilita.js", "manuale.js", "avvisa.js", "wa.js",
+  "accessi.js", "navy.js", "veloce.js", "messaggi.js", "materiali.js", "apri.js",
+  "pallino.js", "vetro.js", "notifiche.js", "reel-prova.js", "colori.js", "video-play.js",
+  "rimanda.js", "tendina.js", "home-ac.js", "scheda.js", "agenzia.js", "resoconto.js",
+  "logo.js",
+];
+
+window.AuraBase = (() => {
+  let gruppo = null;               // agganci dell'ultimo gruppo, in ordine di arrivo
+  const errori = [];               // per controllare dalla console: AuraBase.errori
+  const segnala = (nome, e) => {
+    const gia = errori.some(x => x.nome === nome);
+    errori.push({ nome, quando: new Date().toISOString(), messaggio: String(e?.message ?? e) });
+    if (errori.length > 50) errori.shift();
+    console.error(`Aura, modulo "${nome}":`, e);
+    if (!gia && isAgency()) toast(`Una parte di Aura non si è caricata (${nome}). Il resto funziona.`);
+  };
+  const esegui = (a) => { try { a.fn(); } catch (e) { segnala(a.nome, e); } };
+  const lancia = (a) => a.ritardi.length ? a.ritardi.forEach(ms => setTimeout(() => esegui(a), ms)) : esegui(a);
+  // Alcuni moduli riscrivono ancora render() per mostrare una pagina intera. Se è successo dopo
+  // l'ultimo aggancio apro un gruppo nuovo, così l'ordine resta quello dell'elenco MODULI.
+  function dopo(nome, fn, ...ritardi) {
+    if (!gruppo || render !== gruppo.render) {
+      const prima = render, agganci = [];
+      const nuovo = function () { const r = prima.apply(this, arguments); agganci.forEach(lancia); return r; };
+      gruppo = { render: nuovo, agganci };
+      render = nuovo;
+    }
+    gruppo.agganci.push({ nome, fn, ritardi });
+  }
+  // carica i moduli dell'elenco che la pagina non ha già
+  function carica() {
+    const presenti = new Set([...document.scripts].map(s => (s.getAttribute("src") || "").split("?")[0]));
+    for (const f of MODULI) {
+      if (presenti.has(f)) continue;
+      const s = document.createElement("script");
+      s.src = `${f}?v=${VERSIONE_MODULI}`; s.async = false;      // async=false: in ordine
+      s.onerror = () => segnala(f, "file non caricato");
+      document.body.appendChild(s);
+    }
+  }
+  return { dopo, carica, errori };
+})();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", AuraBase.carica);
+else AuraBase.carica();
