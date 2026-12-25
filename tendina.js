@@ -22,7 +22,7 @@
     const tutti = S.view === "calendario" && S.calAll;
     const c = clientOf(S.client);
     const div = document.createElement("div"); div.id = "tdBar";
-    div.innerHTML = `<span class="dot" style="background:${tutti ? "conic-gradient(#d0451b,#c58a1a,#2f7d5b,#2b6cb0,#7a4bb3,#d0451b)" : esc(c?.color ?? "#999")}"></span>
+    div.innerHTML = `${!tutti && c && typeof logoHtml === "function" ? logoHtml(c, 38) : `<span class="dot" style="background:${tutti ? "conic-gradient(#d0451b,#c58a1a,#2f7d5b,#2b6cb0,#7a4bb3,#d0451b)" : esc(c?.color ?? "#999")}"></span>`}
       <label for="tdSel">Cliente</label>
       <select id="tdSel">${S.view === "calendario" ? `<option value="__tutti" ${tutti ? "selected" : ""}>Tutti i clienti</option>` : ""}
         ${S.clients.map(x => `<option value="${x.id}" ${!tutti && x.id === S.client ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;

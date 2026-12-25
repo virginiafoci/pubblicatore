@@ -100,6 +100,7 @@
     const timerAltrove = D.timer && D.timer.client_id !== cid ? clientOf(D.timer.client_id)?.name : null;
     const gg = giorniA(k.rinnovo);
     el.innerHTML = `<h2>Scheda cliente</h2>
+      <div class="lg-row">${typeof logoHtml === "function" ? logoHtml(c, 52) : ""}<span class="n">${esc(c.name)}</span>${agency() ? `<button class="sm" id="lgUp">${c.logo_path ? "Cambia logo" : "Carica logo"}</button>${c.logo_path ? `<button class="sm" id="lgDel" title="Torna all'immagine della pagina Facebook">✕</button>` : ""}` : ""}</div>
       ${c.canva_url ? `<a class="sc-canva" href="${esc(c.canva_url)}" target="_blank" rel="noopener">🎨 Apri il progetto Canva</a>
         <div class="sc-row"><button class="sm" id="scCanvaEdit" style="margin-left:auto">Cambia link</button></div>`
         : `<div class="sc-row"><input id="scCanva" placeholder="Incolla il link del progetto Canva di ${esc(c.name)}"><button class="sm" id="scCanvaSave">Salva</button></div>`}

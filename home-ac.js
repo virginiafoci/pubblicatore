@@ -61,7 +61,11 @@
   .ac-m + .ac-m { border-left:1px solid var(--line); padding-left:10px; }
   .ac-m .i { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:12px; color:var(--muted); }
   .ac-m .i .mn { font-weight:700; color:inherit; text-transform:capitalize; font-size:13px; }
-  .ac-m .ac-ring { width:54px; height:54px; } .ac-m .ac-ring i { width:42px; height:42px; font-size:13px; }
+  .ac-m .ac-ring { width:58px; height:58px; } .ac-m .ac-ring i { width:46px; height:46px; font-size:13px; overflow:hidden; }
+  .ac-sel { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 12px; border-radius:16px; background:var(--card,#fff); border:1px solid var(--line,#e5e5e5); }
+  .ac-sel label { font-size:13px; color:var(--muted,#666); font-weight:600; }
+  .ac-sel select { flex:1; min-width:0; max-width:460px; height:46px; font-size:17px; font-weight:700; border-radius:12px; padding:0 12px; border:1px solid var(--line,#ddd); background:var(--bg,#fff); color:var(--ink,#111); cursor:pointer; }
+  @media (max-width:760px){ .ac-sel { position:sticky; top:0; z-index:20; } .ac-sel select { max-width:none; font-size:16px; } }
   @media (max-width: 900px) {
     .ac-act { grid-template-columns:1fr; } .ac-body { flex-direction:column; } .ac-side { width:auto; align-self:stretch; }
     .ac-head h1 { font-size:22px; }
@@ -115,12 +119,13 @@
     const [yy, mm] = mk.split("-").map(Number);
     const mk2 = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, "0")}`;
     const nomeM = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
-    const ring = (col, a, b, q, lab) => { const pa = q ? Math.min(100, a / q * 100) : (a ? 100 : 0), pb = q ? Math.min(100, (a + b) / q * 100) : (a + b ? 100 : 0);
-      return `<div class="ac-ring" role="img" aria-label="${lab}" style="background:conic-gradient(${esc(col)} 0 ${pa}%, ${esc(col)}55 ${pa}% ${pb}%, #eceef4 ${pb}% 100%)"><i>${lab}</i></div>`; };
+    const ring = (col, a, b, q, lab, logo) => { const pa = q ? Math.min(100, a / q * 100) : (a ? 100 : 0), pb = q ? Math.min(100, (a + b) / q * 100) : (a + b ? 100 : 0);
+      return `<div class="ac-ring" role="img" aria-label="${lab}" style="background:conic-gradient(${esc(col)} 0 ${pa}%, ${esc(col)}55 ${pa}% ${pb}%, #eceef4 ${pb}% 100%)"><i>${logo || lab}</i></div>`; };
     // stesso contenuto = 1 uscita: nello stesso giorno un post e la sua storia contano una volta sola
     const uni = (arr) => { const g = {}; arr.forEach(p => { const d = romeDay(p.scheduled_at); (g[d] ??= [0, 0])[p.media_kind === "storia" ? 1 : 0]++; }); return Object.values(g).reduce((s, v) => s + Math.max(v[0], v[1]), 0); };
     const cards = S.clients.map(c => {
       const col = c.color || "#1d4fd8", q = c.posts_per_month || 0;
+      const lg = typeof logoHtml === "function" ? logoHtml(c, 44) : "";
       const nel = (k) => S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(k));
       const cp = nel(mk), np = nel(mk2);
       const usciti = REALI[c.id + "|" + mk] ?? uni(cp.filter(p => p.status === "pubblicato"));
@@ -141,8 +146,8 @@
       return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
-          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : extra ? `${extra} oltre il contratto` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
-          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`, lg)}<div class="i"><span class="mn">${nomeM(mk)} · ${usciti + prog}/${q || "–"}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : extra ? `${extra} oltre il contratto` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`, lg)}<div class="i"><span class="mn">${nomeM(mk2)} · ${prog2}/${q || "–"}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
         </div></div>`,
         serve: !!(scad || err || mod || att),
         n: { x: extra, u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2), m2: manca2, dopo: oltre } };
@@ -165,6 +170,8 @@
     const oggi = prossimi.filter(p => romeDay(p.scheduled_at) === today), dom = prossimi.filter(p => romeDay(p.scheduled_at) === tomorrow);
 
     const h = `<div class="ac-wrap">
+      <div class="ac-sel"><label for="acSel">Cliente</label>
+        <select id="acSel"><option value="">Scegli un cliente…</option>${S.clients.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></div>
       <div class="ac-head"><div><div class="d">${esc(dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1))}</div><h1>${saluto}, ${cosa}</h1></div>
         <button class="ac-new" data-ac="nuovo">+ Nuovo post</button></div>
       <div class="ac-act">
@@ -185,6 +192,7 @@
     document.body.classList.add("ac-on");
 
     const w = view.querySelector(".ac-wrap");
+    const sel = w.querySelector("#acSel"); if (sel) sel.onchange = () => { if (!sel.value) return; try { localStorage.setItem("aura_cliente", sel.value); } catch (_) {} S.calAll = false; go(sel.value, "calendario"); };
     w.querySelectorAll("[data-acc]").forEach(b => { b.onclick = () => go(b.dataset.acc, "calendario"); b.onkeydown = (e) => { if (e.key === "Enter") go(b.dataset.acc, "calendario"); }; });
     w.querySelectorAll("[data-acp]").forEach(el => el.onclick = () => openEditor(S.posts.find(p => p.id === el.dataset.acp)));
     w.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => {
