@@ -62,8 +62,10 @@
 
   const PROG = ["programmato", "approvato", "da_approvare", "da_rivedere", "in_corso"];
   // uscite reali lette da Instagram/Facebook (funzione uscite-reali): aggiornate al massimo ogni 6 ore
-  let REALI = {};
-  async function caricaReali() { const { data } = await sb.from("uscite_reali").select("client_id,mese,ig,fb"); REALI = {}; (data ?? []).forEach(r => { REALI[r.client_id + "|" + r.mese] = r.ig || r.fb || 0; }); }
+  // ESTERNI: post ancora da uscire programmati su Postpickr (tabella programmati_esterni), sommati a quelli di Aura
+  let REALI = {}, ESTERNI = [];
+  async function caricaReali() { const { data } = await sb.from("uscite_reali").select("client_id,mese,ig,fb"); REALI = {}; (data ?? []).forEach(r => { REALI[r.client_id + "|" + r.mese] = r.ig || r.fb || 0; });
+    try { const e = await sb.from("programmati_esterni").select("client_id,quando").gt("quando", new Date().toISOString()); ESTERNI = e.data ?? []; } catch (_) { ESTERNI = []; } }
   setTimeout(async () => {
     try {
       await caricaReali();
@@ -108,8 +110,11 @@
       const col = c.color || "#1d4fd8", q = c.posts_per_month || 0;
       const nel = (k) => S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(k));
       const cp = nel(mk), np = nel(mk2);
-      const usciti = REALI[c.id + "|" + mk] ?? cp.filter(p => p.status === "pubblicato").length, prog = cp.filter(p => PROG.includes(p.status)).length;
-      const prog2 = np.filter(p => PROG.includes(p.status) || p.status === "pubblicato").length;
+      const usciti = REALI[c.id + "|" + mk] ?? cp.filter(p => p.status === "pubblicato").length;
+      const est = (k) => ESTERNI.filter(e => e.client_id === c.id && new Date(e.quando) > new Date() && (k === ">" ? romeDay(e.quando).slice(0, 7) > mk2 : romeDay(e.quando).startsWith(k))).length;
+      const prog = cp.filter(p => PROG.includes(p.status)).length + est(mk);
+      const prog2 = np.filter(p => PROG.includes(p.status) || p.status === "pubblicato").length + est(mk2);
+      const oltre = S.posts.filter(p => p.client_id === c.id && PROG.includes(p.status) && romeDay(p.scheduled_at).slice(0, 7) > mk2).length + est(">");
       const manca = q ? Math.max(q - usciti - prog, 0) : 0, manca2 = q ? Math.max(q - prog2, 0) : 0;
       const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
         .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
@@ -123,7 +128,7 @@
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
           <div class="ac-m">${ring(col, usciti, prog, q, `${usciti}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti${prog ? ` · ${prog} in programma` : ""}</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span></div></div>
-          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} in programma</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span></div></div>
+          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} in programma${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span></div></div>
         </div></div>`,
         serve: !!(scad || err || mod || att) };
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
