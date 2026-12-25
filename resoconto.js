@@ -42,7 +42,7 @@
   async function postAura(cid) {
     let all = [];
     for (let f = 0; f < 20000; f += 1000) {
-      const r = await sb.from("posts").select("scheduled_at,status,images").eq("client_id", cid).order("scheduled_at").range(f, f + 999);
+      const r = await sb.from("posts").select("scheduled_at,status,images,media_kind").eq("client_id", cid).order("scheduled_at").range(f, f + 999);
       if (r.error) break; all = all.concat(r.data); if (r.data.length < 1000) break;
     }
     return all;
@@ -69,12 +69,19 @@
     const M = {}; const metti = (mese, fonte, v) => { (M[mese] ??= {})[fonte] = v; };
     (righe ?? []).forEach(r => metti(r.mese, r.fonte, r));
     const aura = {};
+    // stesso contenuto = 1 uscita: nello stesso giorno un post e la sua storia contano una volta sola (vale il numero più alto tra post e storie)
+    const giorni = {};
     posts.forEach(p => {
-      const k = romeDay(p.scheduled_at).slice(0, 7); const a = (aura[k] ??= vuoto());
-      if (p.status === "pubblicato") {
-        a.usciti++; const im = p.images ?? [];
-        if (im.some(x => VID.test(x))) a.reel++; else if (im.length > 1) a.caroselli++; else if (im.length === 1) a.foto++; else a.altro++;
-      } else if (PROG.includes(p.status) && new Date(p.scheduled_at) > new Date()) a.programmati++;
+      const stato = p.status === "pubblicato" ? "u" : (PROG.includes(p.status) && new Date(p.scheduled_at) > new Date() ? "p" : null);
+      if (!stato) return;
+      const d = romeDay(p.scheduled_at); const g = (giorni[d + stato] ??= { d, stato, post: [], storie: [] });
+      (p.media_kind === "storia" ? g.storie : g.post).push(p);
+    });
+    Object.values(giorni).forEach(g => {
+      const a = (aura[g.d.slice(0, 7)] ??= vuoto()); const usa = g.post.length >= g.storie.length ? g.post : g.storie;
+      if (g.stato === "p") { a.programmati += usa.length; return; }
+      usa.forEach(p => { a.usciti++; const im = p.images ?? [];
+        if (p.media_kind === "storia") a.storie++; else if (im.some(x => VID.test(x))) a.reel++; else if (im.length > 1) a.caroselli++; else if (im.length === 1) a.foto++; else a.altro++; });
     });
     Object.entries(aura).forEach(([k, v]) => metti(k, "aura", v));
     Object.keys(fuori).forEach(k => { M[k] ??= {}; });
@@ -114,7 +121,7 @@
         <div class="rs-scroll"><table class="rs-tab"><thead><tr><th>Mese</th><th>Uscite</th><th>In programma</th><th>Reel</th><th>Caroselli</th><th>Foto</th><th>Altro</th>
           <th class="sec">Instagram</th><th class="sec">Facebook</th><th class="sec">Postpickr</th><th class="sec">Aura</th></tr></thead>
           <tbody>${html || `<tr><td colspan="11">Nessuna uscita trovata da ${nomeMese(inizio)}.</td></tr>`}</tbody></table></div>
-        <p class="rs-note">Uscite = il numero più alto tra Instagram, Facebook, Postpickr e Aura in quel mese: lo stesso post compare in più fonti, quindi non si sommano.
+        <p class="rs-note">Uscite = il numero più alto tra Instagram, Facebook, Postpickr e Aura in quel mese: lo stesso post compare in più fonti, quindi non si sommano. Lo stesso contenuto uscito su più canali, o come post e come storia nello stesso giorno, vale una sola uscita.
           "Altro" comprende storie, testi e link. Le storie pubblicate a mano su Instagram non sono contate, perché Meta non le conserva.
           ${agg ? `Storico aggiornato il ${new Date(agg).toLocaleDateString("it-IT")}.` : ""} Lo vedete solo tu e i collaboratori.</p>`;
       const q = (id) => box.querySelector("#" + id);
