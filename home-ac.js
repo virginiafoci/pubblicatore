@@ -149,7 +149,7 @@
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
 
     // riepilogo generale (25/12/2026): totale = usciti + programmati di tutti i clienti, con il dettaglio di fianco
-    const T = cards.reduce((t, x) => { for (const k in x.n) t[k] = (t[k] || 0) + x.n[k]; return t; }, {});
+    const T = cards.reduce((t, x) => { for (const k in x.n) t[k] = (t[k] || 0) + x.n[k]; return t; }, { x: 0, u: 0, p: 0, pp: 0, q: 0, m: 0, p2: 0, pp2: 0, m2: 0, dopo: 0 });
     const totBox = (nome, tot, righe) => `<div class="ac-t"><b class="n">${tot}</b><div class="i"><span class="mn">Totale ${nome}</span>${righe.map(r => `<span>${r}</span>`).join("")}</div></div>`;
     const rinn = RINNOVI.map(r => { const c = S.clients.find(x => x.id === r.client_id); const gg = Math.round((new Date(r.rinnovo + "T12:00:00") - Date.now()) / 864e5); return c ? `${esc(c.name)} (${gg < 0 ? "scaduto" : gg + " gg"})` : null; }).filter(Boolean);
     const avvisoRinnovi = rinn.length ? `<div class="ac-rin">Contratti da rinnovare entro 30 giorni: ${rinn.join(", ")}</div>` : "";
@@ -196,12 +196,10 @@
     });
   }
 
-  const orig = render;
-  render = function () {
-    orig.apply(this, arguments);
+  AuraBase.dopo("home-ac", () => {
     document.body.classList.toggle("ac-on", S.view === "home");
     if (S.view === "home") setTimeout(blocco, 0);
-  };
+  });
   // la Home di dashboard.js è asincrona: se riscrive #view, rimetto il blocco in cima
   const v = document.getElementById("view");
   if (v) new MutationObserver(() => { if (S.view === "home" && !v.querySelector(".ac-wrap")) blocco(); }).observe(v, { childList: true });

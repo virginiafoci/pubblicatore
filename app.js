@@ -44,16 +44,23 @@ async function fn(name, body, method = "POST") {
 }
 
 // --- accesso ---
+function attesa(si) {
+  let a = $("attesa");
+  if (si && !a) { a = document.createElement("p"); a.id = "attesa"; a.className = "note"; a.setAttribute("role", "status");
+    a.style.cssText = "text-align:center;padding:30vh 16px 0"; a.textContent = "Carico i tuoi dati…"; document.body.prepend(a); }
+  if (!si) a?.remove();
+}
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
-  $("login").hidden = !!session; $("app").hidden = !session;
+  // il pannello compare solo a dati arrivati (lo apre loadAll): prima i moduli disegnerebbero numeri vuoti
+  $("login").hidden = !!session; $("app").hidden = true; attesa(!!session);
   if (!session) return;
   const { data: me } = await sb.from("profiles").select("*").eq("user_id", session.user.id).single();
   S.me = me ?? { role:"collaboratore" };
   document.querySelectorAll(".admin-only").forEach(e => e.classList.toggle("hidden", !isAdmin()));
   $("navTeam").classList.toggle("hidden", !isAgency());
   const now = new Date(); S.month = new Date(now.getFullYear(), now.getMonth(), 1);
-  await loadAll();
+  try { await loadAll(); } finally { $("app").hidden = false; attesa(false); }
   const e = new URLSearchParams(location.search).get("esito"); if (e) { toast(e); history.replaceState({}, "", location.pathname); }
 }
 $("btnLogin").onclick = async () => {
@@ -92,6 +99,7 @@ async function loadAll() {
   // 23/12/2026: i clienti con solo TikTok (page_id "tt_...") non hanno una pagina Meta: niente avviso "collegamento scaduto"
   S.accounts.forEach(a => { if (String(a.page_id ?? "").startsWith("tt_")) a.token_ok = null; });
   if (!S.clients.find(c => c.id === S.client)) S.client = S.clients[0]?.id ?? null;
+  if (S.me) { $("app").hidden = false; attesa(false); }
   render();
 }
 
@@ -632,7 +640,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261225a";
+const VERSIONE_MODULI = "20261225b";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
