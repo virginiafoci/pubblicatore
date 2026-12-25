@@ -107,15 +107,17 @@
     const nomeM = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
     const ring = (col, a, b, q, lab) => { const pa = q ? Math.min(100, a / q * 100) : (a ? 100 : 0), pb = q ? Math.min(100, (a + b) / q * 100) : (a + b ? 100 : 0);
       return `<div class="ac-ring" role="img" aria-label="${lab}" style="background:conic-gradient(${esc(col)} 0 ${pa}%, ${esc(col)}55 ${pa}% ${pb}%, #eceef4 ${pb}% 100%)"><i>${lab}</i></div>`; };
+    // stesso contenuto = 1 uscita: nello stesso giorno un post e la sua storia contano una volta sola
+    const uni = (arr) => { const g = {}; arr.forEach(p => { const d = romeDay(p.scheduled_at); (g[d] ??= [0, 0])[p.media_kind === "storia" ? 1 : 0]++; }); return Object.values(g).reduce((s, v) => s + Math.max(v[0], v[1]), 0); };
     const cards = S.clients.map(c => {
       const col = c.color || "#1d4fd8", q = c.posts_per_month || 0;
       const nel = (k) => S.posts.filter(p => p.client_id === c.id && romeDay(p.scheduled_at).startsWith(k));
       const cp = nel(mk), np = nel(mk2);
-      const usciti = REALI[c.id + "|" + mk] ?? cp.filter(p => p.status === "pubblicato").length;
+      const usciti = REALI[c.id + "|" + mk] ?? uni(cp.filter(p => p.status === "pubblicato"));
       const est = (k) => ESTERNI.filter(e => e.client_id === c.id && new Date(e.quando) > new Date() && (k === ">" ? romeDay(e.quando).slice(0, 7) > mk2 : romeDay(e.quando).startsWith(k))).length;
-      const prog = cp.filter(p => PROG.includes(p.status)).length + est(mk);
-      const prog2 = np.filter(p => PROG.includes(p.status) || p.status === "pubblicato").length + est(mk2);
-      const oltre = S.posts.filter(p => p.client_id === c.id && PROG.includes(p.status) && romeDay(p.scheduled_at).slice(0, 7) > mk2).length + est(">");
+      const prog = uni(cp.filter(p => PROG.includes(p.status))) + est(mk);
+      const prog2 = uni(np.filter(p => PROG.includes(p.status) || p.status === "pubblicato")) + est(mk2);
+      const oltre = uni(S.posts.filter(p => p.client_id === c.id && PROG.includes(p.status) && romeDay(p.scheduled_at).slice(0, 7) > mk2)) + est(">");
       const manca = q ? Math.max(q - usciti - prog, 0) : 0, manca2 = q ? Math.max(q - prog2, 0) : 0;
       const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
         .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
