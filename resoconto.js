@@ -42,7 +42,7 @@
   async function postAura(cid) {
     let all = [];
     for (let f = 0; f < 20000; f += 1000) {
-      const r = await sb.from("posts").select("scheduled_at,status,images,media_kind").eq("client_id", cid).order("scheduled_at").range(f, f + 999);
+      const r = await sb.from("posts").select("scheduled_at,status,images,media_kind,to_facebook,to_instagram,to_telegram,to_linkedin,to_linkedin_persona,to_threads,to_tiktok,to_google,to_youtube").eq("client_id", cid).order("scheduled_at").range(f, f + 999);
       if (r.error) break; all = all.concat(r.data); if (r.data.length < 1000) break;
     }
     return all;
@@ -69,16 +69,19 @@
     const M = {}; const metti = (mese, fonte, v) => { (M[mese] ??= {})[fonte] = v; };
     (righe ?? []).forEach(r => metti(r.mese, r.fonte, r));
     const aura = {};
-    // stesso contenuto = 1 uscita: nello stesso giorno un post e la sua storia contano una volta sola (vale il numero più alto tra post e storie)
+    // stesso contenuto = 1 uscita: per ogni giorno conto i post canale per canale (le storie fanno canale a sé) e tengo il canale che ne ha di più.
+    // Così lo stesso contenuto su più canali, o lo storico importato con una riga per canale, vale una volta sola.
+    const CAN = ["to_facebook", "to_instagram", "to_telegram", "to_linkedin", "to_linkedin_persona", "to_threads", "to_tiktok", "to_google", "to_youtube"];
     const giorni = {};
     posts.forEach(p => {
       const stato = p.status === "pubblicato" ? "u" : (PROG.includes(p.status) && new Date(p.scheduled_at) > new Date() ? "p" : null);
       if (!stato) return;
-      const d = romeDay(p.scheduled_at); const g = (giorni[d + stato] ??= { d, stato, post: [], storie: [] });
-      (p.media_kind === "storia" ? g.storie : g.post).push(p);
+      const d = romeDay(p.scheduled_at); const g = (giorni[d + stato] ??= { d, stato, per: {} });
+      const chi = p.media_kind === "storia" ? ["storia"] : CAN.filter(k => p[k]);
+      (chi.length ? chi : ["x"]).forEach(k => (g.per[k] ??= []).push(p));
     });
     Object.values(giorni).forEach(g => {
-      const a = (aura[g.d.slice(0, 7)] ??= vuoto()); const usa = g.post.length >= g.storie.length ? g.post : g.storie;
+      const a = (aura[g.d.slice(0, 7)] ??= vuoto()); const usa = Object.values(g.per).sort((x, y) => y.length - x.length)[0];
       if (g.stato === "p") { a.programmati += usa.length; return; }
       usa.forEach(p => { a.usciti++; const im = p.images ?? [];
         if (p.media_kind === "storia") a.storie++; else if (im.some(x => VID.test(x))) a.reel++; else if (im.length > 1) a.caroselli++; else if (im.length === 1) a.foto++; else a.altro++; });
