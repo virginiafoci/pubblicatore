@@ -8,6 +8,8 @@
     #tdBar .dot{width:14px;height:14px;border-radius:50%;flex:none}
     #tdBar label{font-size:13px;color:var(--muted,#666);font-weight:600}
     #tdSel{flex:1;min-width:200px;max-width:460px;height:46px;font-size:17px;font-weight:700;border-radius:12px;padding:0 12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--ink,#111);cursor:pointer}
+    .td-sch{display:none}
+    @media (max-width:760px){.td-sch{display:inline-flex;align-items:center;height:46px;padding:0 12px;border-radius:12px;font-weight:600} #tdSel{min-width:0 !important} body:has(#tdBar):not(.th-cl-open) .th-cbar{display:none !important}}
     @media (max-width:760px){#tdBar{position:sticky;top:0;z-index:20;margin:0 -4px 12px} #tdSel{max-width:none;font-size:16px}}`;
   document.head.appendChild(css);
 
@@ -27,6 +29,10 @@
       <select id="tdSel">${S.view === "calendario" ? `<option value="__tutti" ${tutti ? "selected" : ""}>Tutti i clienti</option>` : ""}
         ${S.clients.map(x => `<option value="${x.id}" ${!tutti && x.id === S.client ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
     view.prepend(div);
+    // telefono: una sola tendina. Il pulsante "Scheda" apre la colonna del cliente (account, Canva, idee, contratto)
+    const sch = document.createElement("button"); sch.type = "button"; sch.className = "sm td-sch"; sch.textContent = "Scheda";
+    sch.onclick = () => document.body.classList.add("th-cl-open");
+    div.querySelector("#tdSel").after(sch);
     try { window.socialBar?.(div); } catch (_) {}
     $("tdSel").onchange = (e) => {
       const v = e.target.value;
