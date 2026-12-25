@@ -118,9 +118,11 @@
     // clienti: mese in corso e mese successivo. Anello pieno = usciti davvero (pubblicati), parte chiara = in programma.
     const [yy, mm] = mk.split("-").map(Number);
     const mk2 = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, "0")}`;
+    const VERDE = "#1f9d55", GIALLO = "#e0a800", ROSSO = "#d92d20", GRIGIO = "#9aa3b5";
+    const giornoM = Number(today.slice(8, 10)), giorniM = new Date(yy, mm, 0).getDate();
     const nomeM = (k) => new Date(k + "-15T12:00:00").toLocaleDateString("it-IT", { month: "long" });
     const ring = (col, a, b, q, lab, logo) => { const pa = q ? Math.min(100, a / q * 100) : (a ? 100 : 0), pb = q ? Math.min(100, (a + b) / q * 100) : (a + b ? 100 : 0);
-      return `<div class="ac-ring" role="img" aria-label="${lab}" style="background:conic-gradient(${esc(col)} 0 ${pa}%, ${esc(col)}55 ${pa}% ${pb}%, #eceef4 ${pb}% 100%)"><i>${logo || lab}</i></div>`; };
+      return `<div class="ac-ring" role="img" aria-label="${lab}" style="background:conic-gradient(${esc(col)} 0 ${pa}%, ${esc(col)}88 ${pa}% ${pb}%, ${esc(col)}30 ${pb}% 100%)"><i>${logo || lab}</i></div>`; };
     // stesso contenuto = 1 uscita: nello stesso giorno un post e la sua storia contano una volta sola
     const uni = (arr) => { const g = {}; arr.forEach(p => { const d = romeDay(p.scheduled_at); (g[d] ??= [0, 0])[p.media_kind === "storia" ? 1 : 0]++; }); return Object.values(g).reduce((s, v) => s + Math.max(v[0], v[1]), 0); };
     const cards = S.clients.map(c => {
@@ -135,6 +137,12 @@
       const oltre = uni(S.posts.filter(p => p.client_id === c.id && PROG.includes(p.status) && romeDay(p.scheduled_at).slice(0, 7) > mk2)) + est(">");
       const manca = q ? Math.max(q - usciti - prog, 0) : 0, manca2 = q ? Math.max(q - prog2, 0) : 0;
       const extra = q ? Math.max(usciti + prog - q, 0) : 0;   // post oltre quelli previsti dal contratto
+      // semaforo (26/12/2026): verde = in linea, giallo = leggermente indietro, rosso = sotto il ritmo del contratto
+      // ritmo = post del contratto distribuiti sul mese (8 al mese = 2 a settimana)
+      const atteso = q ? Math.ceil(q * giornoM / giorniM - 0.001) : 0, soglia = Math.max(1, Math.round(q / 8));
+      const dietro = Math.max(atteso - usciti, 0);
+      const sem1 = !q ? GRIGIO : (usciti + prog >= q || dietro === 0) ? VERDE : dietro <= soglia ? GIALLO : ROSSO;
+      const sem2 = !q ? GRIGIO : prog2 >= q ? VERDE : giornoM < 20 ? (prog2 ? VERDE : GRIGIO) : prog2 >= Math.ceil(q / 4) ? GIALLO : ROSSO;
       const prossimo = S.posts.filter(p => p.client_id === c.id && ["programmato", "approvato"].includes(p.status) && new Date(p.scheduled_at) > new Date())
         .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
       const quando = prossimo ? (() => { const d = romeDay(prossimo.scheduled_at); const g = d === today ? "oggi" : d === tomorrow ? "domani" : new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }); return `Prossimo: ${g} ${romeTime(prossimo.scheduled_at)}`; })() : "Nessun post in programma";
@@ -146,8 +154,8 @@
       return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
-          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`, lg)}<div class="i"><span class="mn">${nomeM(mk)} · ${usciti + prog}/${q || "–"}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : extra ? `${extra} oltre il contratto` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
-          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`, lg)}<div class="i"><span class="mn">${nomeM(mk2)} · ${prog2}/${q || "–"}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(sem1, usciti, prog, q, `${usciti + prog}/${q || "–"}`, lg)}<div class="i"><span class="mn">${nomeM(mk)} · ${usciti + prog}/${q || "–"}</span><span>${usciti} usciti · ${prog} programmati</span><span>${q ? (manca ? `${manca} da preparare` : extra ? `${extra} oltre il contratto` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(sem2, 0, prog2, q, `${prog2}/${q || "–"}`, lg)}<div class="i"><span class="mn">${nomeM(mk2)} · ${prog2}/${q || "–"}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
         </div></div>`,
         serve: !!(scad || err || mod || att),
         n: { x: extra, u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2), m2: manca2, dopo: oltre } };
