@@ -186,7 +186,7 @@ body:not(.dark) aside .card li.on, body:not(.dark) aside .on { background:#e6f6f
 /* ---------- Calendario ---------- */
 .chip.s-bozza, body .px-card.s-bozza { background:#f6f5f8; }
 .chip.s-da_approvare, body .px-card.s-da_approvare { background:#fff8e3; }
-.chip.s-da_rivedere, body .px-card.s-da_rivedere { background:#fff1ea; }
+.chip.s-da_rivedere, body .px-card.s-da_rivedere, .chip.s-da_controllare, body .px-card.s-da_controllare { background:#fff1ea; }
 .chip.s-programmato, body .px-card.s-programmato { background:#f0f5fd; }
 .chip.s-pubblicato, body .px-card.s-pubblicato { background:#f1faf5; }
 .chip.s-errore, body .px-card.s-errore { background:#fef0ee; }
@@ -227,7 +227,7 @@ body:not(.dark) .cell.today .n { background:var(--pp-blu) !important; color:#fff
 body:not(.dark) .chip { background:#fff !important; border:1px solid #e3e6ec !important; border-left:4px solid var(--pp-c, #21ADD1) !important; border-radius:6px !important; box-shadow:0 1px 2px rgba(0,0,0,.06) !important; color:#333 !important; }
 .chip b { display:inline-block; padding:0 5px; border-radius:4px; color:#fff !important; font-weight:600; background:var(--pp-prog); }
 .chip.s-pubblicato b { background:var(--pp-ok); }
-.chip.s-da_approvare b, .chip.s-da_rivedere b { background:var(--pp-attesa); }
+.chip.s-da_approvare b, .chip.s-da_rivedere b, .chip.s-da_controllare b { background:var(--pp-attesa); }
 .chip.s-errore b { background:var(--pp-err); }
 .chip.s-bozza b, .chip.s-pausa b { background:var(--pp-bozza); }
 .pp-soc { display:inline-flex; gap:2px; vertical-align:middle; margin-right:3px; }
@@ -252,13 +252,13 @@ body .cal .chip .pp-soc ~ .px-ch { display:none !important; }
 body.dark .badge { filter:saturate(.9) brightness(.95); }
 .badge.s-programmato { background:#E6EEF8 !important; color:#1D4E89 !important; }
 .badge.s-da_approvare { background:#FBEACB !important; color:#7A4B00 !important; }
-.badge.s-da_rivedere { background:#FBE0D3 !important; color:#8A3412 !important; }
+.badge.s-da_rivedere, .badge.s-da_controllare { background:#FBE0D3 !important; color:#8A3412 !important; }
 .badge.s-pubblicato { background:#DFF1E7 !important; color:#1F6B45 !important; }
 .badge.s-errore { background:#F8DADA !important; color:#9E1C1C !important; }
 .badge.s-bozza, .badge.s-pausa { background:#ECE9E2 !important; color:#4A5568 !important; }
 body:not(.dark) .badge.s-programmato { background:#e6f6fb !important; color:#137c97 !important; }
 body:not(.dark) .badge.s-pubblicato { background:#e7f7ef !important; color:#1e7d4d !important; }
-body:not(.dark) .badge.s-da_approvare, body:not(.dark) .badge.s-da_rivedere { background:#fff4e0 !important; color:#a86500 !important; }
+body:not(.dark) .badge.s-da_approvare, body:not(.dark) .badge.s-da_rivedere, body:not(.dark) .badge.s-da_controllare { background:#fff4e0 !important; color:#a86500 !important; }
 body:not(.dark) .badge.s-errore { background:#fdeaea !important; color:#b42318 !important; }
 body:not(.dark) .badge.s-bozza { background:#eef0f4 !important; color:#5b6474 !important; }
 

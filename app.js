@@ -12,7 +12,7 @@ const thumbSrc = (p) => /^https?:\/\//.test(p) ? p : `${window.CONFIG.SUPABASE_U
 const listMedia = (p, cls = "") => isVideo(p)
   ? `<img class="${cls} av-vid" src="${thumbSrc(p)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.style.visibility='hidden'">`
   : `<img class="${cls}" src="${thumbSrc(p)}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='${pub(p)}'">`;
-const STATI = { bozza:"bozza", da_approvare:"da approvare", da_rivedere:"da rivedere", programmato:"programmato", in_corso:"in corso", pubblicato:"pubblicato", errore:"errore", pausa:"in pausa" };
+const STATI = { bozza:"bozza", da_approvare:"da approvare", da_rivedere:"da rivedere", da_controllare:"da controllare", programmato:"programmato", in_corso:"in corso", pubblicato:"pubblicato", errore:"errore", pausa:"in pausa" };
 const LOCKED = ["pubblicato", "in_corso"];
 function toast(m) { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3800); }
 const isAdmin = () => ["admin", "titolare"].includes(S.me?.role);   // gestisce clienti e post (anche gli utenti registrati)
@@ -197,7 +197,7 @@ function vCalendar() {
 // --- ELENCO con azioni multiple ---
 function vList() {
   const fs = S.listStatus ?? "", past = S.listPast ?? false, now = Date.now();
-  const list = clientPosts().filter(p => (!fs || p.status === fs) && (past || new Date(p.scheduled_at).getTime() > now - 36e5 || ["errore","da_rivedere"].includes(p.status)));
+  const list = clientPosts().filter(p => (!fs || p.status === fs) && (past || new Date(p.scheduled_at).getTime() > now - 36e5 || ["errore","da_rivedere","da_controllare"].includes(p.status)));
   let html = "", lastDay = "";
   for (const p of list) {
     const day = new Date(p.scheduled_at).toLocaleDateString("it-IT", { weekday:"long", day:"numeric", month:"long", timeZone:"Europe/Rome" });
@@ -428,7 +428,7 @@ function openEditor(p, whenLocal) {
   if (p?.account_id) $("pAccount").value = p.account_id;
   else if (!p && S.client) { const acc = S.accounts.find(a => a.client_id === S.client); if (acc) $("pAccount").value = acc.id; else toast("Questo cliente non ha ancora account collegati: scegli l'account a mano"); }
   $("pWhen").value = p ? isoToRome(p.scheduled_at) : (whenLocal ?? isoToRome(new Date(Date.now() + 36e5).toISOString()));
-  $("pStatus").value = p ? (["bozza", "da_approvare", "programmato"].includes(p.status) ? p.status : "programmato") : "programmato";
+  $("pStatus").value = p ? (["bozza", "da_approvare", "programmato"].includes(p.status) ? p.status : p.status === "da_controllare" ? "bozza" : "programmato") : "programmato";
   $("pFb").checked = p ? p.to_facebook : true; $("pIg").checked = p ? p.to_instagram : true;
   $("pCapFb").value = p?.caption_facebook ?? ""; $("pCapIg").value = p?.caption_instagram ?? "";
   $("pFirst").value = p?.first_comment ?? ""; $("pRubrica").value = p?.rubrica ?? "";
@@ -641,7 +641,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261225c";
+const VERSIONE_MODULI = "20261225d";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
@@ -650,7 +650,7 @@ const MODULI = [
   "accessi.js", "veloce.js", "messaggi.js", "materiali.js", "apri.js",
   "pallino.js", "notifiche.js", "reel-prova.js", "colori.js", "video-play.js",
   "rimanda.js", "tendina.js", "home-ac.js", "scheda.js", "agenzia.js", "resoconto.js",
-  "logo.js",
+  "logo.js", "automatico.js",
 ];
 
 window.AuraBase = (() => {
