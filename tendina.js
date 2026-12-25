@@ -54,7 +54,7 @@
     if (ultimo && S.clients.some(c => c.id === ultimo)) S.client = ultimo;
     else if (!S.client) S.client = S.clients[0].id;
     S.calAll = false;
-    S.view = "calendario"; render();
+    S.view = "home"; render(); // si apre sempre dalla Home; il cliente scelto resta ricordato per il calendario
   }, 200);
   setTimeout(() => clearInterval(t), 30000);
 })();
