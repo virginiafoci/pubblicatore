@@ -19,7 +19,7 @@
   .rs-kpi b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
   .rs-kpi span { font-size:12px; color:var(--muted,#64748b); }
   .rs-start { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted,#64748b); flex-wrap:wrap; }
-  .rs-start input { height:32px; }
+  .rs-start input#rsDa { height:32px; width:160px !important; flex:0 0 auto !important; }
   .rs-tab { width:100%; border-collapse:collapse; font-size:13px; }
   .rs-tab th, .rs-tab td { padding:7px 6px; border-bottom:1px solid var(--line,#e5e7eb); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .rs-tab th:first-child, .rs-tab td:first-child { text-align:left; }
@@ -100,7 +100,7 @@
       let html = "", annoCorr = "";
       riga.forEach(r => {
         const y = r.k.slice(0, 4);
-        if (y !== annoCorr) { annoCorr = y; html += `<tr class="anno"><td>${y}</td><td class="tot">${perAnno[y] ?? 0}</td><td colspan="9"></td></tr>`; }
+        if (y !== annoCorr) { annoCorr = y; html += `<tr class="anno"><td>${y}</td><td class="tot">${perAnno[y] ?? ""}</td><td colspan="9"></td></tr>`; }
         const fut = r.k > oggi;
         html += `<tr class="${fut ? "futuro" : ""}"><td>${nomeMese(r.k).replace(" " + y, "")}</td><td class="tot">${fut ? "–" : r.n}</td><td>${r.prog || ""}</td>
           <td>${r.t.reel || ""}</td><td>${r.t.caroselli || ""}</td><td>${r.t.foto || ""}</td><td>${(r.t.storie || 0) + (r.t.altro || 0) || ""}</td>
