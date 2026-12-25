@@ -27,6 +27,7 @@
       <select id="tdSel">${S.view === "calendario" ? `<option value="__tutti" ${tutti ? "selected" : ""}>Tutti i clienti</option>` : ""}
         ${S.clients.map(x => `<option value="${x.id}" ${!tutti && x.id === S.client ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
     view.prepend(div);
+    try { window.socialBar?.(div); } catch (_) {}
     $("tdSel").onchange = (e) => {
       const v = e.target.value;
       if (v === "__tutti") { S.calAll = true; }

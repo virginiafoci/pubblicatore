@@ -142,7 +142,7 @@ function banner() {
   const bad = S.accounts.filter(a => a.client_id === S.client && a.token_ok === false);
   const err = clientPosts().filter(p => p.status === "errore").length;
   let h = "";
-  if (bad.length) h += `<div class="banner">⚠️ Collegamento scaduto per ${bad.map(a => esc(a.page_name)).join(", ")}: i post non usciranno finché non ricolleghi l'account (pulsante a sinistra).</div>`;
+  if (bad.length) h += `<div class="banner">⚠️ Collegamento scaduto per ${bad.map(a => esc(a.page_name)).join(", ")}: i post non usciranno finché non ricolleghi l'account: tocca l'icona del social con il segnale rosso qui sopra.</div>`;
   if (err) h += `<div class="banner">${err} post in errore: aprili dall'Elenco filtrando “errore” e riprogrammali.</div>`;
   return h;
 }
@@ -641,7 +641,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261226b";
+const VERSIONE_MODULI = "20261226c";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
@@ -649,7 +649,7 @@ const MODULI = [
   "rss.js", "youtube.js", "contabilita.js", "manuale.js", "avvisa.js", "wa.js",
   "accessi.js", "veloce.js", "messaggi.js", "materiali.js", "apri.js",
   "pallino.js", "notifiche.js", "reel-prova.js", "colori.js", "video-play.js",
-  "rimanda.js", "loghi.js", "tendina.js", "home-ac.js", "scheda.js", "agenzia.js", "resoconto.js",
+  "rimanda.js", "loghi.js", "social.js", "tendina.js", "home-ac.js", "scheda.js", "agenzia.js", "resoconto.js",
   "logo.js", "automatico.js",
 ];
 
