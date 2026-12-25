@@ -38,6 +38,7 @@
   .ac-up .m { min-width:0; } .ac-up .m div:first-child { font-size:12px; color:var(--muted); }
   .ac-up .m div:last-child { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
   body.ac-on .hm-grid, body.ac-on .hm-two { display:none; }
+  .ac-m .i span.pp { font-size:11px; font-weight:600; color:#5b6690 !important; }
   #view .ac-card { background:var(--card,#fff) !important; }
   #view .ac-c { background:var(--card,#fff) !important; color:inherit !important; border:1px solid var(--line) !important; border-radius:18px !important; padding:14px !important; box-shadow:none !important; }
   #view .ac-card button { color:#fff !important; border:0 !important; }
@@ -127,8 +128,8 @@
       return { c, html: `<div class="ac-c" role="button" tabindex="0" data-acc="${c.id}" title="${esc(quando)}">
         <div class="ac-top"><b>${esc(c.name)}</b><span class="ac-pill" style="color:${pill[1]};background:${pill[2]}">${esc(pill[0])}</span></div>
         <div class="ac-two">
-          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti${prog ? ` · ${prog} in programma` : ""}</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span></div></div>
-          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} in programma${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span></div></div>
+          <div class="ac-m">${ring(col, usciti, prog, q, `${usciti + prog}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk)}</span><span>${usciti} usciti${prog ? ` · ${prog} in programma` : ""}</span><span>${q ? (manca ? `${manca} da preparare` : "contratto coperto") : "contratto non indicato"}</span>${est(mk) ? `<span class="pp">${est(mk)} programmati su Postpickr</span>` : ""}</div></div>
+          <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} in programma${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
         </div></div>`,
         serve: !!(scad || err || mod || att) };
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
