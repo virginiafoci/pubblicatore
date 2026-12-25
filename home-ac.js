@@ -140,7 +140,7 @@
           <div class="ac-m">${ring(col, 0, prog2, q, `${prog2}/${q || "–"}`)}<div class="i"><span class="mn">${nomeM(mk2)}</span><span>${prog2} programmati${oltre ? ` · +${oltre} dopo` : ""}</span><span>${q ? (manca2 ? `${manca2} da preparare` : "contratto coperto") : "&nbsp;"}</span>${est(mk2) + est(">") ? `<span class="pp">${est(mk2) + est(">")} programmati su Postpickr</span>` : ""}</div></div>
         </div></div>`,
         serve: !!(scad || err || mod || att),
-        n: { u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2) + est(">"), m2: manca2, dopo: oltre } };
+        n: { u: usciti, p: prog, pp: est(mk), q, m: manca, p2: prog2, pp2: est(mk2), m2: manca2, dopo: oltre } };
     }).sort((a, b) => b.serve - a.serve || a.c.name.localeCompare(b.c.name));
 
     // riepilogo generale (25/12/2026): totale = usciti + programmati di tutti i clienti, con il dettaglio di fianco
