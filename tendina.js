@@ -10,7 +10,7 @@
     #tdSel{flex:1;min-width:200px;max-width:460px;height:46px;font-size:17px;font-weight:700;border-radius:12px;padding:0 12px;border:1px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--ink,#111);cursor:pointer}
     .td-sch{display:none}
     @media (max-width:760px){.td-sch{display:inline-flex;align-items:center;height:46px;padding:0 12px;border-radius:12px;font-weight:600} #tdSel{min-width:0 !important} body:has(#tdBar):not(.th-cl-open) .th-cbar{display:none !important}}
-    @media (max-width:760px){#tdBar{position:sticky;top:0;z-index:20;margin:0 -4px 12px} #tdSel{max-width:none;font-size:16px}}`;
+    @media (max-width:760px){#tdBar{margin:0 -4px 12px} #tdSel{max-width:none;font-size:16px}}`;
   document.head.appendChild(css);
 
   const VIEWS = ["calendario", "elenco", "approvazioni", "statistiche", "commenti", "libreria"];
@@ -34,6 +34,7 @@
     sch.onclick = () => document.body.classList.add("th-cl-open");
     div.querySelector("#tdSel").after(sch);
     try { window.socialBar?.(div); } catch (_) {}
+    try { window.annualeBar?.(div); } catch (_) {}
     $("tdSel").onchange = (e) => {
       const v = e.target.value;
       if (v === "__tutti") { S.calAll = true; }
