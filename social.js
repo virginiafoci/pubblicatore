@@ -10,7 +10,10 @@
     .so svg{width:20px;height:20px;display:block}
     .so.clk{cursor:pointer}
     #soBar .so.so-facebook{background:#1877f2 !important}#soBar .so.so-instagram{background:linear-gradient(45deg,#f9ce34,#ee2a7b 55%,#6228d7) !important}#soBar .so.so-linkedin{background:#0a66c2 !important}#soBar .so.so-linkedin_persona{background:#0a66c2 !important}#soBar .so.so-threads{background:#000 !important}#soBar .so.so-google_business{background:#4285f4 !important}#soBar .so.so-youtube{background:#ff0000 !important}#soBar .so.so-tiktok{background:#000 !important}#soBar .so.so-telegram{background:#229ed9 !important}
-    #soBar .so.so-no{background:#c9cedb !important;opacity:.8}
+    #soBar .so.so-no{background:transparent !important;color:#9aa3b5 !important;border:2px dashed #c3c9d6 !important;opacity:1}
+    .so.so-no::after{content:"+";position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#9aa3b5;color:#fff;font:700 14px/17px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+    .so.so-ok::after{content:"✓";position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#1f9d55;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+    .so-leg{flex-basis:100%;text-align:right;font-size:11.5px;color:var(--muted,#64748b)}
     .so.so-ko{box-shadow:0 0 0 2px #fff,0 0 0 4px #d92d20;animation:soP 1.6s ease-in-out infinite}
     .so.so-ko::after{content:"!";position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#d92d20;color:#fff;font:700 12px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
     .so-msg{flex-basis:100%;font-size:13px;font-weight:600;color:#a11f14;background:#fde2e2;border-radius:10px;padding:8px 10px;margin-top:2px}
@@ -66,7 +69,7 @@
       const s = st[c.k] || "no";
       const tip = s === "ok" ? `${c.t}: collegato` : s === "ko" ? `${c.t}: collegamento scaduto. Tocca per ricollegare` : `${c.t}: non collegato. Tocca per collegare`;
       return `<button type="button" class="so so-${s} so-${c.k} ${adm ? "clk" : ""}" data-so="${c.k}" data-st="${s}" title="${tip}" aria-label="${tip}">${c.i}</button>`;
-    }).join("") + (ko.length ? `<div class="so-msg">⚠ ${ko.map(c => c.t).join(", ")}: collegamento scaduto, i post non escono. ${adm ? "Tocca l'icona con il segnale rosso per ricollegare." : "Avvisa Virginia."}</div>` : "");
+    }).join("") + (adm ? `<div class="so-leg">✓ collegato · + da collegare · ! da ricollegare (tocca l'icona)</div>` : "") + (ko.length ? `<div class="so-msg">⚠ ${ko.map(c => c.t).join(", ")}: collegamento scaduto, i post non escono. ${adm ? "Tocca l'icona con il segnale rosso per ricollegare." : "Avvisa Virginia."}</div>` : "");
   }
   async function apri(c, stato) {
     if (!(typeof isAdmin === "function" && isAdmin())) return;

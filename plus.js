@@ -133,7 +133,7 @@ document.querySelectorAll("#btnConnect").forEach(b => { const p = b.closest("p")
         <button id="mPrev">‹</button><h3 style="margin:0;min-width:190px;text-align:center;text-transform:capitalize">${label}</h3><button id="mNext">›</button><button id="mToday" class="sm">Oggi</button>
         <span class="px-seg"><button data-mode="mese" class="${S.calMode === "mese" ? "on" : ""}">Mese</button><button data-mode="settimana" class="${S.calMode === "settimana" ? "on" : ""}">Settimana</button></span>
         <span class="px-seg"><button data-all="0" class="${!S.calAll ? "on" : ""}">Questo cliente</button><button data-all="1" class="${S.calAll ? "on" : ""}">Tutti i clienti</button></span>
-        <span class="row" style="gap:10px">${["fb","ig","li"].map(c => `<label style="margin:0"><input type="checkbox" data-ch="${c}" ${S.calCh[c] ? "checked" : ""}> ${{ fb:"Facebook", ig:"Instagram", li:"LinkedIn" }[c]}</label>`).join("")}</span>
+        <span class="row" style="gap:10px"><span class="note" style="margin:0">Mostra nel calendario:</span>${["fb","ig","li"].map(c => `<label style="margin:0"><input type="checkbox" data-ch="${c}" ${S.calCh[c] ? "checked" : ""}> ${{ fb:"Facebook", ig:"Instagram", li:"LinkedIn" }[c]}</label>`).join("")}</span>
       </div>
       <p class="note" style="margin:-6px 0 10px">${vis.length} post · ${cnt("programmato")} programmati · ${cnt("pubblicato")} pubblicati${cnt("da_approvare") ? ` · ${cnt("da_approvare")} da approvare` : ""}${cnt("errore") ? ` · <span class="bad">${cnt("errore")} in errore</span>` : ""}. Trascina un post su un altro giorno per spostarlo, clic su un giorno per crearne uno.</p>
       ${body}${legend}`;
