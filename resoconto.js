@@ -99,10 +99,10 @@
       let tot = 0, nMesi = 0; const tipi = { reel: 0, caroselli: 0, foto: 0, storie: 0, altro: 0 }; const perAnno = {};
       const riga = mesi.map(k => {
         const f = M[k]; const ig = f.instagram?.usciti || 0, fb = f.facebook?.usciti || 0, pp = f.postpickr?.usciti || 0, au = f.aura?.usciti || 0;
-        const n = Math.max(ig, fb, pp, au);
+        const n = Math.max(ig, pp, au) || fb;   // 26/12/2026: un contenuto vale 1, Facebook lo ripete (storie, foto): si usa solo se mancano le altre fonti
         const prog = (fuori[k] || 0) + (f.aura?.programmati || 0);
         // i tipi vengono dalla fonte che ha il numero piu' alto (a parita': Instagram, Postpickr, Aura, Facebook)
-        const src = [["instagram", ig], ["postpickr", pp], ["aura", au], ["facebook", fb]].sort((a, b) => b[1] - a[1])[0][0];
+        const src = Math.max(ig, pp, au) ? [["instagram", ig], ["postpickr", pp], ["aura", au]].sort((a, b) => b[1] - a[1])[0][0] : "facebook";
         const t = f[src] ?? vuoto();
         if (k <= oggi) { tot += n; if (n) nMesi++; Object.keys(tipi).forEach(x => tipi[x] += t[x] || 0); const y = k.slice(0, 4); perAnno[y] = (perAnno[y] || 0) + n; }
         return { k, n, prog, t, ig, fb, pp, au };
@@ -124,7 +124,7 @@
         <div class="rs-scroll"><table class="rs-tab"><thead><tr><th>Mese</th><th>Uscite</th><th>In programma</th><th>Reel</th><th>Caroselli</th><th>Foto</th><th>Altro</th>
           <th class="sec">Instagram</th><th class="sec">Facebook</th><th class="sec">Postpickr</th><th class="sec">Aura</th></tr></thead>
           <tbody>${html || `<tr><td colspan="11">Nessuna uscita trovata da ${nomeMese(inizio)}.</td></tr>`}</tbody></table></div>
-        <p class="rs-note">Uscite = il numero più alto tra Instagram, Facebook, Postpickr e Aura in quel mese: lo stesso post compare in più fonti, quindi non si sommano. Lo stesso contenuto uscito su più canali, o come post e come storia nello stesso giorno, vale una sola uscita.
+        <p class="rs-note">Uscite = il numero più alto tra Instagram, Postpickr e Aura in quel mese: lo stesso post compare in più fonti, quindi non si sommano. Facebook ripete lo stesso contenuto (storie, foto), quindi conta solo se mancano le altre fonti. Lo stesso contenuto uscito su più canali, o come post e come storia nello stesso giorno, vale una sola uscita.
           "Altro" comprende storie, testi e link. Le storie pubblicate a mano su Instagram non sono contate, perché Meta non le conserva.
           ${agg ? `Storico aggiornato il ${new Date(agg).toLocaleDateString("it-IT")}.` : ""} Lo vedete solo tu e i collaboratori.</p>`;
       const q = (id) => box.querySelector("#" + id);

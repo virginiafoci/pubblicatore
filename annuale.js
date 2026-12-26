@@ -1,6 +1,6 @@
 // Aura - CONTEGGIO ANNUALE DELLE USCITE IN CIMA ALLA PAGINA DEL CLIENTE (26/12/2026)
 // Per ogni cliente (tranne Estelab, che paga a contenuto) in alto si vede: "2026: usciti / accordati" e "2027: usciti / accordati".
-// Usciti = stesso calcolo del "Resoconto uscite": per ogni mese il numero più alto tra Instagram, Facebook, Postpickr e Aura,
+// Usciti = stesso calcolo del "Resoconto uscite": per ogni mese il numero più alto tra Instagram, Postpickr e Aura (Facebook solo se mancano le altre: ripete lo stesso contenuto),
 // da quando il cliente è gestito. Accordati = post al mese del contratto x mesi gestiti in quell'anno.
 // Lo vedono Virginia, i collaboratori e anche il cliente quando accede (solo i numeri del suo profilo, tramite la funzione uscite_mensili).
 (function () {
@@ -42,7 +42,7 @@
     const q = c.posts_per_month || 0;
     return ["2026", "2027"].map(y => {
       let usciti = 0;
-      Object.keys(M).forEach(k => { if (k.startsWith(y) && k >= inizio && k <= oggi) usciti += Math.max(M[k].instagram || 0, M[k].facebook || 0, M[k].postpickr || 0, M[k].aura || 0); });
+      Object.keys(M).forEach(k => { if (k.startsWith(y) && k >= inizio && k <= oggi) usciti += Math.max(M[k].instagram || 0, M[k].postpickr || 0, M[k].aura || 0) || (M[k].facebook || 0); });
       const primo = inizio.slice(0, 4) < y ? 1 : inizio.slice(0, 4) === y ? Number(inizio.slice(5, 7)) : 13;
       const mesi = Math.max(0, 13 - primo);
       return { y, usciti, accordati: q ? q * mesi : null, mesi };
