@@ -91,6 +91,7 @@
         <label>Il cliente risponde entro (giorni prima dell'uscita)<input name="giorni" type="number" min="0" max="14" value="${esc(cliente().approva_giorni ?? 2)}"></label>
         <label>Entro le ore<input name="ora" type="time" value="${esc(cliente().approva_ora ?? "10:00")}"></label>
         <label style="grid-column:1/-1">Link di approvazione da mandare<input name="link_url" value="${esc(cw?.link_url ?? "")}" placeholder="si compila da solo quando crei un link"></label>
+        <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" name="stato_wa" style="width:auto;flex:none" ${cliente().stato_wa ? "checked" : ""}> Stato WhatsApp pronto <span class="note" style="font-weight:400;margin:0">quando esce il post del giorno, il referente riceve su WhatsApp solo la frase e il link da inoltrare a "Il mio stato"</span></label>
         <button class="sm primary" style="justify-self:start">Salva</button></form>`;
       card.appendChild(box);
       $("waSet").onsubmit = async (e) => {
@@ -98,8 +99,9 @@
         const row = { client_id: S.client, nome: f.nome.trim() || null, numero: f.numero.replace(/[^\d+]/g, "").replace(/^\+/, "") || null, link_url: f.link_url.trim() || null };
         const { error } = await sb.from("client_whatsapp").upsert(row); if (error) return toast(error.message);
         const giorni = Math.max(0, Math.min(14, parseInt(f.giorni, 10) || 0)), ora = /^\d\d:\d\d$/.test(f.ora) ? f.ora : "10:00";
-        const r2 = await sb.from("clients").update({ approva_giorni: giorni, approva_ora: ora }).eq("id", S.client); if (r2.error) return toast(r2.error.message);
-        Object.assign(cliente(), { approva_giorni: giorni, approva_ora: ora });
+        const stato_wa = e.target.elements.stato_wa?.checked === true;
+        const r2 = await sb.from("clients").update({ approva_giorni: giorni, approva_ora: ora, stato_wa }).eq("id", S.client); if (r2.error) return toast(r2.error.message);
+        Object.assign(cliente(), { approva_giorni: giorni, approva_ora: ora, stato_wa });
         cache[S.client] = { ...cache[S.client], ...row }; toast("Salvato"); draw();
       };
     }
