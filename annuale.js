@@ -2,7 +2,7 @@
 // Per ogni cliente (tranne Estelab, che paga a contenuto) in alto si vede: "2026: usciti / accordati" e "2027: usciti / accordati".
 // Usciti = stesso calcolo del "Resoconto uscite": per ogni mese il numero più alto tra Instagram, Postpickr e Aura (Facebook solo se mancano le altre: ripete lo stesso contenuto),
 // da quando il cliente è gestito. Accordati = post al mese del contratto x mesi gestiti in quell'anno.
-// Lo vedono Virginia, i collaboratori e anche il cliente quando accede (solo i numeri del suo profilo, tramite la funzione uscite_mensili).
+// Lo vedono solo Virginia e i collaboratori, mai i clienti (decisione di Virginia del 26/12/2026).
 (function () {
   if (window.__annualeOn) return; window.__annualeOn = true;
   const css = document.createElement("style");
@@ -20,7 +20,7 @@
 
   async function calcola(c) {
     const [st, posts] = await Promise.all([
-      sb.rpc("uscite_mensili", { p_client: c.id }),
+      sb.from("uscite_storico").select("mese,fonte,usciti").eq("client_id", c.id),
       (async () => { let all = [];
         for (let f = 0; f < 20000; f += 1000) {
           const r = await sb.from("posts").select("scheduled_at,media_kind," + CAN.join(",")).eq("client_id", c.id).eq("status", "pubblicato").order("scheduled_at").range(f, f + 999);
@@ -53,7 +53,7 @@
   // chiamata dalla tendina del cliente
   window.annualeBar = (div) => {
     const c = clientOf(S.client);
-    if (!c || !div || !S.me || S.me.role === "commercialista" || escluso(c) || (S.view === "calendario" && S.calAll)) return;
+    if (!c || !div || !team() || escluso(c) || (S.view === "calendario" && S.calAll)) return;
     const el = document.createElement("div"); el.id = "anBar"; div.appendChild(el);
     const k = c.id + "|" + (c.posts_per_month || 0) + "|" + (c.gestito_dal || "");
     if (cache[k]?.r) { el.innerHTML = html(cache[k].r); return; }
