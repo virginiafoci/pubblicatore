@@ -322,63 +322,6 @@ function home(ora, rich) {
 }
 
 // ---------- calendario dei richiami ----------
-function celleMese(rich) {
-  const [y, m] = S.mese.split("-").map(Number), o = oggi();
-  const primo = new Date(Date.UTC(y, m - 1, 1)), giorni = new Date(Date.UTC(y, m, 0)).getUTCDate(), vuoti = (primo.getUTCDay() + 6) % 7;
-  const per = {}; rich.forEach((c) => (per[c.richiamo_il] ??= []).push(c));
-  const celle = [];
-  for (let i = 0; i < vuoti; i++) celle.push(`<button class="fuori" disabled></button>`);
-  for (let g = 1; g <= giorni; g++) { const d = `${S.mese}-${String(g).padStart(2, "0")}`, k = per[d]?.length || 0;
-    celle.push(`<button data-g="${d}" class="${d === o ? "oggi" : ""} ${d === S.giorno ? "sel" : ""} ${d < o ? "pass" : ""}">${g}${k ? `<i>${k}</i>` : ""}</button>`); }
-  const nomeMese = primo.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" });
-  const html = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm" id="mPrec" aria-label="Mese precedente">‹</button><b style="text-transform:capitalize;font-size:17px">${esc(nomeMese)}</b><button class="btn sm" id="mSucc" aria-label="Mese successivo">›</button></div>
-    <div class="cal">${["L", "M", "M", "G", "V", "S", "D"].map((x) => `<div class="gs">${x}</div>`).join("")}${celle.join("")}</div>`;
-  return { html, per, y, m };
-}
-function attivaCal(y, m, alGiorno) {
-  const sposta = (d) => { const x = new Date(Date.UTC(y, m - 1 + d, 1)); S.mese = x.toISOString().slice(0, 7); S.giorno = null; disegna(); };
-  $("mPrec").onclick = () => sposta(-1); $("mSucc").onclick = () => sposta(1);
-  app.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { S.giorno = b.dataset.g; alGiorno?.(); disegna(); });
-}
-
-// ---------- home: il riepilogo ----------
-function home(ora, rich) {
-  const o = oggi(), anno = Number(o.slice(0, 4)), tra7 = piu(7);
-  const tardi = ora.filter((c) => c.richiamo_il < o).length, sett = rich.filter((c) => c.richiamo_il > o && c.richiamo_il <= tra7).length;
-  const somma = (pref) => S.acquisti.filter((e) => e.data.startsWith(pref)).reduce((s, e) => s + Number(e.importo || 0), 0);
-  const mese = (ym) => somma(ym), meseOra = o.slice(0, 7), mesePrima = new Date(Date.UTC(anno, Number(o.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
-  const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
-  const nomeM = (ym) => MESI[Number(ym.slice(5)) - 1] + (ym.slice(0, 4) !== String(anno) ? " " + ym.slice(0, 4) : "");
-  const totAnno = somma(String(anno)), totPrima = somma(String(anno - 1));
-  const perMese = MESI.map((_, i) => somma(`${anno}-${String(i + 1).padStart(2, "0")}`)), maxM = Math.max(1, ...perMese);
-  const a = mese(meseOra), b = mese(mesePrima), conf = !a ? "ancora niente questo mese" : !b ? "mese in corso" : a >= b ? `+${Math.round((a - b) / b * 100)}% sul mese scorso` : `${Math.round((a - b) / b * 100)}% sul mese scorso`;
-  const intero = (n) => Math.round(n).toLocaleString("it-IT") + " €";
-  const cal = celleMese(rich);
-  app.innerHTML = barra(ora.length) + `
-    <p class="ciao">${esc(dataLunga(o))}</p>
-    <div class="kpi">
-      <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
-      <button data-vai="richiami"><b>${sett}</b><span>nei prossimi 7 giorni</span><em>${rich.length} richiami in tutto</em></button>
-      <button data-vai="contatti"><b>${S.contatti.length}</b><span>contatti</span><em>${S.contatti.filter((c) => c.stato === "cliente").length} clienti</em></button>
-    </div>
-    <h2>Andamento del fatturato</h2>
-    <div class="card">
-      <div class="fat"><div><span>dal 1 gennaio ${anno}</span><b>${esc(intero(totAnno))}</b><em>${totPrima ? `${anno - 1} intero: ${esc(intero(totPrima))}` : "&nbsp;"}</em></div>
-        <div><span>${esc(nomeM(meseOra))}</span><b>${esc(intero(mese(meseOra)))}</b><em>${esc(conf)}</em></div>
-        <div><span>${esc(nomeM(mesePrima))}</span><b>${esc(intero(mese(mesePrima)))}</b><em>mese scorso</em></div></div>
-      ${totAnno ? `<div class="mesi" role="img" aria-label="Fatturato ${anno} mese per mese">${perMese.map((v, i) => `<div title="${esc(MESI[i])} ${anno}: ${esc(intero(v))}" class="${i + 1 === Number(meseOra.slice(5)) ? "ora" : ""}"><i style="height:${v > 0 ? Math.max(4, Math.round(v / maxM * 100)) : 0}%"></i><span>${MESI[i][0].toUpperCase()}</span></div>`).join("")}</div>
-      <p class="note" style="margin:8px 0 0">${anno} mese per mese. In blu scuro il mese in corso.</p>` : `<p class="note" style="margin:10px 0 0">Ancora nessun acquisto registrato nel ${anno}. Carica il fatturato da “Importa” oppure segna gli acquisti nella scheda del cliente.</p>`}
-    </div>
-    <h2>Da chiamare oggi</h2>
-    ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + (ora.length > 5 ? `<button class="btn sm" data-vai="richiami" style="margin:2px 0 8px">Vedi tutti (${ora.length})</button>` : "") : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}
-    <h2>Calendario dei richiami</h2>
-    <div class="card">${cal.html}</div>`;
-  attiva();
-  app.querySelectorAll("[data-vai]").forEach((b) => b.onclick = () => { S.tab = b.dataset.vai; disegna(); scrollTo(0, 0); });
-  attivaCal(cal.y, cal.m, () => { S.tab = "calendario"; });
-}
-
-// ---------- calendario dei richiami ----------
 function calendario(n, rich) {
   const cal = celleMese(rich), per = cal.per;
   const sel = S.giorno && per[S.giorno] ? per[S.giorno] : [];
