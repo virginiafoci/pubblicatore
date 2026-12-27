@@ -480,8 +480,12 @@ async function scheda(id) {
   app.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (!confirm("Eliminare questa riga? Non si può annullare.")) return; const { error } = await sb.from("crm_eventi").delete().eq("id", b.dataset.del); if (error) return toast("Non sono riuscita a eliminare"); scheda(id); });
   $("elimina").onclick = async () => { if (!confirm(`Eliminare ${c.nome} con tutto il suo storico e i preventivi? Non si può annullare.`)) return; const { error } = await sb.from("crm_contatti").delete().eq("id", id); if (error) return toast("Non sono riuscita a eliminare"); S.contatti = S.contatti.filter((x) => x.id !== id); S.aperto = null; disegna(); toast("Contatto eliminato"); };
   // preventivi
-  $("pNuovo").onclick = () => formPreventivo(c);
-  if (S.perPrev) { S.perPrev = false; await formPreventivo(c); $("pNuovo").scrollIntoView({ block: "start" }); scrollBy(0, -70); }
+  const apriPrev = async () => { const bt = $("pNuovo"); bt.disabled = true; bt.textContent = "Apro il modulo…";
+    try { await formPreventivo(c); const f = $("fPrev"); if (f) { const y = f.getBoundingClientRect().top + window.scrollY - 76; window.scrollTo(0, y); f.querySelector("[name=oggetto]")?.focus({ preventScroll: true }); } }
+    catch (e) { toast("Non riesco ad aprire il preventivo: " + String(e?.message || e).slice(0, 80)); }
+    bt.disabled = false; bt.textContent = "Nuovo preventivo"; };
+  $("pNuovo").onclick = apriPrev;
+  if (S.perPrev) { S.perPrev = false; await apriPrev(); }
   app.querySelectorAll("[data-pword]").forEach((b) => b.onclick = () => scaricaWord(prev.find((p) => p.id === b.dataset.pword), c));
   app.querySelectorAll("[data-ppdf]").forEach((b) => b.onclick = () => scaricaPdf(prev.find((p) => p.id === b.dataset.ppdf), c));
   app.querySelectorAll("[data-pst]").forEach((s) => s.onchange = async () => {
