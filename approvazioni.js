@@ -163,7 +163,7 @@
   let giri = 0;
   const pronto = setInterval(() => {
     giri++;
-    if (S.me && staff()) { clearInterval(pronto); btn.style.display = ""; if (voce) voce.style.display = ""; if (vuole) { S.view = "approvazioni"; render(); } }
+    if (S.me && staff()) { clearInterval(pronto); btn.style.display = ""; if (voce) voce.style.display = ""; if (vuole) { const vai = () => { if (S.view === "approvazioni") return; if (S.view !== "home" && S.view !== undefined) return; S.view = "approvazioni"; render(); }; S.view = "approvazioni"; render(); setTimeout(vai, 900); setTimeout(vai, 2200); } }
     if (giri > 60) clearInterval(pronto);
   }, 500);
 })();

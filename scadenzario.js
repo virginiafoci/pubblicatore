@@ -209,7 +209,7 @@
   let giri = 0;
   const pronto = setInterval(() => {
     giri++;
-    if (S.me && staff()) { clearInterval(pronto); btn.style.display = ""; if (voce) voce.style.display = ""; if (vuole) { S.view = "scadenze"; render(); } }
+    if (S.me && staff()) { clearInterval(pronto); btn.style.display = ""; if (voce) voce.style.display = ""; if (vuole) { const vai = () => { if (S.view === "scadenze") return; if (S.view !== "home" && S.view !== undefined) return; S.view = "scadenze"; render(); }; S.view = "scadenze"; render(); setTimeout(vai, 900); setTimeout(vai, 2200); } }
     if (giri > 60) clearInterval(pronto);
   }, 500);
 })();
