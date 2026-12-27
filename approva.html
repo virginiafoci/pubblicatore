@@ -12,6 +12,8 @@
 <link rel="manifest" href="clienti.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Aura</title>
+<script>window.AURA_LINGUA_FISSA = (function () { try { return localStorage.getItem("aura_lingua_cliente") === "en" ? "en" : "it"; } catch (_) { return "it"; } })();</script>
+<script src="lingue.js?v=20261227g"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -644,7 +646,10 @@ load();
     if (typeof token !== "string" || !token) return;
     const r = await fetch(`${window.CONFIG.SUPABASE_URL}/functions/v1/approvazioni?t=${encodeURIComponent(token)}`, { headers: { apikey: window.CONFIG.SUPABASE_ANON_KEY } });
     if (!r.ok) return;
-    const lista = (await r.json()).richieste ?? []; if (!lista.length) return;
+    const j = await r.json();
+    // lingua del cliente (27/12/2026): la decide la scheda del cliente in Aura; si ricorda su questo telefono e la pagina si ricarica una volta sola
+    try { const prima = localStorage.getItem("aura_lingua_cliente") === "en" ? "en" : "it"; if ((j.lingua === "en" || j.lingua === "it") && j.lingua !== prima) { localStorage.setItem("aura_lingua_cliente", j.lingua); location.reload(); return; } } catch (_) { /* resta in italiano */ }
+    const lista = j.richieste ?? []; if (!lista.length) return;
     const STATI = { in_attesa: "Da approvare", approvata: "Approvata", rifiutata: "Rifiutata", modifiche: "Chieste modifiche" };
     const attesa = lista.filter((x) => x.stato === "in_attesa").length, tab = document.getElementById("tabDoc"), box = document.getElementById("doc");
     tab.textContent = "Documenti" + (attesa ? ` (${attesa})` : ""); tab.hidden = false;

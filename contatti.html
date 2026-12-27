@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Contatti">
+<script src="lingue.js?v=20261227g"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -89,7 +90,7 @@
 </style>
 </head>
 <body>
-<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Contatti</span><button id="esci" class="hidden">Esci</button></header>
+<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Contatti</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
@@ -137,6 +138,7 @@ async function avvia() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return accesso();
   $("esci").classList.remove("hidden");
+  sb.from("profiles").select("lingua").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => window.AuraLingua?.profilo(p?.lingua ?? null), () => null); // lingua scelta nel profilo (27/12/2026)
   const { data: ok, error } = await sb.rpc("crm_ammesso");
   if (error || ok !== true) { app.innerHTML = `<div class="card"><h1>Accesso non abilitato</h1><p class="note">Aura Contatti è in prova e si apre solo alle persone abilitate. Per chiedere l'accesso scrivi a Virginia.</p></div>`; return; }
   await carica(); disegna();

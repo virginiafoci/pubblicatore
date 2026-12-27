@@ -27,6 +27,8 @@
 <body>
 <header>aura <span>Richiesta di approvazione</span></header>
 <main id="app"><div class="card"><p class="sub">Carico la richiesta…</p></div></main>
+<script>window.AURA_LINGUA_FISSA = "it";</script>
+<script src="lingue.js?v=20261227g"></script>
 <script src="config.js"></script>
 <script>
 // Pagina per chi deve approvare un documento. Si apre solo con il codice nel link.
@@ -79,7 +81,7 @@ async function carica() {
     const r = await fetch(`${FN}?d=${encodeURIComponent(D)}`, { headers:H });
     if (r.status === 404) return vuoto("Questa richiesta non c'è più.");
     if (!r.ok) throw new Error();
-    R = await r.json(); disegna();
+    R = await r.json(); if (R.lingua === "en") window.AuraLingua?.usa("en"); /* lingua del cliente della richiesta */ disegna();
   } catch { vuoto("Non riesco a caricare la richiesta."); }
 }
 carica();

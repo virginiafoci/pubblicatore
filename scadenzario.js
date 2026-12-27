@@ -23,6 +23,7 @@
   document.head.appendChild(st);
 
   const CAT = { contratto:"Contratto", rinnovo:"Rinnovo", assicurazione:"Assicurazione", documento:"Documento", pagamento:"Pagamento", altro:"Altro" };
+  const CATX = { richiamo:"Richiamo", passo:"Checklist" }; // righe create da altre sezioni: i passi delle checklist si vedono nella Home, non in questa pagina
   const RIC = { nessuna:"Una volta sola", mensile:"Ogni mese", trimestrale:"Ogni tre mesi", annuale:"Ogni anno" };
   const Z = { righe:[], cat:"", cli:"", vista:"aperte", form:false, carico:false };
   const staff = () => ["admin", "titolare", "collaboratore"].includes(S.me?.role);
@@ -52,7 +53,7 @@
       fatta && r.fatta_il ? "chiusa il " + fmt(romeDay(r.fatta_il)) + (String(r.fatta_da ?? "").startsWith("whatsapp:") ? " da WhatsApp" : "") : ""].filter(Boolean).map(esc).join(" · ");
     return `<div class="sz-riga ${cls}">
       <div class="sz-quando">${esc(fmt(r.data_scadenza))}${fatta ? "" : `<small>${esc(fra(r.data_scadenza))}</small>`}</div>
-      <div class="sz-corpo"><span class="sz-tag">${esc(CAT[r.categoria] ?? r.categoria)}</span><b>${esc(r.titolo)}</b>
+      <div class="sz-corpo"><span class="sz-tag">${esc(CAT[r.categoria] ?? CATX[r.categoria] ?? r.categoria)}</span><b>${esc(r.titolo)}</b>
         ${sub ? `<div class="sz-sub">${sub}</div>` : ""}${!breve && r.note ? `<div class="sz-sub">${esc(r.note)}</div>` : ""}
         ${!breve && r.allegati?.length ? `<div class="sz-sub sz-all">${r.allegati.map(p => `<a href="#" data-sz-doc="${esc(p)}">📎 ${esc(nomeFile(p))}</a>`).join("")}</div>` : ""}</div>
       ${fatta ? `<button class="sz-ok" data-sz-riapri="${r.id}">Riapri</button>` : `<button class="sz-ok primary" data-sz-fatta="${r.id}">Fatta</button>`}
@@ -85,9 +86,9 @@
   function disegna() {
     const view = $("view"); if (!view || S.view !== "scadenze") return;
     const o = oggi();
-    const lista = Z.righe.filter(r => (Z.vista === "aperte" ? r.stato === "aperta" : r.stato === "fatta") && (!Z.cat || r.categoria === Z.cat) && (!Z.cli || (Z.cli === "-" ? !r.client_id : r.client_id === Z.cli)) && (!Z.pers || (r.assegnata_a ?? r.owner_id) === Z.pers));
+    const lista = Z.righe.filter(r => r.categoria !== "passo" && (Z.vista === "aperte" ? r.stato === "aperta" : r.stato === "fatta") && (!Z.cat || r.categoria === Z.cat) && (!Z.cli || (Z.cli === "-" ? !r.client_id : r.client_id === Z.cli)) && (!Z.pers || (r.assegnata_a ?? r.owner_id) === Z.pers));
     if (Z.vista === "fatte") lista.sort((a, b) => String(b.fatta_il ?? "").localeCompare(String(a.fatta_il ?? "")));
-    const aperte = Z.righe.filter(r => r.stato === "aperta"), tardi = aperte.filter(r => r.data_scadenza < o).length;
+    const aperte = Z.righe.filter(r => r.stato === "aperta" && r.categoria !== "passo"), tardi = aperte.filter(r => r.data_scadenza < o).length;
     const clienti = [...new Set(Z.righe.map(r => r.client_id).filter(Boolean))].map(id => [id, nomeCli(id)]).filter(x => x[1]).sort((a, b) => a[1].localeCompare(b[1]));
     view.innerHTML = `<div class="card" id="szPage">
       <h2>Scadenze</h2>

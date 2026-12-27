@@ -9,6 +9,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#17203a">
+<script src="lingue.js?v=20261227g"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -94,7 +95,7 @@
 </style>
 </head>
 <body>
-<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Solo</span><button id="esci" class="hidden">Esci</button></header>
+<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Solo</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
 <main id="app"></main>
 <div id="toast"></div>
 <script>
@@ -133,7 +134,7 @@ async function avvia() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return accesso(new URLSearchParams(location.search).has("registrati"));
   $("esci").classList.remove("hidden");
-  const { data: me } = await sb.from("profiles").select("user_id, email, name, role, piano, prova_fino, versione, whatsapp_avvisi").eq("user_id", data.session.user.id).maybeSingle();
+  const { data: me } = await sb.from("profiles").select("user_id, email, name, role, piano, prova_fino, versione, whatsapp_avvisi, lingua").eq("user_id", data.session.user.id).maybeSingle();
   S.me = me;
   if (!me || (me.versione !== "solo" && me.role !== "admin")) {
     app.innerHTML = `<div class="card"><h1>Questo accesso è di un'altra Aura</h1><p class="note">Con questa email usi un'altra versione di Aura. Aprila da qui.</p><a class="btn p" href="./">Vai alla tua Aura</a></div>`; return;
