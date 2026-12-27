@@ -63,6 +63,7 @@
   .ab span { flex:1; min-width:0; font-size:14px; } .ab small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
   .ob { margin-top:12px; } .ob .l { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:6px; } .ob .ba { background:#eef0f6; border-radius:999px; height:12px; overflow:hidden; } .ob .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .ob .ba i.ok { background:var(--verde); }
   .pv { margin:12px 0 0; font-size:14px; } .lr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .lr b { flex:1; min-width:0; } .lr span { color:var(--muted); font-size:13px; }
+  .ll { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); } .ll img { width:52px; height:52px; object-fit:cover; border-radius:8px; flex:none; } .ll .tx { flex:1; min-width:0; } .ll .tx b { display:block; font-size:14px; } .ll .tx span { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:2px; overflow-wrap:anywhere; } .ll .tx i { display:block; font-style:normal; font-weight:600; font-size:13px; margin-top:3px; } .ll .del { flex:none; }
   .mesi { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; height:120px; margin-top:14px; align-items:end; } .mesi div { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
   .mesi i { display:block; width:100%; max-width:26px; background:#9db4ee; border-radius:4px 4px 0 0; } .mesi .ora i { background:var(--navy); } .mesi span { font-size:11px; color:var(--muted); font-weight:600; } .mesi .ora span { color:var(--ink); }
   .kpi button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:18px; padding:14px; color:var(--ink); font:inherit; cursor:pointer; min-width:0; }
@@ -200,7 +201,7 @@ function barra(n) {
   return `<div class="tabs">${t.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
 }
 function attiva() {
-  app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.nuovoForm = false; disegna(); });
+  app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.nuovoForm = false; S.perPrev = false; disegna(); });
   app.querySelectorAll(".apri[data-id]").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
 }
 
@@ -227,7 +228,7 @@ function disegna() {
   const q = S.q.trim().toLowerCase();
   const soloD = S.filtro === "dormienti" ? new Set(dormienti().map((d) => d.c.id)) : null;
   const lista = S.contatti.filter((c) => !soloD || soloD.has(c.id)).filter((c) => !q || [c.nome, c.azienda, c.citta, c.telefono, c.email, c.esigenze, c.dati_fiscali].some((v) => String(v ?? "").toLowerCase().includes(q)));
-  app.innerHTML = barra(ora.length) + `<input id="cerca" type="search" placeholder="Cerca per nome, azienda, città, partita IVA, esigenze…" value="${esc(S.q)}" style="margin-bottom:10px">
+  app.innerHTML = barra(ora.length) + (S.perPrev ? `<div class="card" style="margin-bottom:10px;padding:12px 14px"><b>Per chi è il preventivo?</b><p class="note" style="margin:4px 0 0">Tocca il cliente qui sotto. Se non c'è ancora, aggiungilo con “+ Contatto”.</p></div>` : "") + `<input id="cerca" type="search" placeholder="Cerca per nome, azienda, città, partita IVA, esigenze…" value="${esc(S.q)}" style="margin-bottom:10px">
     ${soloD ? `<div class="row" style="margin-bottom:10px"><span class="pill fermo">Solo clienti da risvegliare</span><button class="btn sm" id="filtroVia">Mostra tutti</button></div>` : ""}
     <div id="lista">${lista.length ? lista.slice(0, 300).map((c) => riga(c, true)).join("") + (lista.length > 300 ? `<div class="note" style="text-align:center;padding:10px">Altri ${lista.length - 300}: usa la ricerca per trovarli.</div>` : "") : `<div class="vuoto">${S.contatti.length ? "Nessun contatto trovato." : "Ancora nessun contatto. Aggiungine uno con “+ Contatto” o caricali da un file in “Importa”."}</div>`}</div>
     ${S.contatti.length ? `<div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="csv">Scarica tutti i contatti (CSV)</button></div>` : ""}`;
@@ -330,6 +331,7 @@ function home(ora, rich) {
   app.innerHTML = barra(ora.length) + `
     <p class="ciao">${esc(dataLunga(o))}</p>
     ${appBox(false)}
+    <div class="row" style="margin:0 0 12px"><button class="btn p" id="hPrev" style="flex:1">+ Crea un preventivo</button></div>
     <div class="kpi">
       <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
       <button data-vai="richiami"><b>${sett}</b><span>nei prossimi 7 giorni</span><em>${rich.length} richiami in tutto</em></button>
@@ -359,6 +361,7 @@ function home(ora, rich) {
   if ($("mandF")) $("mandF").onchange = (e) => { S.mandF = e.target.value; disegna(); };
   if ($("dormTutti")) $("dormTutti").onclick = () => { S.tab = "contatti"; S.filtro = "dormienti"; disegna(); scrollTo(0, 0); };
   attivaCal(cal.y, cal.m, () => { S.tab = "calendario"; });
+  $("hPrev").onclick = () => { S.perPrev = true; S.tab = "contatti"; S.q = ""; S.filtro = null; disegna(); scrollTo(0, 0); };
 }
 
 // ---------- calendario dei richiami ----------
@@ -478,6 +481,7 @@ async function scheda(id) {
   $("elimina").onclick = async () => { if (!confirm(`Eliminare ${c.nome} con tutto il suo storico e i preventivi? Non si può annullare.`)) return; const { error } = await sb.from("crm_contatti").delete().eq("id", id); if (error) return toast("Non sono riuscita a eliminare"); S.contatti = S.contatti.filter((x) => x.id !== id); S.aperto = null; disegna(); toast("Contatto eliminato"); };
   // preventivi
   $("pNuovo").onclick = () => formPreventivo(c);
+  if (S.perPrev) { S.perPrev = false; await formPreventivo(c); $("pNuovo").scrollIntoView({ block: "start" }); scrollBy(0, -70); }
   app.querySelectorAll("[data-pword]").forEach((b) => b.onclick = () => scaricaWord(prev.find((p) => p.id === b.dataset.pword), c));
   app.querySelectorAll("[data-ppdf]").forEach((b) => b.onclick = () => scaricaPdf(prev.find((p) => p.id === b.dataset.ppdf), c));
   app.querySelectorAll("[data-pst]").forEach((s) => s.onchange = async () => {
@@ -686,7 +690,7 @@ async function impostazioni(n) {
       ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>
     <div class="card"><h1>Listino</h1><p class="note">Le voci che proponi più spesso, scritte come le mandi al cliente: nel preventivo le scegli da un elenco e poi cambi testo e prezzi come vuoi.</p>
-      ${S.listino.map((l) => `<div class="lr">${fotoOk(l.foto) ? `<img src="${esc(l.foto)}" alt="" style="height:34px;border-radius:6px">` : ""}<b>${esc(l.servizio)}</b><span>${esc((l.descrizione || "").replace(/\s+/g, " ").slice(0, 90))}${(l.descrizione || "").length > 90 ? "…" : ""}</span><span>${Number(l.prezzo) > 0 ? esc(euro(l.prezzo)) : ""}</span><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
+      ${S.listino.map((l) => `<div class="ll">${fotoOk(l.foto) ? `<img src="${esc(l.foto)}" alt="">` : ""}<div class="tx"><b>${esc(l.servizio)}</b><span>${esc((l.descrizione || "").replace(/\s+/g, " ").slice(0, 110))}${(l.descrizione || "").length > 110 ? "…" : ""}</span>${Number(l.prezzo) > 0 ? `<i>${esc(euro(l.prezzo))}</i>` : ""}</div><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
       <form id="fList" style="margin-top:8px"><div class="g2"><label>Titolo (es. Camion Vela)<input name="servizio" required maxlength="120"></label><label>Importo € (facoltativo)<input name="prezzo" inputmode="decimal"></label></div>
         <label>Descrizione come la scrivi al cliente, prezzo compreso<textarea name="descrizione" maxlength="3000"></textarea></label>
         <label>Foto da mostrare di fianco nel preventivo (facoltativa)<input type="file" id="lFoto" accept="image/png,image/jpeg,image/webp"></label>${selMand("mandante_id", null, "tutte")}<div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi al listino</button></div></form></div>`;
