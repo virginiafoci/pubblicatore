@@ -643,7 +643,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261227h";
+const VERSIONE_MODULI = "20261227i";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",

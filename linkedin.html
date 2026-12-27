@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aura LinkedIn</title>
+<meta name="description" content="Aura Commerciali + LinkedIn: dalle idee dei commerciali ai post approvati.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#17203a">
+<script src="lingue.js?v=20261227i"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --navy:#17203a; --rosa:#eea896; --bg:#f4f5f8; --card:#fff; --ink:#17203a; --muted:#6b7488; --line:#e3e6ee; --blu:#1d4fd8; --verde:#1f9d55; --rosso:#d92d20; --giallo:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); -webkit-text-size-adjust:100%; }
+  header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:10; }
+  header img { height:28px; } header .t { font-weight:600; opacity:.85; font-size:15px; flex:1; }
+  header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:999px; padding:8px 14px; font-size:14px; }
+  main { max-width:820px; margin:0 auto; padding:14px 14px 110px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
+  h1 { font-size:24px; margin:6px 0 12px; } h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 4px 8px; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; font:inherit; font-size:16px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  input[type=checkbox] { width:auto; }
+  textarea { min-height:84px; resize:vertical; }
+  button { font:inherit; cursor:pointer; }
+  .btn { border:0; border-radius:999px; padding:12px 18px; font-weight:600; font-size:15px; background:#e9ecf3; color:var(--ink); text-decoration:none; display:inline-block; }
+  .btn.p { background:var(--blu); color:#fff; } .btn.sm { padding:8px 12px; font-size:13px; } .btn.r { background:#fde2e2; color:#a11f14; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px){ .g2 { grid-template-columns:1fr; } }
+  .tabs { display:flex; gap:4px; background:#e6e9f1; padding:4px; border-radius:999px; margin-bottom:12px; overflow-x:auto; }
+  .tabs button { flex:1; border:0; background:transparent; padding:10px 12px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; white-space:nowrap; }
+  .tabs button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .it { display:flex; align-items:center; gap:12px; padding:14px; background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:8px; width:100%; text-align:left; }
+  .it .apri { display:flex; align-items:center; gap:12px; flex:1; min-width:0; border:0; background:none; padding:0; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+  .it .az { display:flex; gap:6px; flex:none; } .btn.ch { background:var(--blu); color:#fff; } .btn.wa { background:#1f9d55; color:#fff; }
+  @media (max-width:560px) { .it { flex-wrap:wrap; } .it .az { width:100%; } .it .az .btn { flex:1; text-align:center; } }
+  .it .av { width:42px; height:42px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .it .n { font-weight:700; font-size:16px; } .it .s { font-size:13px; color:var(--muted); margin-top:2px; }
+  .it .x { flex:1; min-width:0; } .it .x > div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap; }
+  .pill.late { background:#fde2e2; color:#a11f14; } .pill.oggi { background:#fff0cc; color:#8a5a00; } .pill.poi { background:#e6f0ff; color:#1d4fd8; }
+  .pill.nuovo, .pill.bozza { background:#eef0f5; color:#555; } .pill.in_trattativa, .pill.inviato { background:#fff0cc; color:#8a5a00; } .pill.cliente, .pill.accettato { background:#dff5e7; color:#16703d; } .pill.fermo, .pill.rifiutato { background:#eee; color:#777; }
+  .fab { position:fixed; right:18px; bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--blu); color:#fff; border:0; border-radius:999px; padding:16px 22px; font-weight:700; font-size:16px; box-shadow:0 8px 24px rgba(29,79,216,.35); z-index:9; }
+  .tot { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tot div { background:#f5f6fa; border-radius:14px; padding:12px; } .tot b { display:block; font-size:20px; } .tot span { font-size:12px; color:var(--muted); }
+  .ev { border-left:3px solid var(--line); padding:4px 0 10px 12px; margin-left:4px; } .ev.proposta { border-color:var(--giallo); } .ev.acquisto { border-color:var(--verde); } .ev.chiamata { border-color:var(--blu); } .ev.visita { border-color:var(--navy); }
+  .ev .h { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
+  .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
+  .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
+  .ciao { margin:4px 6px 12px; font-size:15px; color:var(--muted); } .ciao::first-letter { text-transform:uppercase; }
+  @media (min-width:700px) { .card .cal button { aspect-ratio:auto; min-height:56px; } }
+  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
+  .kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:6px; }
+  .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
+  .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
+  @media (max-width:520px) { .fat { grid-template-columns:1fr; } .fat div { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; } .fat em { grid-column:1 / -1; } .fat b { margin:0; } .kpi button { padding:12px 10px; } .kpi b { font-size:22px; } .kpi span { font-size:12px; } }
+  #appBox { margin-bottom:10px; } .ab { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:8px; } .card .ab { background:#f5f6fa; border:0; }
+  .ab span { flex:1; min-width:0; font-size:14px; } .ab small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  .abg { flex-basis:100%; border-top:1px solid var(--line); margin-top:4px; padding-top:8px; } .abg ol { margin:0 0 10px; padding-left:22px; font-size:14px; line-height:1.45; } .abg li { margin-bottom:6px; }
+  .ob { margin-top:12px; } .ob .l { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:6px; } .ob .ba { background:#eef0f6; border-radius:999px; height:12px; overflow:hidden; } .ob .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .ob .ba i.ok { background:var(--verde); }
+  .pv { margin:12px 0 0; font-size:14px; } .lr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .lr b { flex:1; min-width:0; } .lr span { color:var(--muted); font-size:13px; }
+  .ll { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); } .ll img { width:52px; height:52px; object-fit:cover; border-radius:8px; flex:none; } .ll .tx { flex:1; min-width:0; } .ll .tx b { display:block; font-size:14px; } .ll .tx span { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:2px; overflow-wrap:anywhere; } .ll .tx i { display:block; font-style:normal; font-weight:600; font-size:13px; margin-top:3px; } .ll .del { flex:none; }
+  .mesi { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; height:120px; margin-top:14px; align-items:end; } .mesi div { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
+  .mesi i { display:block; width:100%; max-width:26px; background:#9db4ee; border-radius:4px 4px 0 0; } .mesi .ora i { background:var(--navy); } .mesi span { font-size:11px; color:var(--muted); font-weight:600; } .mesi .ora span { color:var(--ink); }
+  .kpi button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:18px; padding:14px; color:var(--ink); font:inherit; cursor:pointer; min-width:0; }
+  .kpi b { display:block; font-size:26px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kpi span { display:block; font-size:13px; font-weight:600; margin-top:4px; } .kpi em { display:block; font-style:normal; font-size:12px; color:var(--muted); margin-top:2px; }
+  .kpi button.blu b { color:var(--blu); } .kpi button.rosso { border-color:var(--rosso); } .kpi button.rosso b, .kpi button.rosso em { color:var(--rosso); }
+  .st { display:grid; grid-template-columns:48px 1fr auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); } .st:first-of-type { border-top:0; }
+  .sv { padding:9px 0; border-top:1px solid var(--line); } .sv .h { display:flex; justify-content:space-between; gap:10px; font-size:14px; } .sv .h b { min-width:0; overflow-wrap:anywhere; } .sv .h span { font-weight:700; white-space:nowrap; } .sv .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; margin:6px 0 4px; } .sv .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .sv em { font-style:normal; font-size:12px; color:var(--muted); }
+  .fat [data-serv] { cursor:pointer; } .fat [data-serv].on { outline:2px solid var(--blu); } .fat [data-serv] u { display:block; grid-column:1 / -1; text-decoration:none; font-size:11px; font-weight:600; color:var(--blu); margin-top:4px; }
+  .st .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; } .st .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; }
+  .st .im { text-align:right; font-weight:700; font-size:14px; } .st .im em { display:block; font-style:normal; font-weight:400; font-size:11px; color:var(--muted); }
+  .seg { display:flex; gap:4px; background:#e6e9f1; padding:4px; border-radius:999px; margin:0 0 12px; } .seg button { flex:1; border:0; background:transparent; padding:9px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; } .seg button.on { background:#fff; color:var(--ink); }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; } .cal .gs { text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding:4px 0; }
+  .cal button { aspect-ratio:1/1; min-height:44px; border:1px solid var(--line); background:#fff; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; color:var(--ink); padding:0; }
+  .cal button.fuori { visibility:hidden; } .cal button.oggi { border-color:var(--blu); font-weight:800; } .cal button.sel { background:var(--navy); color:#fff; }
+  .cal button i { font-style:normal; font-size:11px; font-weight:800; background:var(--blu); color:#fff; border-radius:999px; padding:1px 7px; } .cal button.pass i { background:var(--rosso); }
+  .voce { display:grid; grid-template-columns:1fr 34px; gap:6px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:12px; align-items:center; } .voce input, .voce textarea { padding:10px; }
+  .voce [data-v="s"], .voce [data-v="d"] { grid-column:1 / -1; } .voce textarea { min-height:92px; font-size:14px; line-height:1.4; }
+  table.ant { width:100%; border-collapse:collapse; font-size:13px; } table.ant td, table.ant th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
+  #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90vw; }
+  #toast.on { opacity:1; }
+  .hidden { display:none !important; }
+  .prova { background:#eef3fb; color:#14284b; padding:9px 14px; font-size:13px; text-align:center; border-radius:14px; margin-bottom:10px; }
+  .passo { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); } .passo:first-of-type { border-top:0; } .passo .nn { width:32px; height:32px; border-radius:50%; background:#e9ecf3; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .passo.ok .nn { background:#dff5e7; color:#1f7a44; } .passo .x { flex:1; min-width:0; } .passo b { display:block; font-size:15px; } .passo small { display:block; color:var(--muted); font-size:13px; margin-top:1px; } .passo.ok b { color:var(--muted); }
+  .st { display:inline-block; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap; } .st.in_attesa { background:#fff0cc; color:#8a5a00; } .st.approvata { background:#dff5e7; color:#1f7a44; } .st.rifiutata { background:#fde2e2; color:#a11f14; } .st.modifiche { background:#e6f0ff; color:#1d4fd8; }
+  .risp { margin-top:8px; padding:9px 11px; background:#f5f6fa; border-radius:12px; font-size:14px; overflow-wrap:anywhere; } .reg { margin:10px 0 0; padding:0; list-style:none; font-size:12px; color:var(--muted); } .reg li { padding:3px 0; }
+  .it .x > div.n { white-space:normal; overflow-wrap:anywhere; }
+  .kpi button { text-align:left; }
+  @media (max-width:560px) { .tabs { grid-template-columns:repeat(3,1fr) !important; } }
+</style>
+</head>
+<body>
+<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">LinkedIn</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
+<main id="app"></main>
+<div id="toast"></div>
+<script>
+// Aura Commerciali + LinkedIn (27/12/2026): il commerciale scrive un'idea, Aura prepara la bozza del post con il tono dell'azienda,
+// la bozza va in approvazione e solo dopo l'ok di una persona il titolare la mette in uscita.
+// Sicurezza: questa pagina non scrive mai nel database. Ogni azione passa dalla funzione "linkedin-bozze", che controlla chi sei,
+// il limite di 5 bozze a settimana, lo stato della bozza e l'ok di chi approva. Idee, bozze e note si mostrano come testo semplice.
+const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id), app = $("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 3500); };
+const quando = (iso) => new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+const cifre = (s) => String(s ?? "").replace(/\D/g, "");
+const STATI = { bozza: "Bozza", in_approvazione: "In approvazione", approvata: "Approvata", rifiutata: "Rifiutata", pubblicata: "In uscita su LinkedIn" };
+const L = { capo: false, bozze: [], tono: null, usate: 0, massimo: 5, pronto: false, apri: null, tab: "bozze", clienti: [] };
+
+async function chiama(body) {
+  const r = await sb.functions.invoke("linkedin-bozze", { body });
+  if (r.error) { let m = "Qualcosa non ha funzionato: riprova"; try { const j = await r.error.context.json(); if (j?.error) m = j.error; } catch (_) { /* messaggio generico */ } return { error: m }; }
+  return r.data ?? {};
+}
+function accesso() {
+  app.innerHTML = `<div class="card"><h1>Accedi</h1><p class="note">Entra con la stessa email e password che usi in Aura.</p>
+    <label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+    <div class="row" style="margin-top:12px"><button class="btn p" id="entra">Entra</button></div></div>`;
+  $("entra").onclick = async () => { const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value }); if (error) return toast("Email o password non corrette"); location.reload(); };
+}
+async function carica() {
+  const r = await chiama({ azione: "elenco" });
+  if (r.error) { app.innerHTML = `<div class="card"><h1>LinkedIn</h1><p class="note">${esc(r.error)}</p><a class="btn" href="./">Torna ad Aura</a></div>`; return false; }
+  Object.assign(L, { capo: !!r.capo, bozze: r.bozze ?? [], tono: r.tono ?? null, usate: r.usate ?? 0, massimo: r.massimo ?? 5, pronto: !!r.pronto });
+  if (L.capo && !L.clienti.length) { const { data } = await sb.from("clients").select("id, name").order("name"); L.clienti = data ?? []; }
+  return true;
+}
+function bozza(b) {
+  const aperta = L.apri === b.id, mod = ["bozza", "rifiutata"].includes(b.stato);
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b>${esc(STATI[b.stato] ?? b.stato)}</b><small class="note" style="margin:0">${esc(b.mia ? "tua" : b.autore)} · ${esc(quando(b.created_at))}${b.origine === "whatsapp" ? " · da WhatsApp" : ""}</small></div>
+    <p class="note" style="margin:6px 0 8px">Idea: <span data-nt>${esc(b.idea)}</span></p>
+    ${b.nota ? `<p class="note" style="margin:0 0 8px;color:#b54708">Nota di chi approva: <span data-nt>${esc(b.nota)}</span></p>` : ""}
+    ${aperta && mod ? `<textarea id="tx" style="min-height:240px" maxlength="3000" data-nt>${esc(b.testo)}</textarea>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn p" data-salva="${b.id}">Salva il testo</button><button class="btn" data-chiudi>Chiudi</button></div>`
+      : `<div data-nt style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5">${esc(b.testo)}</div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+        ${mod ? `<button class="btn" data-apri="${b.id}">Modifica</button>` : ""}
+        ${b.stato === "bozza" ? `<button class="btn p" data-manda="${b.id}">Manda in approvazione</button>` : ""}
+        ${b.stato === "approvata" && L.capo ? `<button class="btn p" data-pubblica="${b.id}">Pubblica su LinkedIn</button>` : ""}
+        ${b.stato === "approvata" && !L.capo ? `<span class="note" style="margin:0">Approvata: la pubblicazione la fa partire il titolare.</span>` : ""}
+        ${b.stato !== "pubblicata" ? `<button class="btn" data-del="${b.id}">Elimina</button>` : ""}
+      </div>`}</div>`;
+}
+function disegna() {
+  const resto = Math.max(0, L.massimo - L.usate);
+  const tab = (k, n) => `<button class="${L.tab === k ? "on" : ""}" data-tab="${k}">${n}</button>`;
+  const t = L.tono ?? {};
+  app.innerHTML = `${L.capo ? `<nav class="tabs">${tab("bozze", "Bozze")}${tab("tono", "Tono e regole")}</nav>` : ""}
+    ${L.tab === "tono" && L.capo ? `<div class="card"><h1>Tono dell'azienda</h1>
+      <p class="note">Aura scrive le bozze seguendo questi esempi e queste indicazioni. Più sono precisi, meno ritocchi servono.</p>
+      <label>Da 3 a 5 post di esempio (incollali uno sotto l'altro)<textarea id="tEs" style="min-height:180px" maxlength="8000" data-nt>${esc(t.esempi ?? "")}</textarea></label>
+      <label>Parole da usare<input id="tSi" maxlength="600" value="${esc(t.parole_si ?? "")}" placeholder="es. artigianale, su misura, in giornata"></label>
+      <label>Parole da evitare<input id="tNo" maxlength="600" value="${esc(t.parole_no ?? "")}" placeholder="es. leader, eccellenza, rivoluzionario"></label>
+      <label>Argomenti da lasciare fuori<input id="tArg" maxlength="1000" value="${esc(t.argomenti_no ?? "")}" placeholder="es. prezzi, concorrenti, politica"></label>
+      <h2 style="margin-top:18px">Chi approva i post</h2>
+      <p class="note">Riceve la bozza su WhatsApp o per email e risponde dal link, oppure scrive OK. Senza il suo ok non esce niente.</p>
+      <label>Nome<input id="aNome" maxlength="120" value="${esc(t.approvatore_nome ?? "")}"></label>
+      <label>Il suo WhatsApp (con prefisso)<input id="aTel" inputmode="tel" maxlength="20" value="${esc(t.approvatore_telefono ? "+" + t.approvatore_telefono : "")}" placeholder="es. 39 333 1234567"></label>
+      <label>La sua email<input id="aMail" type="email" maxlength="200" value="${esc(t.approvatore_email ?? "")}"></label>
+      <h2 style="margin-top:18px">Dove si pubblica</h2>
+      <p class="note">La pagina LinkedIn deve essere collegata in Aura al cliente che scegli qui. Il collegamento lo fa Virginia.</p>
+      <label>Pagina<select id="tPag"><option value="">scegli…</option>${L.clienti.map(c => `<option value="${c.id}" ${t.pubblica_su === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <div class="row" style="margin-top:14px"><button class="btn p" id="tSalva">Salva</button></div></div>
+      <div class="card" style="margin-top:12px"><h2>Regole fisse di scrittura</h2><p class="note" style="margin:0">Valgono per ogni bozza e non si possono togliere: italiano naturale, niente trattini lunghi, niente frasi del tipo “non è solo X, è Y”, niente elenchi da tre forzati, niente entusiasmo finto, al massimo 3 hashtag tutti minuscoli, niente promesse di risultati.</p></div>`
+    : `<div class="card"><h1>Una nuova idea</h1>
+      <p class="note">Scrivi in due righe cosa vuoi raccontare: un lavoro appena finito, una domanda che ti fanno spesso, una cosa che hai visto da un cliente. Aura prepara la bozza con il tono dell'azienda.</p>
+      <textarea id="idea" style="min-height:110px" maxlength="2000" placeholder="es. Oggi abbiamo consegnato in tre giorni un impianto che di solito ne chiede dieci, perché il cliente aveva una fiera"></textarea>
+      <div class="row" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap;gap:8px"><button class="btn p" id="crea" ${resto ? "" : "disabled"}>Prepara la bozza</button><span class="note" style="margin:0">Ti restano ${resto} bozze su ${L.massimo} per questi 7 giorni</span></div>
+      <p class="note" style="margin:10px 0 0">Puoi anche scrivere al numero WhatsApp di Aura un messaggio che comincia con “Idea:”. Serve aver salvato il tuo numero negli avvisi di Aura.</p>
+      ${L.pronto ? "" : `<p class="note" style="margin:10px 0 0;color:#b54708">${L.capo ? "Prima di mandare le bozze in approvazione indica chi approva, nella scheda “Tono e regole”." : "Il titolare non ha ancora indicato chi approva i post: per ora puoi preparare le bozze."}</p>`}</div>
+      ${L.bozze.map(bozza).join("") || `<div class="card" style="margin-top:12px"><p class="note" style="margin:0">Ancora nessuna bozza.</p></div>`}`}`;
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { L.tab = b.dataset.tab; disegna(); });
+  const fai = async (body, ok, btn) => { if (btn) btn.disabled = true; const r = await chiama(body); if (r.error) { toast(r.error); if (btn) btn.disabled = false; return; } toast(ok); L.apri = null; await carica(); disegna(); };
+  if ($("crea")) $("crea").onclick = () => { const idea = $("idea").value.trim(); if (idea.length < 10) return toast("Scrivi l'idea con qualche parola in più"); $("crea").textContent = "Scrivo la bozza…"; fai({ azione: "crea", idea }, "Bozza pronta: leggila e correggila prima di mandarla", $("crea")); };
+  app.querySelectorAll("[data-apri]").forEach(b => b.onclick = () => { L.apri = b.dataset.apri; disegna(); });
+  app.querySelectorAll("[data-chiudi]").forEach(b => b.onclick = () => { L.apri = null; disegna(); });
+  app.querySelectorAll("[data-salva]").forEach(b => b.onclick = () => fai({ azione: "salva", id: b.dataset.salva, testo: $("tx").value }, "Testo salvato", b));
+  app.querySelectorAll("[data-manda]").forEach(b => b.onclick = () => fai({ azione: "manda", id: b.dataset.manda }, "Mandata in approvazione", b));
+  app.querySelectorAll("[data-pubblica]").forEach(b => b.onclick = () => { if (!confirm("Pubblico questo post su LinkedIn tra qualche minuto?")) return; fai({ azione: "pubblica", id: b.dataset.pubblica }, "In uscita: tra qualche minuto è su LinkedIn", b); });
+  app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (!confirm("Elimino questa bozza? Non si può annullare.")) return; fai({ azione: "elimina", id: b.dataset.del }, "Bozza eliminata", b); });
+  if ($("tSalva")) $("tSalva").onclick = async () => {
+    const tel = cifre($("aTel").value), mail = $("aMail").value.trim();
+    if (tel && (tel.length < 8 || tel.length > 15)) return toast("Il numero non sembra giusto: scrivilo con il prefisso");
+    const { data: s } = await sb.auth.getSession();
+    const { error } = await sb.from("li_tono").upsert({ azienda_id: s.session.user.id, esempi: $("tEs").value.trim() || null, parole_si: $("tSi").value.trim() || null, parole_no: $("tNo").value.trim() || null, argomenti_no: $("tArg").value.trim() || null,
+      approvatore_nome: $("aNome").value.trim() || null, approvatore_telefono: tel || null, approvatore_email: mail || null, pubblica_su: $("tPag").value || null, updated_at: new Date().toISOString() });
+    if (error) return toast(/email/i.test(error.message) ? "Controlla l'email di chi approva" : "Non sono riuscita a salvare");
+    toast("Salvato"); await carica(); disegna();
+  };
+}
+async function avvia() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return accesso();
+  $("esci").classList.remove("hidden");
+  sb.from("profiles").select("lingua").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => window.AuraLingua?.profilo(p?.lingua ?? null), () => null);
+  app.innerHTML = `<div class="card"><p class="note">Carico…</p></div>`;
+  if (await carica()) disegna();
+}
+$("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+avvia();
+</script>
+</body>
+</html>

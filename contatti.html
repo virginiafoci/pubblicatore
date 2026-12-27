@@ -138,7 +138,9 @@ async function avvia() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return accesso();
   $("esci").classList.remove("hidden");
-  sb.from("profiles").select("lingua").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => window.AuraLingua?.profilo(p?.lingua ?? null), () => null); // lingua scelta nel profilo (27/12/2026)
+  sb.from("profiles").select("lingua, role, azienda_id").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => { window.AuraLingua?.profilo(p?.lingua ?? null); // lingua scelta nel profilo (27/12/2026)
+    // Aura Commerciali + LinkedIn: chi fa parte di un'azienda (o ne è il titolare) ha anche la pagina per proporre i post
+    if (p && (p.azienda_id || ["titolare", "admin"].includes(p.role)) && !$("vaiLi")) { const b = document.createElement("button"); b.id = "vaiLi"; b.textContent = "LinkedIn"; b.onclick = () => { location.href = "linkedin.html"; }; $("esci").before(b); } }, () => null);
   const { data: ok, error } = await sb.rpc("crm_ammesso");
   if (error || ok !== true) { app.innerHTML = `<div class="card"><h1>Accesso non abilitato</h1><p class="note">Aura Contatti è in prova e si apre solo alle persone abilitate. Per chiedere l'accesso scrivi a Virginia.</p></div>`; return; }
   await carica(); disegna();

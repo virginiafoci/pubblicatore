@@ -22,8 +22,11 @@
   const titolare = () => S.me?.role === "titolare" && S.me?.versione === "completa";
   const commercialistaAz = () => S.me?.role === "commercialista" && !!S.me?.azienda_id;
   const approvatore = () => S.me?.role === "approvatore";
-  const RUOLI = { collaboratore:"Collaboratore", commercialista:"Commercialista", approvatore:"Approvatore" };
-  const COSA = { collaboratore:"lavora sui clienti che gli assegni", commercialista:"vede contratti, fatture e incassi, senza poter cambiare nulla", approvatore:"vede e risponde alle richieste di approvazione" };
+  // Aura Commerciali + LinkedIn (passo 6): il titolare invita commerciali e approvatori, e ha la pagina LinkedIn
+  const titolareLi = () => S.me?.role === "titolare" && S.me?.versione === "commerciali_linkedin";
+  const TUTTI = { collaboratore:"Collaboratore", commercialista:"Commercialista", approvatore:"Approvatore", commerciale:"Commerciale" };
+  const ruoli = () => Object.fromEntries(Object.entries(TUTTI).filter(([k]) => titolareLi() ? ["commerciale", "approvatore"].includes(k) : true));
+  const COSA = { collaboratore:"lavora sui clienti che gli assegni", commercialista:"vede contratti, fatture e incassi, senza poter cambiare nulla", approvatore:"vede e risponde alle richieste di approvazione", commerciale:"usa Aura Commerciali e propone i post per LinkedIn" };
   const STATI = { da_emettere:"Da emettere", emessa:"Emessa, da incassare", incassata:"Incassata" };
   const A = { persone:[], membri:[], fatture:[], contratti:[], mese:null };
   const nomeCli = (id) => S.clients.find(c => c.id === id)?.name ?? "";
@@ -40,13 +43,13 @@
       <p class="note">Invita chi lavora con te e scegli cosa può fare. Ognuno entra con la sua email e vede solo quello che il suo ruolo permette.</p>
       <form class="az-form" id="azInvita">
         <label>Email<input name="email" type="email" required maxlength="200" placeholder="nome@azienda.it"></label>
-        <label>Ruolo<select name="ruolo" style="width:100%">${Object.entries(RUOLI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+        <label>Ruolo<select name="ruolo" style="width:100%">${Object.entries(ruoli()).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
         <div style="align-self:end"><button class="primary" type="submit">Manda l'invito</button></div>
-        <p class="note az-wide" style="margin:0">Collaboratore: ${COSA.collaboratore}. Commercialista: ${COSA.commercialista}. Approvatore: ${COSA.approvatore}.</p>
+        <p class="note az-wide" style="margin:0">${Object.keys(ruoli()).map(k => `${TUTTI[k]}: ${COSA[k]}`).map(esc).join(". ")}.</p>
       </form>
       ${A.persone.length ? `<div class="az-scroll"><table><tr><th>Persona</th><th>Ruolo</th>${cli.map(c => `<th style="text-align:center">${esc(c.name)}</th>`).join("")}<th></th></tr>
         ${A.persone.map(u => `<tr><td>${esc(u.name || u.email)}${u.name ? `<br><small style="color:var(--muted)">${esc(u.email)}</small>` : ""}</td>
-          <td><select data-az-ruolo="${u.user_id}">${Object.entries(RUOLI).map(([k, v]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+          <td><select data-az-ruolo="${u.user_id}">${Object.entries(ruoli()).map(([k, v]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${v}</option>`).join("")}</select></td>
           ${cli.map(c => `<td style="text-align:center">${u.role === "collaboratore" ? `<input type="checkbox" aria-label="${esc(c.name)}" data-az-mem="${u.user_id}|${c.id}" ${A.membri.some(x => x.user_id === u.user_id && x.client_id === c.id) ? "checked" : ""}>` : "–"}</td>`).join("")}
           <td><button class="az-del" data-az-togli="${u.user_id}" title="Togli l'accesso" aria-label="Togli l'accesso">✕</button></td></tr>`).join("")}</table></div>
         <p class="note">Per i collaboratori spunta i clienti su cui lavorano.</p>` : `<p class="note">Ancora nessuna persona invitata.</p>`}
@@ -158,17 +161,20 @@
   const VOCI = [["azPersone", "Persone", persone], ["azConti", "Conti", () => conti(false)], ["azRegistro", "Registro", registro]];
   const nav = $("nav"), bottoni = VOCI.map(([v, nome]) => { const b = document.createElement("button"); b.dataset.v = v; b.textContent = nome; b.style.display = "none"; nav?.appendChild(b); b.onclick = () => { S.view = v; render(); }; return b; });
   const comm = document.createElement("button"); comm.textContent = "Commerciale"; comm.style.display = "none"; comm.onclick = () => { location.href = "contatti.html"; }; nav?.appendChild(comm);
+  const li = document.createElement("button"); li.textContent = "LinkedIn"; li.style.display = "none"; li.onclick = () => { location.href = "linkedin.html"; }; nav?.appendChild(li);
   const orig = render;
   render = function () {
     const tit = titolare();
-    bottoni.forEach(b => b.style.display = tit ? "" : "none"); comm.style.display = tit ? "" : "none";
+    const tli = titolareLi();
+    bottoni.forEach(b => b.style.display = tit || (tli && b.dataset.v === "azPersone") ? "" : "none"); comm.style.display = tit || tli ? "" : "none";
+    li.style.display = tit || tli || S.me?.role === "admin" ? "" : "none";
     if (commercialistaAz() || approvatore()) { // accessi che vedono una sola pagina
       document.body.classList.add("az-solo"); document.body.classList.remove("hm-on");
       view().innerHTML = `<div class="card"><p class="note">Carico…</p></div>`;
       return commercialistaAz() ? conti(true) : richieste();
     }
     const voce = VOCI.find(x => x[0] === S.view);
-    if (voce && tit) {
+    if (voce && (tit || (tli && voce[0] === "azPersone"))) {
       document.body.classList.remove("hm-on");
       document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view));
       view().innerHTML = `<div class="card"><p class="note">Carico…</p></div>`;
@@ -176,5 +182,5 @@
     }
     orig();
   };
-  let giri = 0; const pronto = setInterval(() => { giri++; if (S.me) { clearInterval(pronto); if (titolare() || commercialistaAz() || approvatore()) render(); } if (giri > 60) clearInterval(pronto); }, 500);
+  let giri = 0; const pronto = setInterval(() => { giri++; if (S.me) { clearInterval(pronto); if (titolare() || titolareLi() || commercialistaAz() || approvatore() || S.me.role === "admin") render(); } if (giri > 60) clearInterval(pronto); }, 500);
 })();
