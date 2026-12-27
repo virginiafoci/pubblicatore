@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /scopri.html
+Allow: /commerciali.html
+Allow: /privacy.html
+Allow: /termini.html
+Disallow: /approva.html
+Disallow: /sistema.html
+Disallow: /scarica.html
+
+Sitemap: https://aura.socialmediare.it/sitemap.xml
