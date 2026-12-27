@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Richiesta di approvazione · Aura</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --ink:#17203a; --muted:#6b7280; --line:#e5e7ee; --blu:#2b4fd6; --bg:#f3f4f8; }
+  * { box-sizing:border-box; } body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  header { background:#141a36; color:#fff; padding:14px 18px; font-weight:700; letter-spacing:.2px; } header span { opacity:.7; font-weight:500; margin-left:6px; }
+  main { max-width:620px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:14px; }
+  h1 { font-size:22px; margin:6px 0 4px; overflow-wrap:anywhere; } .sub { color:var(--muted); font-size:14px; margin:0; }
+  .tag { display:inline-block; font-size:12px; padding:2px 10px; border-radius:99px; border:1px solid var(--line); }
+  .descr { white-space:pre-wrap; overflow-wrap:anywhere; margin:14px 0 0; font-size:16px; }
+  .all a { display:flex; align-items:center; gap:8px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; margin-top:8px; color:var(--blu); text-decoration:none; font-weight:600; overflow-wrap:anywhere; }
+  label { display:block; font-size:13px; color:var(--muted); margin-top:12px; } input, textarea { width:100%; margin-top:4px; padding:12px; border:1px solid var(--line); border-radius:12px; font:inherit; color:var(--ink); } textarea { min-height:90px; }
+  .scelte { display:grid; gap:8px; margin-top:16px; } button { font:inherit; font-weight:700; padding:14px; border-radius:14px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button.si { background:#15803d; border-color:#15803d; color:#fff; } button.no { color:#b42318; border-color:#f3c6c1; } button:disabled { opacity:.5; }
+  .esito { text-align:center; padding:26px 18px; } .esito b { display:block; font-size:20px; margin-bottom:6px; } .nota { font-size:12px; color:var(--muted); text-align:center; margin:10px 0 0; }
+  .st { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; } .st.approvata { background:#dcfce7; color:#166534; } .st.rifiutata { background:#fee2e2; color:#991b1b; } .st.modifiche { background:#e0e7ff; color:#3730a3; }
+</style>
+</head>
+<body>
+<header>aura <span>Richiesta di approvazione</span></header>
+<main id="app"><div class="card"><p class="sub">Carico la richiesta…</p></div></main>
+<script src="config.js"></script>
+<script>
+// Pagina per chi deve approvare un documento. Si apre solo con il codice nel link.
+// Tutto quello che arriva dal server (titolo, descrizione, nomi dei file) è testo scritto da persone: si mostra sempre con esc(), mai eseguito.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const app = document.getElementById("app");
+const D = new URLSearchParams(location.search).get("d") ?? "";
+const FN = `${window.CONFIG.SUPABASE_URL}/functions/v1/approvazioni`;
+const H = { "Content-Type":"application/json", apikey:window.CONFIG.SUPABASE_ANON_KEY };
+const TIPI = { preventivo:"Preventivo", documento:"Documento", spesa:"Spesa", ferie:"Ferie", altro:"Richiesta" };
+const STATI = { approvata:"Approvata", rifiutata:"Rifiutata", modifiche:"Chieste modifiche" };
+const quando = (iso) => new Date(iso).toLocaleString("it-IT", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
+const urlSicuro = (u) => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname.endsWith(".supabase.co") ? x.href : "#"; } catch { return "#"; } };
+let R = null;
+
+function vuoto(msg) { app.innerHTML = `<div class="card esito"><b>${esc(msg)}</b><p class="sub">Controlla di aver aperto il link giusto, oppure chiedi a chi te l'ha mandato di rimandartelo.</p></div>`; }
+function disegna() {
+  const testa = `<div class="card"><span class="tag">${esc(TIPI[R.tipo] ?? "Richiesta")}</span>
+    <h1>${esc(R.titolo)}</h1>
+    <p class="sub">Te lo chiede ${esc(R.richiedente)}${R.cliente ? " per " + esc(R.cliente) : ""}, il ${esc(quando(R.creata))}</p>
+    ${R.descrizione ? `<p class="descr">${esc(R.descrizione)}</p>` : ""}
+    ${R.allegati?.length ? `<div class="all">${R.allegati.map((a) => `<a href="${esc(urlSicuro(a.url))}" target="_blank" rel="noopener noreferrer">📎 ${esc(a.nome)}</a>`).join("")}</div><p class="nota" style="text-align:left">I documenti si aprono per 15 minuti: se il link scade, ricarica la pagina.</p>` : ""}
+  </div>`;
+  if (R.stato !== "in_attesa") {
+    app.innerHTML = testa + `<div class="card esito"><span class="st ${esc(R.stato)}">${esc(STATI[R.stato] ?? R.stato)}</span>
+      <p class="sub" style="margin-top:10px">Risposta di ${esc(R.risposto_da ?? R.approvatore)}${R.risposto_il ? ", il " + esc(quando(R.risposto_il)) : ""}.</p>${R.risposta ? `<p class="descr">${esc(R.risposta)}</p>` : ""}</div>`;
+    return;
+  }
+  app.innerHTML = testa + `<div class="card">
+    <label>Il tuo nome<input id="nome" maxlength="120" value="${esc(R.approvatore)}"></label>
+    <label>Commento (serve se chiedi modifiche)<textarea id="commento" maxlength="2000" placeholder="Scrivi qui cosa va cambiato o perché non approvi"></textarea></label>
+    <div class="scelte"><button class="si" data-s="approvata">Approvo</button><button data-s="modifiche">Chiedo modifiche</button><button class="no" data-s="rifiutata">Rifiuto</button></div>
+    <p class="nota">La tua risposta arriva subito a ${esc(R.richiedente)} e resta registrata con data e ora.</p></div>`;
+  app.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => rispondi(b.dataset.s));
+}
+async function rispondi(scelta) {
+  const commento = document.getElementById("commento").value.trim(), nome = document.getElementById("nome").value.trim();
+  if (scelta === "modifiche" && !commento) { document.getElementById("commento").focus(); return alert("Scrivi quali modifiche servono."); }
+  if (scelta === "rifiutata" && !confirm("Confermi che rifiuti?")) return;
+  app.querySelectorAll("button").forEach((b) => b.disabled = true);
+  try {
+    const r = await fetch(FN, { method:"POST", headers:H, body:JSON.stringify({ d:D, scelta, commento, nome }) }), j = await r.json().catch(() => ({}));
+    if (!r.ok && r.status !== 409) throw new Error(j.error || "Non sono riuscita a registrare la risposta");
+    await carica();
+  } catch (e) { alert(e.message || "Qualcosa non ha funzionato: riprova."); app.querySelectorAll("button").forEach((b) => b.disabled = false); }
+}
+async function carica() {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(D)) return vuoto("Questo link non è valido.");
+  try {
+    const r = await fetch(`${FN}?d=${encodeURIComponent(D)}`, { headers:H });
+    if (r.status === 404) return vuoto("Questa richiesta non c'è più.");
+    if (!r.ok) throw new Error();
+    R = await r.json(); disegna();
+  } catch { vuoto("Non riesco a caricare la richiesta."); }
+}
+carica();
+</script>
+</body>
+</html>

@@ -64,7 +64,7 @@
   <p class="muted" id="intro"></p>
   <div id="pushBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px"></div>
   <div id="contatore" style="display:none;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:#eef3fb;border:1px solid #c9d8f2;font-size:15px"></div>
-  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button></div>
+  <div class="tabs" id="tabs"><button type="button" data-tab="app" class="on" id="tabApp">Da approvare</button><button type="button" data-tab="prog" id="tabProg">Programmati</button><button type="button" data-tab="pub" id="tabPub">Pubblicati</button><button type="button" data-tab="doc" id="tabDoc" hidden>Documenti</button></div>
   <div id="vApp">
   <label class="muted">Il tuo nome (comparirà nell'approvazione)</label>
   <input id="name" maxlength="80" placeholder="Nome e cognome">
@@ -72,6 +72,7 @@
   </div>
   <div id="vProg" hidden><p class="muted">Post già programmati sulle pagine, in attesa di uscire.</p><div id="prog"></div></div>
   <div id="vPub" hidden><p class="muted" id="pubIntro"></p><div id="pub"></div></div>
+  <div id="vDoc" hidden><p class="muted">Documenti, preventivi e altre richieste che aspettano la tua risposta.</p><div id="doc"></div></div>
 </div>
 <script>
 const PROG = "\u2063"; // segno invisibile nel primo commento = programmato a mano
@@ -100,6 +101,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   $("vApp").hidden = b.dataset.tab !== "app";
   $("vPub").hidden = b.dataset.tab !== "pub";
   $("vProg").hidden = b.dataset.tab !== "prog";
+  $("vDoc").hidden = b.dataset.tab !== "doc";
   window.scrollTo(0, 0);
 });
 
@@ -632,6 +634,28 @@ load();
       w.setAttribute("aria-label", txt); w.querySelector("span").textContent = txt;
     } catch (_) {}
   }, 1500);
+})();
+</script>
+<script>
+// Scheda "Documenti" (27/12/2026): richieste di approvazione che non sono post (preventivi, documenti, spese, ferie).
+// Si vede solo con il link del cliente e solo se c'è almeno una richiesta. I titoli sono testo scritto da persone: si mostrano con textContent.
+(async function () {
+  try {
+    if (typeof token !== "string" || !token) return;
+    const r = await fetch(`${window.CONFIG.SUPABASE_URL}/functions/v1/approvazioni?t=${encodeURIComponent(token)}`, { headers: { apikey: window.CONFIG.SUPABASE_ANON_KEY } });
+    if (!r.ok) return;
+    const lista = (await r.json()).richieste ?? []; if (!lista.length) return;
+    const STATI = { in_attesa: "Da approvare", approvata: "Approvata", rifiutata: "Rifiutata", modifiche: "Chieste modifiche" };
+    const attesa = lista.filter((x) => x.stato === "in_attesa").length, tab = document.getElementById("tabDoc"), box = document.getElementById("doc");
+    tab.textContent = "Documenti" + (attesa ? ` (${attesa})` : ""); tab.hidden = false;
+    for (const x of lista) {
+      if (!/^[0-9a-f-]{36}$/i.test(String(x.d))) continue;
+      const a = document.createElement("a"); a.href = "documento.html?d=" + encodeURIComponent(x.d); a.className = "card"; a.style.cssText = "display:block;text-decoration:none;color:inherit;margin-bottom:10px";
+      const b = document.createElement("b"); b.textContent = String(x.titolo ?? "").slice(0, 200);
+      const s = document.createElement("div"); s.className = "muted"; s.textContent = (STATI[x.stato] ?? "") + " · " + new Date(x.creata).toLocaleDateString("it-IT", { day: "numeric", month: "long" }) + (x.stato === "in_attesa" ? " · tocca per rispondere" : "");
+      a.append(b, s); box.appendChild(a);
+    }
+  } catch (_) { /* la pagina dei post resta com'è */ }
 })();
 </script>
 </body>
