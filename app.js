@@ -621,10 +621,14 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
     clearInterval(giri);
     const fine = S.me.prova_fino ? new Date(S.me.prova_fino) : null;
     if (S.me.piano !== "prova" || !fine) return;
+    if (S.me.clienti_max) return; // piano a pagamento attivato da Virginia: nessuna barra
     const giorni = Math.ceil((fine - Date.now()) / 864e5);
+    // Aura Social: finita la prova si resta sul piano gratuito (1 cliente, Instagram e Facebook). I limiti li applica il database.
+    const social = !S.me.versione || S.me.versione === "social";
     const bar = document.createElement("div");
     bar.style.cssText = "background:#eef3fb;color:#14284b;padding:8px 14px;font-size:13px;text-align:center";
-    if (giorni > 0) bar.innerHTML = `Prova gratuita: ancora ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. Per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
+    if (giorni > 0) bar.innerHTML = `Prova gratuita: ancora ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. ${social ? "Poi resti sul piano gratuito, con un cliente su Instagram e Facebook, oppure scegli un piano." : `Per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`}`;
+    else if (social) bar.innerHTML = `Piano gratuito: un cliente, Instagram e Facebook. Per più clienti o altri canali scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
     else {
       bar.innerHTML = `La prova gratuita è finita. Per continuare a usare Aura scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
       bar.style.background = "#fdecec"; bar.style.color = "#7a1c1c";
@@ -643,7 +647,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261227k";
+const VERSIONE_MODULI = "20261227l";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",

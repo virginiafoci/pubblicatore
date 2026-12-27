@@ -2431,5 +2431,7 @@ window.AURA_EN = {"Chiudi":"Close",
 "Fino a 25":"Up to 25",
 "Fino a 50":"Up to 50",
 "Piano salvato":"Plan saved",
-"La versione e il numero di clienti di ogni azienda li attivi tu a mano. Aura Completa non ha pagamento online.":"You activate each company's version and number of clients by hand. Aura Completa has no online payment."};
+"La versione e il numero di clienti di ogni azienda li attivi tu a mano. Aura Completa non ha pagamento online.":"You activate each company's version and number of clients by hand. Aura Completa has no online payment.",
+"Poi resti sul piano gratuito, con un cliente su Instagram e Facebook, oppure scegli un piano.":"After that you stay on the free plan, with one client on Instagram and Facebook, or you choose a plan.",
+"Piano gratuito: un cliente, Instagram e Facebook. Per più clienti o altri canali scrivi a":"Free plan: one client, Instagram and Facebook. For more clients or other channels write to"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
