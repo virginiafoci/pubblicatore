@@ -76,8 +76,8 @@
   .cal button { aspect-ratio:1/1; min-height:44px; border:1px solid var(--line); background:#fff; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; color:var(--ink); padding:0; }
   .cal button.fuori { visibility:hidden; } .cal button.oggi { border-color:var(--blu); font-weight:800; } .cal button.sel { background:var(--navy); color:#fff; }
   .cal button i { font-style:normal; font-size:11px; font-weight:800; background:var(--blu); color:#fff; border-radius:999px; padding:1px 7px; } .cal button.pass i { background:var(--rosso); }
-  .voce { display:grid; grid-template-columns:130px 1fr 110px 34px; gap:6px; margin-bottom:6px; align-items:center; } .voce input { padding:10px; }
-  @media (max-width:520px){ .voce { grid-template-columns:1fr 90px 30px; } .voce [data-v="s"] { grid-column:1 / -1; } }
+  .voce { display:grid; grid-template-columns:1fr 34px; gap:6px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:12px; align-items:center; } .voce input, .voce textarea { padding:10px; }
+  .voce [data-v="s"], .voce [data-v="d"] { grid-column:1 / -1; } .voce textarea { min-height:92px; font-size:14px; line-height:1.4; }
   table.ant { width:100%; border-collapse:collapse; font-size:13px; } table.ant td, table.ant th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
   #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90vw; }
   #toast.on { opacity:1; }
@@ -507,27 +507,31 @@ async function leggiSet() {
 }
 async function formPreventivo(c) {
   const set = await leggiSet(), box = $("pForm");
-  const rigaVoce = () => `<div class="voce"><input placeholder="Servizio" data-v="s" maxlength="80"><input placeholder="Descrizione" data-v="d" maxlength="400"><input placeholder="Importo €" inputmode="decimal" data-v="p"><button type="button" class="del" data-vdel title="Togli riga" aria-label="Togli riga">✕</button></div>`;
+  const { data: ult } = await sb.from("crm_preventivi").select("pagamento").order("created_at", { ascending: false }).limit(1); const ultPag = PAG[ult?.[0]?.pagamento] ?? ult?.[0]?.pagamento ?? "";
+  const rigaVoce = () => `<div class="voce"><input placeholder="Titolo (es. Affissioni Reggio Emilia)" data-v="s" maxlength="120"><textarea placeholder="Descrizione come la scrivi al cliente, prezzo compreso" data-v="d" maxlength="3000"></textarea><input placeholder="Importo € per il totale (facoltativo)" inputmode="decimal" data-v="p"><button type="button" class="del" data-vdel title="Togli riga" aria-label="Togli riga">✕</button></div>`;
   box.innerHTML = `<form id="fPrev" style="margin-top:14px;border-top:1px solid var(--line);padding-top:6px">
     ${!set.intestazione ? `<p class="note">Nel preventivo manca la tua intestazione: la aggiungi una volta sola in “Impostazioni”.</p>` : ""}
-    <label>Oggetto<input name="oggetto" placeholder="es. Fornitura e posa" maxlength="200"></label>
+    <label>Titolo del preventivo<input name="oggetto" placeholder="es. Affissioni su Reggio Emilia" maxlength="200"></label>
+    <label>Arco temporale<input name="arco" placeholder="es. Anno ${oggi().slice(0, 4)}, oppure dal 1 al 15 marzo" maxlength="200"></label>
     ${selMand("mandante_id", null)}
-    ${S.listino.length ? `<label>Aggiungi dal listino<select id="dalListino"><option value="">scegli una voce…</option>${S.listino.map((l) => `<option value="${l.id}">${esc(l.servizio)}${l.descrizione ? " · " + esc(l.descrizione.slice(0, 50)) : ""} (${esc(euro(l.prezzo))})</option>`).join("")}</select></label>` : ""}
-    <label>Voci (una riga per servizio)</label><div id="voci">${rigaVoce()}</div><button type="button" class="btn sm" id="vPiu">+ Aggiungi voce</button>
+    ${S.listino.length ? `<label>Aggiungi dal listino<select id="dalListino"><option value="">scegli una voce…</option>${S.listino.map((l) => `<option value="${l.id}">${esc(l.servizio)}${l.descrizione ? " · " + esc(l.descrizione.replace(/\s+/g, " ").slice(0, 60)) : ""}${Number(l.prezzo) > 0 ? " (" + esc(euro(l.prezzo)) + ")" : ""}</option>`).join("")}</select></label>` : ""}
+    <label>Prestazioni (un riquadro per voce: il testo lo puoi cambiare come vuoi)</label><div id="voci">${rigaVoce()}</div><button type="button" class="btn sm" id="vPiu">+ Aggiungi voce</button>
     <div class="g2"><label>IVA %<input name="iva" inputmode="decimal" value="${esc(String(set.iva ?? 22).replace(".", ","))}"></label><label>Data<input name="data" type="date" value="${oggi()}" required></label></div>
-    <label>Pagamento<select name="pagamento"><option value="">da definire</option><option value="rimessa">Rimessa diretta</option><option value="bonifico">Bonifico bancario</option><option value="riba">Ricevuta bancaria</option></select></label>
+    <div class="g2"><label>Pagamento<input name="pagamento" list="pagList" maxlength="200" value="${esc(ultPag)}" placeholder="es. Rb 30 gg fm sul consumato"><datalist id="pagList"><option value="Rb 30 gg fm sul consumato"><option value="Rimessa diretta"><option value="Bonifico bancario"><option value="Ricevuta bancaria 30 gg fm"></datalist></label>
+    <label>Validità offerta<input name="validita" maxlength="200" value="${esc((set.validita_giorni || 30) + " giorni")}"></label></div>
     <label>Note per il cliente (facoltative)<textarea name="note"></textarea></label>
-    <div class="tot" style="margin-top:10px"><div><b id="tImp">0,00 €</b><span>imponibile</span></div><div><b id="tTot">0,00 €</b><span>totale con IVA</span></div></div>
+    <div class="tot" style="margin-top:10px"><div><b id="tImp">0,00 €</b><span>corrispettivo (IVA esclusa)</span></div><div><b id="tTot">0,00 €</b><span>totale con IVA</span></div></div>
     <div class="row" style="margin-top:12px"><button class="btn p sm">Genera preventivo in Word</button><button type="button" class="btn sm" id="pAnnulla">Annulla</button></div></form>`;
-  const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0 })).filter((v) => v.servizio || v.descrizione);
+  const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0, ...(r.dataset.foto ? { foto: r.dataset.foto } : {}) })).filter((v) => v.servizio || v.descrizione);
+  const mettiFoto = (r, f) => { r.querySelector("[data-vf]")?.remove(); if (!fotoOk(f)) { delete r.dataset.foto; return; } r.dataset.foto = f; r.insertAdjacentHTML("beforeend", `<div data-vf style="grid-column:1 / -1;display:flex;align-items:center;gap:10px"><img src="${esc(f)}" alt="Foto della voce" style="height:64px;border-radius:8px"><span class="note" style="margin:0">Questa foto esce di fianco alla voce.</span><button type="button" class="btn sm" data-vfdel>Togli foto</button></div>`); };
   const calcola = () => { const iva = num(box.querySelector('[name=iva]').value) ?? 0; const imp = voci().reduce((s, v) => s + (Number.isFinite(v.quantita * v.prezzo) ? v.quantita * v.prezzo : 0), 0); $("tImp").textContent = euro(imp); $("tTot").textContent = euro(imp * (1 + (Number.isFinite(iva) ? iva : 0) / 100)); return { imp, iva }; };
   box.oninput = calcola;
-  box.onclick = (e) => { if (e.target.closest("[data-vdel]")) { if (box.querySelectorAll(".voce").length > 1) e.target.closest(".voce").remove(); calcola(); } };
+  box.onclick = (e) => { if (e.target.closest("[data-vfdel]")) return mettiFoto(e.target.closest(".voce"), null); if (e.target.closest("[data-vdel]")) { if (box.querySelectorAll(".voce").length > 1) e.target.closest(".voce").remove(); calcola(); } };
   $("vPiu").onclick = () => { $("voci").insertAdjacentHTML("beforeend", rigaVoce()); };
   if ($("dalListino")) $("dalListino").onchange = (e) => { const l = S.listino.find((x) => x.id === e.target.value); e.target.value = ""; if (!l) return;
     let r = [...box.querySelectorAll(".voce")].find((x) => !x.querySelector('[data-v="s"]').value && !x.querySelector('[data-v="d"]').value && !x.querySelector('[data-v="p"]').value);
     if (!r) { $("voci").insertAdjacentHTML("beforeend", rigaVoce()); r = $("voci").lastElementChild; }
-    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = String(l.prezzo).replace(".", ","); calcola(); };
+    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = Number(l.prezzo) > 0 ? String(l.prezzo).replace(".", ",") : ""; mettiFoto(r, l.foto); calcola(); };
   $("pAnnulla").onclick = () => { box.innerHTML = ""; };
   $("fPrev").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), v = voci(), { imp, iva } = calcola();
@@ -535,7 +539,7 @@ async function formPreventivo(c) {
     if (v.some((x) => !Number.isFinite(x.quantita) || !Number.isFinite(x.prezzo)) || !Number.isFinite(iva)) return toast("Controlla importi e IVA: devono essere numeri");
     const anno = f.data.slice(0, 4);
     const { count } = await sb.from("crm_preventivi").select("id", { count: "exact", head: true }).gte("data", anno + "-01-01").lte("data", anno + "-12-31");
-    const riga = { contatto_id: c.id, numero: `${anno}/${String((count || 0) + 1).padStart(3, "0")}`, data: f.data, oggetto: f.oggetto.trim() || null, voci: v, iva, imponibile: Math.round(imp * 100) / 100, totale: Math.round(imp * (1 + iva / 100) * 100) / 100, note: f.note.trim() || null, pagamento: f.pagamento || null, mandante_id: f.mandante_id || null };
+    const riga = { contatto_id: c.id, numero: `${anno}/${String((count || 0) + 1).padStart(3, "0")}`, data: f.data, oggetto: f.oggetto.trim() || null, voci: v, iva, imponibile: Math.round(imp * 100) / 100, totale: Math.round(imp * (1 + iva / 100) * 100) / 100, note: f.note.trim() || null, pagamento: f.pagamento.trim() || null, arco: f.arco.trim() || null, validita: f.validita.trim() || null, mandante_id: f.mandante_id || null };
     const { data: p, error } = await sb.from("crm_preventivi").insert(riga).select().single();
     if (error) return toast("Non sono riuscita a salvare il preventivo");
     await sb.from("crm_eventi").insert({ contatto_id: c.id, tipo: "proposta", data: f.data, descrizione: `Preventivo n. ${p.numero}${p.oggetto ? ": " + p.oggetto : ""}`, importo: p.imponibile, mandante_id: p.mandante_id || null });
@@ -545,46 +549,71 @@ async function formPreventivo(c) {
 }
 const fiscali = (c) => { const df = String(c.dati_fiscali ?? ""), pesca = (re) => (df.match(re) || [])[1]?.trim() || ""; const sp = pesca(/(?:SDI|PEC)[^:\s]*[:\s]*([^\s·]+)/i), pec = /@/.test(sp) ? sp : "";
   return { piva: pesca(/P\.?\s?IVA[:\s]*([A-Z]{0,2}\d{8,13})/i), cf: pesca(/C\.?\s?F\.?[:\s]*([A-Z0-9]{11,16})/i), pec, sdi: pec ? "" : sp }; };
+// Preventivo sul modello "tabella": titolo, oggetto, arco temporale, prestazioni, corrispettivo, pagamento, validità, saluti ed estremi per la fatturazione.
+const PAG = { rimessa: "Rimessa diretta", bonifico: "Bonifico bancario", riba: "Ricevuta bancaria" };
+const soldi = (n) => Number(n || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fotoOk = (f) => typeof f === "string" && /^data:image\/(jpeg|png);base64,/.test(f) ? f : null;
+// rimpicciolisce una foto scelta dal telefono o dal computer (lato lungo 560 px, JPEG)
+const fotoDaFile = (file) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, 560 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("foto")); }; im.src = u; });
+const righeDi = (s) => String(s ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+function datiPrev(p, c, set) {
+  const fx = fiscali(c), imp = Number(p.imponibile || 0); let prima = null;
+  const voci = (p.voci ?? []).map((v) => { const tit = String(v.servizio || "").trim(), mostra = tit && tit.toLowerCase() !== prima; if (tit) prima = tit.toLowerCase(); const tot = Number(v.quantita || 1) * Number(v.prezzo || 0);
+    return { titolo: mostra ? tit.toUpperCase() : "", righe: righeDi(v.descrizione), importo: tot > 0 ? "€ " + soldi(tot) : "", foto: fotoOk(v.foto) }; });
+  return { titolo: String(p.oggetto || set.titolo_doc || "Preventivo").toUpperCase(), oggetto: "Preventivo del " + new Date(p.data + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+    arco: p.arco || "", voci, perc: Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 }), corr: imp > 0 ? `€ ${soldi(imp)} + IVA` : "",
+    pagamento: PAG[p.pagamento] ?? p.pagamento ?? "", validita: p.validita ?? `${set.validita_giorni || 30} giorni`, note: righeDi(p.note), clausole: righeDi(set.note_finali),
+    cliente: [c.azienda || c.nome, c.azienda && c.nome !== c.azienda ? "c.a. " + c.nome : "", [c.indirizzo, c.citta].filter(Boolean).join(" - ")].filter(Boolean),
+    firma: [set.produttore, ...righeDi(set.dati)].filter(Boolean),
+    estremi: [["RAGIONE SOCIALE", c.azienda || ""], ["Via Sede legale", c.indirizzo || ""], ["Cap - Città - provincia", c.citta || ""], ["Partita Iva e codice fiscale", [fx.piva, fx.cf].filter(Boolean).join(" - ")], ["IBAN completo", ""], ["Indirizzo PEC", fx.pec || ""]],
+    conFoto: voci.some((v) => v.foto),
+    file: `Preventivo ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}` };
+}
+const logoImg = (src) => new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = src; });
 async function scaricaPdf(p, c) {
   if (!p) return;
   try { await carica_script("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"); await carica_script("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"); } catch (_) { return toast("Non riesco a preparare il PDF: controlla la connessione"); }
-  const set = await leggiSet(), d = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), fx = fiscali(c), L = 15, R = 195;
-  const soldi = (n) => Number(n || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const t = (s, x, y, o = {}) => { d.setFont("helvetica", o.b ? "bold" : "normal"); d.setFontSize(o.size ?? 10); d.setTextColor(o.grigio ? 90 : 20); d.text(Array.isArray(s) ? s : String(s ?? ""), x, y, { align: o.align, maxWidth: o.max }); };
-  let y = 22, conLogo = false;
-  if (set.logo) { try { const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = set.logo; }); const k = Math.min(45 / im.width, 24 / im.height); d.addImage(set.logo, "PNG", L, 12, im.width * k, im.height * k, undefined, "FAST"); conLogo = true; } catch (_) {} }
-  if (!conLogo) t(set.intestazione || "", L, y, { b: true, size: 15, max: 85 });
-  t("DATA", L, 46, { size: 7, grigio: true }); t(dataIt(p.data), L + 20, 46);
-  t("VENDITORE", L, 52, { size: 7, grigio: true }); t(set.produttore || "", L + 20, 52, { max: 65 });
-  t(`${(set.titolo_doc || "Preventivo").toUpperCase()} N. ${p.numero}`, L, 62, { b: true, size: 11, max: 88 });
-  if (p.oggetto) t("Oggetto: " + p.oggetto, L, 68, { size: 9, max: 88 });
-  d.setDrawColor(40); d.setLineWidth(0.25); d.rect(108, 12, R - 108, 62);
-  t("Spett.le", 111, 19, { b: true }); t(c.azienda || c.nome, 127, 19, { b: true, size: 11, max: 66 });
-  const rr = [["REF.", c.azienda && c.nome !== c.azienda ? c.nome : ""], ["", [c.indirizzo, c.citta].filter(Boolean).join(" - ")], ["TEL.", c.telefono], ["MAIL", c.email], ["PEC", fx.pec], ["P. IVA", fx.piva], ["C.F.", fx.cf], ["SDI", fx.sdi]];
-  rr.forEach(([e, v], i) => { const yy = 27 + i * 6; if (e) t(e, 111, yy, { size: 7, grigio: true }); t(v || "", e ? 124 : 111, yy, { size: 9, max: e ? 69 : 82 }); });
-  const voci = p.voci ?? [], vuote = Math.max(2, 8 - voci.length), ivaE = Number(p.totale) - Number(p.imponibile), perc = Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 });
-  d.autoTable({ startY: 80, margin: { left: L, right: 210 - R }, theme: "grid", styles: { font: "helvetica", fontSize: 10, textColor: 20, lineColor: 40, lineWidth: 0.25, cellPadding: 2.6, minCellHeight: 9 },
-    headStyles: { fillColor: [255, 255, 255], textColor: 20, fontStyle: "bold", halign: "center" }, columnStyles: { 0: { cellWidth: 40 }, 2: { cellWidth: 34, halign: "right" } },
-    head: [["SERVIZIO", "DESCRIZIONE", "IMPORTO (euro)"]],
-    body: [...voci.map((v) => [v.servizio || "", (v.descrizione || "") + (Number(v.quantita) > 1 ? ` (${Number(v.quantita).toLocaleString("it-IT")} x ${soldi(v.prezzo)})` : ""), soldi(Number(v.quantita || 1) * Number(v.prezzo || 0))]),
-      ...Array.from({ length: vuote }, () => ["", "", ""]),
-      ["", { content: "TOTALE IMPONIBILE", styles: { halign: "right" } }, soldi(p.imponibile)], ["", { content: `IVA ${perc}%`, styles: { halign: "right" } }, soldi(ivaE)],
-      ["", { content: "TOTALE", styles: { halign: "right", fontStyle: "bold" } }, { content: soldi(p.totale), styles: { fontStyle: "bold" } }]] });
-  y = d.lastAutoTable.finalY;
-  d.rect(L, y, R - L, 20);
-  [["rimessa", "RIMESSA DIRETTA"], ["bonifico", "BONIFICO BANCARIO" + (set.banca ? "   " + set.banca : "")], ["riba", "RICEVUTA BANCARIA   IBAN ______________________________"]].forEach(([k, e], i) => { const yy = y + 5.5 + i * 5.5; d.rect(L + 3, yy - 2.6, 3, 3); if (p.pagamento === k) { d.line(L + 3, yy - 2.6, L + 6, yy + 0.4); d.line(L + 6, yy - 2.6, L + 3, yy + 0.4); } t(e, L + 8, yy, { size: 8.5 }); });
-  y += 25;
-  const righe = (s) => String(s ?? "").split(/\r?\n/).filter((x) => x.trim());
-  d.setFont("helvetica", "normal");
-  [...righe(set.note_finali), `Valido fino al ${dataIt(piu(Number(set.validita_giorni || 30), p.data))}.`].forEach((r) => { d.setFontSize(7.5); const l = d.splitTextToSize(r, R - L); t(l, L, y, { size: 7.5, grigio: true }); y += l.length * 3.4; });
-  righe(p.note).forEach((r) => { d.setFontSize(10); const l = d.splitTextToSize(r, R - L); t(l, L, y + 3, { size: 10 }); y += l.length * 4.6 + 1; });
-  if (y > 250) { d.addPage(); y = 20; }
-  y = Math.max(y + 18, 240);
-  t(set.produttore || "", L + 42, y - 2, { align: "center", size: 11 }); d.line(L, y, L + 85, y); d.line(110, y, R, y);
-  t("IL VENDITORE", L + 2, y + 4, { size: 7, grigio: true }); t("IL CLIENTE", 112, y + 4, { size: 7, grigio: true });
-  const pie = righe(set.dati).join(" - "); if (pie) { const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFontSize(7); t(d.splitTextToSize(pie, R - L), 105, 287, { size: 7, grigio: true, align: "center" }); } }
-  const nomeFile = `${set.titolo_doc || "Preventivo"} ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}.pdf`;
-  const blob = d.output("blob"), file = typeof File === "function" ? new File([blob], nomeFile, { type: "application/pdf" }) : null;
+  const set = await leggiSet(), d = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), X = datiPrev(p, c, set), L = 22, R = 188, M = 105;
+  // carattere con il simbolo dell'euro; se non si carica, ripiego su quello di serie e scrivo "Euro"
+  let F = "helvetica", pul = (s) => String(s ?? "").replace(/€/g, "Euro").replace(/[”“]/g, '"').replace(/[’‘]/g, "'").replace(/[–—]/g, "-");
+  try { const b64 = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error("font"); const a = new Uint8Array(await r.arrayBuffer()); let s = ""; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+    const [n, b] = await Promise.all([b64("aura-sans-regular.ttf"), b64("aura-sans-bold.ttf")]);
+    d.addFileToVFS("aura-sans.ttf", n); d.addFont("aura-sans.ttf", "AuraSans", "normal"); d.addFileToVFS("aura-sans-b.ttf", b); d.addFont("aura-sans-b.ttf", "AuraSans", "bold"); F = "AuraSans"; pul = (s) => String(s ?? ""); } catch (_) {}
+  const t = (s, x, y, o = {}) => { d.setFont(F, o.b ? "bold" : "normal"); d.setFontSize(o.size ?? 10); d.setTextColor(20); d.text(Array.isArray(s) ? s.map(pul) : pul(s), x, y, { align: o.align, maxWidth: o.max }); };
+  let y = 16, conLogo = false;
+  if (set.logo) { try { const im = await logoImg(set.logo), k = Math.min(46 / im.width, 34 / im.height), w = im.width * k, h = im.height * k; d.addImage(set.logo, "PNG", M - w / 2, y, w, h, undefined, "FAST"); y += h + 9; conLogo = true; } catch (_) {} }
+  if (!conLogo) { t(set.intestazione || "", M, y + 6, { b: true, size: 15, align: "center" }); y += 18; }
+  t("Spett.le", M, y, { b: true, align: "center" }); y += 5.5;
+  X.cliente.forEach((r, i) => { t(r, M, y, { b: i === 0, size: i === 0 ? 11 : 9.5, align: "center", max: R - L }); y += 5; });
+  y += 7;
+  const g = { fontStyle: "bold" }, fine = 0.25, n = X.voci.length, wF = X.conFoto ? 44 : 27;
+  for (const v of X.voci) if (v.foto) { try { const im = await logoImg(v.foto), w = wF - 3, h = Math.min(40, w * im.height / im.width); v.fw = h * im.width / im.height; v.fh = h; } catch (_) { v.foto = null; } }
+  const corpo = [[{ content: pul(X.titolo), colSpan: 3, styles: { halign: "center", ...g } }],
+    [{ content: "OGGETTO", styles: g }, { content: pul(X.oggetto), colSpan: 2, styles: g }],
+    [{ content: "ARCO TEMPORALE", styles: g }, { content: pul(X.arco), colSpan: 2, styles: g }],
+    ...X.voci.flatMap((v, i) => { const lw = (ult) => ({ top: 0, bottom: ult && i === n - 1 ? fine : 0, left: fine, right: fine }), righe = [];
+      if (v.titolo) righe.push([{ content: pul(v.titolo), styles: { halign: "center", ...g, lineWidth: lw(false), cellPadding: { top: i ? 4 : 2, bottom: 1, left: 2, right: 2 } } }, { content: "", styles: { lineWidth: lw(false) } }]);
+      righe.push([{ content: pul(v.righe.join("\n")), styles: { ...g, lineWidth: lw(true), cellPadding: { top: 1.5, bottom: i === n - 1 ? 5 : 2.5, left: 2, right: 2 } } }, { content: pul(v.importo), foto: v.foto ? v : null, styles: { halign: "right", lineWidth: lw(true), minCellHeight: v.foto ? v.fh + (v.importo ? 9 : 4) : 0 } }]);
+      return righe; }),
+    [{ content: `CORRISPETTIVO\n(IVA esclusa al ${X.perc} %)`, styles: g }, { content: pul(X.corr), styles: g }, ""],
+    [{ content: "PAGAMENTO", styles: g }, { content: pul(X.pagamento), colSpan: 2 }],
+    [{ content: "VALIDITA' OFFERTA", styles: g }, { content: pul(X.validita), colSpan: 2 }],
+    ...(X.note.length ? [[{ content: "NOTE", styles: g }, { content: pul(X.note.join("\n")), colSpan: 2 }]] : [])];
+  // la cella "PRESTAZIONI" copre tutte le righe delle voci
+  const iPrest = 3, quante = corpo.length - iPrest - 3 - (X.note.length ? 1 : 0);
+  corpo[iPrest].unshift({ content: "PRESTAZIONI", rowSpan: quante, styles: { ...g, valign: "top" } });
+  d.autoTable({ startY: y, margin: { left: L, right: 210 - R, bottom: 18 }, theme: "grid", rowPageBreak: "avoid", styles: { font: F, fontSize: 9.5, textColor: 20, lineColor: 20, lineWidth: fine, cellPadding: 1.6, valign: "top", overflow: "linebreak" },
+    columnStyles: { 0: { cellWidth: X.conFoto ? 40 : 46 }, 2: { cellWidth: wF } }, body: corpo,
+    didDrawCell: (h) => { const v = h.cell.raw?.foto; if (!v || h.section !== "body") return; try { d.addImage(v.foto, /png/.test(v.foto.slice(0, 20)) ? "PNG" : "JPEG", h.cell.x + (h.cell.width - v.fw) / 2, h.cell.y + (v.importo ? 7 : 1.5), v.fw, v.fh, undefined, "FAST"); } catch (_) {} } });
+  y = d.lastAutoTable.finalY + 6;
+  const spazio = (h) => { if (y + h > 280) { d.addPage(); y = 22; } };
+  X.clausole.forEach((r) => { d.setFont(F, "normal"); d.setFontSize(8); const l = d.splitTextToSize(pul(r), R - L); spazio(l.length * 3.6); t(l, L, y, { size: 8 }); y += l.length * 3.6; });
+  spazio(8 + X.firma.length * 5); y += 6; t("Cordiali saluti:", L + 2, y, { b: true }); y += 5; X.firma.forEach((r) => { t(r, L + 3, y); y += 4.8; });
+  spazio(16 + X.estremi.length * 11); y = Math.max(y + 14, d.getNumberOfPages() === 1 && y < 200 ? 200 : y + 14);
+  t("ESTREMI PER LA FATTURAZIONE:", L, y, { b: true, size: 9 }); y += 10;
+  d.setDrawColor(20); d.setLineWidth(0.2);
+  X.estremi.forEach(([e, v]) => { t(e + (v ? ":  " : ""), L, y, { size: 9 }); if (v) { d.setFont(F, "normal"); d.setFontSize(9); const w = d.getTextWidth(pul(e + ":  ")); t(v, L + w, y, { b: true, size: 9, max: R - L - w }); } d.line(L, y + 2.2, R, y + 2.2); y += 10; });
+  const nomeFile = X.file + ".pdf", blob = d.output("blob"), file = typeof File === "function" ? new File([blob], nomeFile, { type: "application/pdf" }) : null;
   if (file && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: nomeFile }); return; } catch (e) { if (e?.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeFile; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("PDF scaricato: lo puoi allegare su WhatsApp o in una mail");
@@ -592,63 +621,41 @@ async function scaricaPdf(p, c) {
 async function scaricaWord(p, c) {
   if (!p) return;
   try { await carica_script("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"); } catch (_) { return toast("Non riesco a preparare il file Word: controlla la connessione"); }
-  const set = await leggiSet(), D = window.docx;
-  const T = (t, o = {}) => new D.TextRun({ text: String(t ?? ""), bold: !!o.b, size: o.size ?? 20, color: o.colore, font: "Arial" });
-  const P = (figli, o = {}) => new D.Paragraph({ alignment: o.destra ? D.AlignmentType.RIGHT : o.centro ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, spacing: { before: o.prima ?? 0, after: o.dopo ?? 60 }, children: Array.isArray(figli) ? figli : [typeof figli === "string" ? T(figli, o) : figli] });
-  const righe = (t) => String(t ?? "").split(/\r?\n/).filter((x) => x.trim());
-  const nero = { style: D.BorderStyle.SINGLE, size: 6, color: "222222" }, niente = { style: D.BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const tutti = { top: nero, bottom: nero, left: nero, right: nero }, nessuno = { top: niente, bottom: niente, left: niente, right: niente };
-  const W = 10206, mar = { top: 70, bottom: 70, left: 110, right: 110 };
-  const cella = (figli, larg, o = {}) => new D.TableCell({ borders: o.bordi ?? tutti, width: { size: larg, type: D.WidthType.DXA }, margins: o.mar ?? mar, columnSpan: o.span, verticalAlign: D.VerticalAlign.CENTER, children: figli });
-  // dati fiscali del cliente, letti dal campo unico
-  const df = String(c.dati_fiscali ?? ""), pesca = (re) => (df.match(re) || [])[1]?.trim() || "";
-  const piva = pesca(/P\.?\s?IVA[:\s]*([A-Z]{0,2}\d{8,13})/i), cf = pesca(/C\.?\s?F\.?[:\s]*([A-Z0-9]{11,16})/i), sdiPec = pesca(/(?:SDI|PEC)[^:\s]*[:\s]*([^\s·]+)/i);
-  const pec = /@/.test(sdiPec) ? sdiPec : "", sdi = pec ? "" : sdiPec;
-  const riga = (et, val) => P([T(et + " ", { size: 16, colore: "555555" }), T(val || "", { size: 20 })], { dopo: 50 });
-  // logo oppure intestazione
-  let testa = [P(set.intestazione || "", { b: true, size: 30, dopo: 80 })];
+  const set = await leggiSet(), D = window.docx, X = datiPrev(p, c, set);
+  const T = (t, o = {}) => new D.TextRun({ text: String(t ?? ""), bold: !!o.b, size: o.size ?? 19, font: "Arial" });
+  const P = (figli, o = {}) => new D.Paragraph({ alignment: o.destra ? D.AlignmentType.RIGHT : o.centro ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, keepNext: !!o.tieni, keepLines: !!o.tieni, spacing: { before: o.prima ?? 0, after: o.dopo ?? 0 }, border: o.riga ? { bottom: { style: D.BorderStyle.SINGLE, size: 4, color: "222222", space: 2 } } : undefined, children: Array.isArray(figli) ? figli : [T(figli, o)] });
+  const nero = { style: D.BorderStyle.SINGLE, size: 4, color: "111111" }, niente = { style: D.BorderStyle.NIL, size: 0, color: "FFFFFF" };
+  const lc = X.conFoto ? [2300, 4700, 2500] : [2700, 5300, 1500], W = lc[0] + lc[1] + lc[2];
+  for (const v of X.voci) if (v.foto) { try { const bin = atob(v.foto.split(",")[1]), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); const im = await logoImg(v.foto), k = Math.min(150 / im.width, 150 / im.height);
+      v.img = new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { before: 40, after: 80 }, children: [new D.ImageRun({ data: u8, transformation: { width: Math.round(im.width * k), height: Math.round(im.height * k) } })] }); } catch (_) {} }
+  const cella = (figli, k, o = {}) => new D.TableCell({ borders: { top: o.su === false ? niente : nero, bottom: o.giu === false ? niente : nero, left: nero, right: nero }, width: { size: o.span ? lc.slice(k, k + o.span).reduce((a, b) => a + b, 0) : lc[k], type: D.WidthType.DXA }, columnSpan: o.span, verticalMerge: o.unisci, margins: { top: 50, bottom: 50, left: 100, right: 100 }, children: figli.length ? figli : [P("")] });
+  const etich = (t) => righeDi(t).map((r) => P(r, { b: true }));
+  const n = X.voci.length;
+  const rVoci = X.voci.map((v, i) => new D.TableRow({ cantSplit: true, children: [
+    cella(i === 0 ? [P("PRESTAZIONI", { b: true })] : [], 0, { unisci: i === 0 ? D.VerticalMergeType.RESTART : D.VerticalMergeType.CONTINUE }),
+    cella([...(v.titolo ? [P(v.titolo, { b: true, centro: true, prima: i ? 120 : 0, dopo: 160 })] : []), ...v.righe.map((r) => P(r, { b: true, dopo: 40 })), ...(i === n - 1 ? [P("", { dopo: 160 })] : [])], 1, { su: i === 0, giu: i === n - 1 }),
+    cella([...(v.titolo ? [P("", { prima: i ? 120 : 0, dopo: 160 })] : []), ...(v.importo || !v.img ? [P(v.importo, { destra: true })] : []), ...(v.img ? [v.img] : [])], 2, { su: i === 0, giu: i === n - 1 })] }));
+  const tab = new D.Table({ width: { size: W, type: D.WidthType.DXA }, columnWidths: lc, alignment: D.AlignmentType.CENTER, rows: [
+    new D.TableRow({ children: [cella([P(X.titolo, { b: true, centro: true })], 0, { span: 3 })] }),
+    new D.TableRow({ children: [cella(etich("OGGETTO"), 0), cella([P(X.oggetto, { b: true })], 1, { span: 2 })] }),
+    new D.TableRow({ children: [cella(etich("ARCO TEMPORALE"), 0), cella([P(X.arco, { b: true })], 1, { span: 2 })] }),
+    ...rVoci,
+    new D.TableRow({ children: [cella(etich(`CORRISPETTIVO\n(IVA esclusa al ${X.perc} %)`), 0), cella([P(X.corr, { b: true })], 1), cella([P("")], 2)] }),
+    new D.TableRow({ children: [cella(etich("PAGAMENTO"), 0), cella([P(X.pagamento)], 1, { span: 2 })] }),
+    new D.TableRow({ children: [cella(etich("VALIDITA' OFFERTA"), 0), cella([P(X.validita)], 1, { span: 2 })] }),
+    ...(X.note.length ? [new D.TableRow({ children: [cella(etich("NOTE"), 0), cella(X.note.map((r) => P(r)), 1, { span: 2 })] })] : []) ] });
+  let testa = [P(set.intestazione || "", { b: true, size: 30, centro: true, dopo: 240 })];
   if (set.logo) { try { const bin = atob(set.logo.split(",")[1]), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-      const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = set.logo; }); const k = Math.min(170 / im.width, 90 / im.height);
-      testa = [new D.Paragraph({ spacing: { after: 120 }, children: [new D.ImageRun({ data: u8, transformation: { width: Math.round(im.width * k), height: Math.round(im.height * k) } })] })]; } catch (_) {} }
-  const titolo = (set.titolo_doc || "Preventivo").toUpperCase();
-  const sinistra = [...testa, riga("DATA", dataIt(p.data)), riga("VENDITORE", set.produttore || ""), P([T(`${titolo} N. `, { b: true, size: 22 }), T(p.numero, { b: true, size: 22 })], { prima: 120, dopo: 40 }), ...(p.oggetto ? [P("Oggetto: " + p.oggetto, { size: 18 })] : [])];
-  const destra = [P([T("Spett.le ", { b: true }), T(c.azienda || c.nome, { b: true, size: 22 })], { dopo: 50 }),
-    ...(c.azienda && c.nome !== c.azienda ? [riga("REF.", c.nome)] : [riga("REF.", "")]),
-    P([c.indirizzo, c.citta].filter(Boolean).join(" - ") || "", { dopo: 50 }),
-    riga("TEL.", c.telefono), riga("MAIL", c.email), riga("PEC", pec), riga("P. IVA", piva), riga("C.F.", cf), riga("SDI", sdi)];
-  const tTesta = new D.Table({ width: { size: W, type: D.WidthType.DXA }, columnWidths: [5000, 300, 4906], rows: [new D.TableRow({ children: [cella(sinistra, 5000, { bordi: nessuno }), cella([P("")], 300, { bordi: nessuno }), cella(destra, 4906)] })] });
-  const lc = [2300, 6106, 1800];
-  const cT = (t, k, o = {}) => cella([P(String(t ?? ""), { centro: o.testa, destra: k === 2 && !o.testa, b: o.b || o.testa, size: o.size ?? 20, dopo: 0 })], lc[k], { mar: { top: 110, bottom: 110, left: 110, right: 110 } });
-  const voci = p.voci ?? [], vuote = Math.max(2, 8 - voci.length);
-  const ivaE = Number(p.totale) - Number(p.imponibile), perc = Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 });
-  const tVoci = new D.Table({ width: { size: W, type: D.WidthType.DXA }, columnWidths: lc, rows: [
-    new D.TableRow({ tableHeader: true, children: ["SERVIZIO", "DESCRIZIONE", "IMPORTO €"].map((t, k) => cT(t, k, { testa: true })) }),
-    ...voci.map((v) => new D.TableRow({ children: [cT(v.servizio || "", 0), cT((v.descrizione || "") + (Number(v.quantita) > 1 ? ` (${Number(v.quantita).toLocaleString("it-IT")} x ${euro(v.prezzo)})` : ""), 1), cT(euro(Number(v.quantita || 1) * Number(v.prezzo || 0)), 2)] })),
-    ...Array.from({ length: vuote }, () => new D.TableRow({ children: [cT("", 0), cT("", 1), cT("", 2)] })),
-    new D.TableRow({ children: [cT("", 0), cella([P("TOTALE IMPONIBILE", { destra: true, size: 22, dopo: 0 })], lc[1]), cT(euro(p.imponibile), 2)] }),
-    new D.TableRow({ children: [cT("", 0), cella([P(`IVA ${perc}%`, { destra: true, size: 22, dopo: 0 })], lc[1]), cT(euro(ivaE), 2)] }),
-    new D.TableRow({ children: [cT("", 0), cella([P("TOTALE", { destra: true, b: true, size: 22, dopo: 0 })], lc[1]), cT(euro(p.totale), 2, { b: true, size: 22 })] }),
-    new D.TableRow({ children: [cella([
-      P(`${p.pagamento === "rimessa" ? "☒" : "☐"} RIMESSA DIRETTA`, { size: 18, dopo: 50 }),
-      P(`${p.pagamento === "bonifico" ? "☒" : "☐"} BONIFICO BANCARIO${set.banca ? "   " + set.banca : ""}`, { size: 18, dopo: 50 }),
-      P(`${p.pagamento === "riba" ? "☒" : "☐"} RICEVUTA BANCARIA   IBAN ______________________________`, { size: 18, dopo: 0 })], W, { span: 3 })] }),
-  ] });
-  const tFirme = new D.Table({ width: { size: W, type: D.WidthType.DXA }, columnWidths: [4900, 406, 4900], rows: [
-    new D.TableRow({ children: [cella([P(set.produttore || "", { centro: true, size: 22, dopo: 40 })], 4900, { bordi: { ...nessuno, bottom: nero } }), cella([P("")], 406, { bordi: nessuno }), cella([P("", { dopo: 40 })], 4900, { bordi: { ...nessuno, bottom: nero } })] }),
-    new D.TableRow({ children: [cella([P("IL VENDITORE", { size: 16, colore: "555555", dopo: 0 })], 4900, { bordi: nessuno }), cella([P("")], 406, { bordi: nessuno }), cella([P("IL CLIENTE", { size: 16, colore: "555555", dopo: 0 })], 4900, { bordi: nessuno })] })] });
-  const scad = piu(Number(set.validita_giorni || 30), p.data);
-  const doc = new D.Document({ sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, right: 850, bottom: 850, left: 850 } } },
-    footers: righe(set.dati).length ? { default: new D.Footer({ children: [P(righe(set.dati).join(" - "), { centro: true, size: 15, colore: "555555", dopo: 0 })] }) } : undefined,
-    children: [
-      tTesta, P("", { dopo: 120 }), tVoci,
-      ...righe(set.note_finali).map((r) => P(r, { size: 15, colore: "555555", prima: 60, dopo: 0 })),
-      P(`Valido fino al ${dataIt(scad)}.`, { size: 15, colore: "555555", prima: 60, dopo: 60 }),
-      ...righe(p.note).map((r) => P(r, { size: 20 })),
-      P("", { dopo: 300 }), tFirme,
-    ] }] });
+      const im = await logoImg(set.logo), k = Math.min(175 / im.width, 130 / im.height);
+      testa = [new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 240 }, children: [new D.ImageRun({ data: u8, transformation: { width: Math.round(im.width * k), height: Math.round(im.height * k) } })] })]; } catch (_) {} }
+  const doc = new D.Document({ sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 900, right: 1200, bottom: 900, left: 1200 } } }, children: [
+    ...testa, P("Spett.le", { b: true, centro: true, dopo: 60 }), ...X.cliente.map((r, i) => P(r, { b: i === 0, size: i === 0 ? 22 : 19, centro: true, dopo: 30 })), P("", { dopo: 300 }),
+    tab, ...X.clausole.map((r, i) => P(r, { size: 16, prima: i ? 0 : 120 })),
+    P("Cordiali saluti:", { b: true, prima: 400, dopo: 40 }), ...X.firma.map((r) => P(" " + r, { dopo: 20 })),
+    P("ESTREMI PER LA FATTURAZIONE:", { b: true, size: 18, prima: 1400, dopo: 300, tieni: true }),
+    ...X.estremi.map(([e, v]) => P([T(e + (v ? ":  " : ""), { size: 18 }), T(v, { size: 18, b: true })], { riga: true, dopo: 260, tieni: true })) ] }] });
   const blob = await D.Packer.toBlob(doc);
-  const nomeFile = `Preventivo ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}.docx`;
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeFile; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = X.file + ".docx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("Preventivo scaricato: aprilo in Word per aggiungere o cambiare quello che vuoi");
 }
 
@@ -678,10 +685,11 @@ async function impostazioni(n) {
     <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui: potrai dividere fatturato, preventivi e provvigioni per ognuna. Se ne hai una sola puoi lasciare vuoto.</p>
       ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>
-    <div class="card"><h1>Listino</h1><p class="note">Servizi e prodotti che proponi più spesso: nel preventivo li scegli da un elenco e il prezzo è già scritto.</p>
-      ${S.listino.map((l) => `<div class="lr"><b>${esc(l.servizio)}</b><span>${esc(l.descrizione || "")}</span><span>${esc(euro(l.prezzo))}</span><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
-      <form id="fList" style="margin-top:8px"><div class="g2"><label>Servizio o prodotto<input name="servizio" required maxlength="120"></label><label>Prezzo €<input name="prezzo" inputmode="decimal" required></label></div>
-        <label>Descrizione (facoltativa)<input name="descrizione" maxlength="400"></label>${selMand("mandante_id", null, "tutte")}<div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi al listino</button></div></form></div>`;
+    <div class="card"><h1>Listino</h1><p class="note">Le voci che proponi più spesso, scritte come le mandi al cliente: nel preventivo le scegli da un elenco e poi cambi testo e prezzi come vuoi.</p>
+      ${S.listino.map((l) => `<div class="lr">${fotoOk(l.foto) ? `<img src="${esc(l.foto)}" alt="" style="height:34px;border-radius:6px">` : ""}<b>${esc(l.servizio)}</b><span>${esc((l.descrizione || "").replace(/\s+/g, " ").slice(0, 90))}${(l.descrizione || "").length > 90 ? "…" : ""}</span><span>${Number(l.prezzo) > 0 ? esc(euro(l.prezzo)) : ""}</span><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
+      <form id="fList" style="margin-top:8px"><div class="g2"><label>Titolo (es. Camion Vela)<input name="servizio" required maxlength="120"></label><label>Importo € (facoltativo)<input name="prezzo" inputmode="decimal"></label></div>
+        <label>Descrizione come la scrivi al cliente, prezzo compreso<textarea name="descrizione" maxlength="3000"></textarea></label>
+        <label>Foto da mostrare di fianco nel preventivo (facoltativa)<input type="file" id="lFoto" accept="image/png,image/jpeg,image/webp"></label>${selMand("mandante_id", null, "tutte")}<div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi al listino</button></div></form></div>`;
   attiva(); appAttiva();
   $("logoFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) return toast("L'immagine è troppo grande (massimo 8 MB)");
@@ -692,8 +700,9 @@ async function impostazioni(n) {
   };
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
-  $("fList").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pr = num(f.prezzo); if (!Number.isFinite(pr)) return toast("Il prezzo deve essere un numero");
-    const { error } = await sb.from("crm_listino").insert({ servizio: f.servizio.trim(), descrizione: f.descrizione.trim() || null, prezzo: pr, mandante_id: f.mandante_id || null }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Aggiunto al listino"); };
+  $("fList").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pr = num(f.prezzo) ?? 0; if (!Number.isFinite(pr)) return toast("L'importo deve essere un numero");
+    let foto = null; const ff = $("lFoto")?.files?.[0]; if (ff) { try { foto = await fotoDaFile(ff); } catch (_) { return toast("Non riesco a leggere questa foto: usa un JPG o un PNG"); } }
+    const { error } = await sb.from("crm_listino").insert({ servizio: f.servizio.trim(), descrizione: f.descrizione.trim() || null, prezzo: pr, mandante_id: f.mandante_id || null, foto }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Aggiunto al listino"); };
   app.querySelectorAll("[data-mdel]").forEach((b) => b.onclick = async () => { if (!confirm("Togliere questa azienda? Fatturato e preventivi restano, ma senza il suo nome.")) return; const { error } = await sb.from("crm_mandanti").delete().eq("id", b.dataset.mdel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
   app.querySelectorAll("[data-ldel]").forEach((b) => b.onclick = async () => { const { error } = await sb.from("crm_listino").delete().eq("id", b.dataset.ldel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
   if ($("logoVia")) $("logoVia").onclick = () => { S.set.logo = null; $("logoBox").innerHTML = `<span class="note">Nessun logo</span>`; toast("Logo tolto: premi Salva"); };
