@@ -101,8 +101,16 @@
 <section id="versioni">
   <div class="wrap">
     <h2>Choose your Aura</h2>
-    <p class="sub">Three versions, depending on the work you do. You can start with one and move to the full one when you need it.</p>
+    <p class="sub">Five versions, depending on the work you do. You can start with one and move to the full one when you need it.</p>
     <div class="grid piani">
+      <div class="card piano">
+        <span class="tag">For people who work alone</span>
+        <b>Aura Solo</b>
+        <div class="prezzo">12 €<small> per month, VAT excluded</small></div><span data-nota="solo" hidden></span>
+        <p>Deadlines, clients and approvals for professionals and small businesses. 14-day free trial, no card.</p>
+        <ul><li>Deadlines with WhatsApp reminders</li><li>Client records with notes, documents and call-backs</li><li>Clients loaded from your Excel file</li><li>Approval of quotes and documents by link or WhatsApp</li></ul>
+        <a class="btn sec" href="../solo.html?registrati&l=en">Try it free</a>
+      </div>
       <div class="card piano">
         <span class="tag">For people who sell</span>
         <b>Aura Commerciali</b>
@@ -111,6 +119,14 @@
         <ul><li>Clients loaded from your Excel file</li><li>Call-backs in the calendar and a reminder every morning</li><li>Call, WhatsApp and directions with one tap</li><li>Quotes in Word and PDF with your logo</li><li>Revenue, history per client and commissions</li><li>App with notifications</li></ul>
         <a class="btn pri" href="https://wa.me/393921499285?text=Hi%20Virginia%2C%20I%20would%20like%20to%20try%20Aura%20Commerciali">Request access</a>
         <a href="commerciali.html" style="text-align:center;font-size:14px;margin-top:10px">Discover Aura Commerciali</a>
+      </div>
+      <div class="card piano">
+        <span class="tag">For sales teams</span>
+        <b>Aura Commerciali + LinkedIn</b>
+        <div class="prezzo">24 €<small> per month, VAT excluded</small></div><span data-nota="commerciali_linkedin" hidden></span>
+        <p>Everything in Aura Commerciali, plus LinkedIn posts that start from your salespeople's ideas.</p>
+        <ul><li>The salesperson writes or dictates an idea, Aura prepares the draft</li><li>Company tone with examples and words to avoid</li><li>Every post goes through the approver before it goes out</li><li>Publishing on the company LinkedIn page</li></ul>
+        <a class="btn sec" href="https://wa.me/393921499285?text=Hi%20Virginia%2C%20I%20would%20like%20information%20about%20Aura%20Commerciali%20%2B%20LinkedIn">Let's talk</a>
       </div>
       <div class="card piano">
         <span class="tag">For people who run social media</span>
@@ -125,7 +141,7 @@
         <b>Aura Completa</b>
         <div class="prezzo">Tailored</div>
         <p>Social media, sales and office management together, with several people at work.</p>
-        <ul><li>Everything in Social and Commerciali</li><li>Client record with contracts, activities and deadlines</li><li>Accounting and access for your accountant</li><li>Team members with separate permissions</li></ul>
+        <ul><li>Everything in Social and Commerciali</li><li>Client record with contracts, activities and deadlines</li><li>Accounting and access for your accountant</li><li>Team members with separate permissions</li><li>Deadlines, approvals and process checklists</li><li>Log of hours worked per client</li></ul>
         <a class="btn sec" href="https://wa.me/393921499285?text=Hi%20Virginia%2C%20I%20would%20like%20information%20about%20Aura%20Completa">Let's talk</a>
       </div>
     </div>
@@ -180,5 +196,19 @@
     <span><a href="../privacy.html">Privacy</a> · <a href="../termini.html">Terms</a> · <a href="mailto:virginiafoci@socialmediare.it">Contact</a> · <a href="https://www.socialmediare.it/aura-en">Aura on socialmediare.it</a></span>
   </footer>
 </div>
+<script>
+// Note interne accanto ai prezzi: compaiono solo a Virginia quando è entrata in Aura su questo browser. Il testo arriva dal database
+// (solo per l'amministratore), non sta in questa pagina. Si mostra come testo semplice.
+(function () {
+  try { if (!Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); })) return; } catch (e) { return; }
+  var base = /\/en\//.test(location.pathname) ? "../" : "";
+  function carica(src, poi) { var s = document.createElement("script"); s.src = src; s.onload = poi; document.head.appendChild(s); }
+  carica(base + "config.js", function () { carica("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", function () {
+    var sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+    sb.rpc("note_prezzi").then(function (r) { var n = r.data; if (!n) return;
+      document.querySelectorAll("[data-nota]").forEach(function (el) { var t = n[el.getAttribute("data-nota")]; if (!t) return; el.textContent = t; el.hidden = false; el.style.cssText = "display:block;font-size:12px;color:#b54708;background:#fff4e5;border-radius:8px;padding:4px 8px;margin:0 0 8px"; }); });
+  }); });
+})();
+</script>
 </body>
 </html>
