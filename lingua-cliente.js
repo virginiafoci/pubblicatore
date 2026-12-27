@@ -13,6 +13,21 @@
     box.innerHTML = `<label style="display:flex;gap:8px;align-items:center;margin:0">Lingua del cliente
       <select id="lgCliSel" style="width:auto;flex:1"><option value="it">Italiano</option><option value="en">Inglese</option></select></label>
       <p class="note" style="margin:6px 0 0">Lingua della pagina di approvazione e dei messaggi a questo cliente</p>`;
+    // Avviso dei documenti da approvare (27/12/2026): subito su WhatsApp, oppure prima per mail e WhatsApp solo come sollecito.
+    // I messaggi WhatsApp hanno un costo per invio, la mail no. Scrive solo il campo clients.approva_canale.
+    const riga = document.createElement("div"); riga.style.cssText = "margin-top:10px";
+    riga.innerHTML = `<label style="display:flex;gap:8px;align-items:center;margin:0">Documenti da approvare
+      <select id="cnCliSel" style="width:auto;flex:1"><option value="whatsapp">Subito su WhatsApp</option><option value="mail">Prima mail, poi WhatsApp</option></select></label>
+      <p class="note" style="margin:6px 0 0">Con "Prima mail" il messaggio WhatsApp parte solo come sollecito, se serve</p>`;
+    box.appendChild(riga);
+    const cn = riga.querySelector("#cnCliSel");
+    sb.from("clients").select("approva_canale").eq("id", c.id).maybeSingle().then(({ data }) => { cn.value = data?.approva_canale === "mail" ? "mail" : "whatsapp"; });
+    cn.onchange = async () => {
+      const v = cn.value === "mail" ? "mail" : "whatsapp";
+      const { error } = await sb.from("clients").update({ approva_canale: v }).eq("id", c.id);
+      if (error) return toast(error.message);
+      toast("Scelta salvata");
+    };
     card.appendChild(box);
     const sel = box.querySelector("#lgCliSel"); sel.value = c.lingua === "en" ? "en" : "it";
     sel.onchange = async () => {

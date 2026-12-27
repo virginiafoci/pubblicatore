@@ -2419,5 +2419,10 @@ window.AURA_EN = {"Chiudi":"Close",
 "Qualcosa non ha funzionato: riprova":"Something went wrong: try again",
 "Scrivi l'idea con qualche parola in più":"Write the idea with a few more words",
 "Commerciale: {0}":"Salesperson: {0}",
-"· da WhatsApp":"· from WhatsApp"};
+"· da WhatsApp":"· from WhatsApp",
+"Documenti da approvare":"Documents to approve",
+"Subito su WhatsApp":"WhatsApp straight away",
+"Prima mail, poi WhatsApp":"Email first, then WhatsApp",
+"Con \"Prima mail\" il messaggio WhatsApp parte solo come sollecito, se serve":"With \"Email first\" the WhatsApp message is sent only as a reminder, if needed",
+"Scelta salvata":"Choice saved"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
