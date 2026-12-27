@@ -2303,5 +2303,15 @@ window.AURA_EN = {"Chiudi":"Close",
 "Lingua della pagina di approvazione e dei messaggi a questo cliente":"Language of the approval page and of the messages to this client",
 "Italiano":"Italian",
 "Inglese":"English",
-"Lingua salvata":"Language saved"};
+"Lingua salvata":"Language saved",
+"{0}, oggi ci sono {1} cose da fare":"{0}, {1} things to do today",
+"{0}, oggi c'è 1 cosa da fare":"{0}, 1 thing to do today",
+"{0}, oggi è tutto a posto":"{0}, everything is in order today",
+"{0} programmati ({1} su Postpickr)":"{0} scheduled ({1} on Postpickr)",
+"{0} programmati":"{0} scheduled",
+"+{0} dopo":"+{0} later",
+". Trascina un post su un altro giorno per spostarlo, clic su un giorno per crearne uno.":". Drag a post to another day to move it, click a day to create one.",
+"{0} escono da soli":"{0} go out by themselves",
+"{0} non usciti":"{0} not published",
+"Aura oggi":"Aura today"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
