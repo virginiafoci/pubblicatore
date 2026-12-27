@@ -36,6 +36,9 @@
   .tabs button { flex:1; border:0; background:transparent; padding:10px 12px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; white-space:nowrap; }
   .tabs button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .it { display:flex; align-items:center; gap:12px; padding:14px; background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:8px; width:100%; text-align:left; }
+  .it .apri { display:flex; align-items:center; gap:12px; flex:1; min-width:0; border:0; background:none; padding:0; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+  .it .az { display:flex; gap:6px; flex:none; } .btn.ch { background:var(--blu); color:#fff; } .btn.wa { background:#1f9d55; color:#fff; }
+  @media (max-width:560px) { .it { flex-wrap:wrap; } .it .az { width:100%; } .it .az .btn { flex:1; text-align:center; } }
   .it .av { width:42px; height:42px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
   .it .n { font-weight:700; font-size:16px; } .it .s { font-size:13px; color:var(--muted); margin-top:2px; }
   .it .x { flex:1; min-width:0; } .it .x > div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -135,9 +138,13 @@ function pillRichiamo(c) {
   return c.richiamo_il < o ? `<span class="pill late">in ritardo · ${esc(dataIt(c.richiamo_il))}</span>`
     : c.richiamo_il === o ? `<span class="pill oggi">oggi</span>` : `<span class="pill poi">${esc(dataIt(c.richiamo_il))}</span>`;
 }
-const riga = (c, conStato) => `<button class="it" data-id="${c.id}"><span class="av">${esc(iniziali(c.nome))}</span>
+const telPulito = (t) => String(t ?? "").replace(/[^\d+]/g, "");
+const telWa = (t) => telPulito(t).replace(/^\+/, "").replace(/^00/, "").replace(/^(3\d{8,9})$/, "39$1");
+const tasti = (c, grandi) => { const t = telPulito(c.telefono); if (t.replace(/\D/g, "").length < 6) return "";
+  return `<a class="btn ${grandi ? "" : "sm "}ch" href="tel:${esc(t)}" aria-label="Chiama ${esc(c.nome)}">Chiama</a><a class="btn ${grandi ? "" : "sm "}wa" href="https://wa.me/${esc(telWa(t))}" target="_blank" rel="noopener" aria-label="Scrivi a ${esc(c.nome)} su WhatsApp">WhatsApp</a>`; };
+const riga = (c, conStato) => `<div class="it"><button class="apri" data-id="${c.id}"><span class="av">${esc(iniziali(c.nome))}</span>
   <span class="x"><div class="n">${esc(c.nome)}</div><div class="s">${esc([c.azienda, conStato ? c.citta : (c.richiamo_nota || c.telefono)].filter(Boolean).join(" · ") || "—")}</div></span>
-  ${conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c)}</button>`;
+  ${conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c)}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
 
 function barra(n) {
   const t = [["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
@@ -145,7 +152,7 @@ function barra(n) {
 }
 function attiva() {
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.nuovoForm = false; disegna(); });
-  app.querySelectorAll(".it[data-id]").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
+  app.querySelectorAll(".apri[data-id]").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
 }
 
 function disegna() {
@@ -228,7 +235,8 @@ async function scheda(id) {
   const tel = String(c.telefono ?? "").replace(/[^\d+]/g, "");
   app.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sm" id="indietro">‹ Indietro</button></div>
     <div class="card"><div class="row"><span class="it" style="border:0;padding:0;margin:0;flex:1;min-width:0"><span class="av">${esc(iniziali(c.nome))}</span><span class="x"><div class="n" style="font-size:20px">${esc(c.nome)}</div><div class="s">${esc(c.azienda || "")}</div></span></span>
-      ${tel ? `<a class="btn sm" href="tel:${esc(tel)}">Chiama</a><a class="btn sm" href="https://wa.me/${esc(tel.replace(/^\+/, "").replace(/^00/, "").replace(/^(3\d{8,9})$/, "39$1"))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
+      </div>
+      ${tasti(c, true) ? `<div class="row" style="margin-top:12px">${tasti(c, true)}</div>` : `<p class="note" style="margin:10px 0 0">Aggiungi il telefono in “Dati” per chiamare o scrivere su WhatsApp.</p>`}
       <div class="tot" style="margin-top:12px"><div><b>${esc(euro(somma("proposta")))}</b><span>proposto</span></div><div><b>${esc(euro(somma("acquisto")))}</b><span>comprato</span></div></div></div>
 
     <div class="card"><h2 style="margin-top:0">Quando richiamare</h2>
@@ -240,6 +248,10 @@ async function scheda(id) {
     <div class="card"><h2 style="margin-top:0">Esigenze</h2>
       <textarea id="esig" placeholder="Cosa cerca, cosa gli serve, cosa gli interessa…">${esc(c.esigenze ?? "")}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn p sm" id="esigSalva">Salva esigenze</button></div></div>
+
+    <div class="card"><h2 style="margin-top:0">Note</h2>
+      <textarea id="noteC" maxlength="5000" placeholder="Appunti liberi su questo cliente…">${esc(c.note ?? "")}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="noteSalva">Salva note</button></div></div>
 
     <div class="card"><h2 style="margin-top:0">Preventivi</h2>
       ${prev.length ? prev.map((p) => `<div class="ev proposta"><div class="h"><b>n. ${esc(p.numero)}</b><span>${esc(dataIt(p.data))}</span><span>${esc(euro(p.totale))}</span>
@@ -262,7 +274,6 @@ async function scheda(id) {
         <label>Indirizzo<input name="indirizzo" value="${esc(c.indirizzo ?? "")}"></label><label>Città<input name="citta" value="${esc(c.citta ?? "")}"></label>
         <label>Dati fiscali (partita IVA, codice fiscale, SDI)<input name="dati_fiscali" value="${esc(c.dati_fiscali ?? "")}"></label>
         <label>Stato<select name="stato">${Object.entries(STATI).map(([k, v]) => `<option value="${k}" ${c.stato === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
-        <label>Note<textarea name="note">${esc(c.note ?? "")}</textarea></label>
         <div class="row" style="margin-top:10px"><button class="btn p sm">Salva dati</button><button type="button" class="btn r sm" id="elimina" style="margin-left:auto">Elimina contatto</button></div></form></div>`;
   const salva = async (campi, msg) => {
     const { data, error } = await sb.from("crm_contatti").update({ ...campi, updated_at: new Date().toISOString() }).eq("id", id).select().single();
@@ -272,6 +283,7 @@ async function scheda(id) {
   app.querySelectorAll("[data-gg]").forEach((b) => b.onclick = () => salva({ richiamo_il: piu(Number(b.dataset.gg)), richiamo_nota: $("rNota").value.trim() || null }, "Richiamo fissato: " + dataIt(piu(Number(b.dataset.gg)))));
   $("rSalva").onclick = () => salva({ richiamo_il: $("rData").value || null, richiamo_nota: $("rNota").value.trim() || null }, "Richiamo salvato");
   const rf = $("rFatto"); if (rf) rf.onclick = () => salva({ richiamo_il: null, richiamo_nota: null }, "Richiamo tolto");
+  $("noteSalva").onclick = () => salva({ note: $("noteC").value.trim() || null }, "Note salvate");
   $("esigSalva").onclick = () => salva({ esigenze: $("esig").value.trim() || null }, "Esigenze salvate");
   $("fDati").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = f[k].trim() || null; if (!f.nome) return toast("Il nome serve"); salva(f, "Dati salvati"); };
   $("fEv").onsubmit = async (e) => {
