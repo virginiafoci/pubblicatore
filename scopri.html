@@ -42,6 +42,9 @@
   .steps div { border-left:3px solid var(--blu); padding:4px 0 4px 16px; } .steps b { display:block; margin-bottom:4px; }
   .faq details { border-bottom:1px solid var(--line); padding:14px 0; } .faq summary { font-weight:600; cursor:pointer; }
   .faq p { color:var(--muted); margin:10px 0 0; }
+  .piano { display:flex; flex-direction:column; } .piano .tag { align-self:flex-start; font-size:12px; font-weight:600; color:var(--blu); background:#e8eefc; border-radius:999px; padding:4px 10px; }
+  .piano b { font-family:"Space Grotesk",sans-serif; font-size:22px; margin:12px 0 2px; } .piano .prezzo { font-family:"Space Grotesk",sans-serif; font-size:30px; font-weight:700; margin:4px 0 10px; } .piano .prezzo small { font-family:Inter,sans-serif; font-size:14px; font-weight:500; color:var(--muted); }
+  .piano ul { margin:14px 0 20px; padding-left:18px; color:var(--navy); font-size:15px; flex:1; } .piano li { margin:5px 0; } .piano .btn { align-self:stretch; }
   .final { text-align:center; padding:60px 0 70px; }
   footer { border-top:1px solid var(--line); padding:24px 0; font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
   @media (max-width: 860px) {
@@ -53,7 +56,7 @@
 <div class="wrap">
   <header>
     <a class="logo" href="./scopri.html" aria-label="Aura"><img src="aura-logo.svg" alt="Aura" style="height:38px;width:auto;display:block"></a>
-    <a class="btn sec" href="./" style="height:40px">Entra</a>
+    <span style="display:flex;gap:10px;align-items:center"><a href="#versioni" style="font-weight:600;text-decoration:none;color:var(--navy);font-size:15px">Versioni e prezzi</a><a class="btn sec" href="./" style="height:40px">Entra</a></span>
   </header>
 
   <div class="hero">
@@ -83,6 +86,39 @@
       <div class="card"><span class="ic">📊</span><b>Uscite reali del mese</b><p>Aura conta i post davvero usciti e li confronta con il contratto, così sai sempre quanti ne mancano.</p></div>
       <div class="card"><span class="ic">⏱️</span><b>Ore, contratti e rinnovi</b><p>Avvii il timer quando lavori su un cliente e scopri quanto ti rende davvero ogni ora. I rinnovi arrivano con un mese di anticipo.</p></div>
       <div class="card"><span class="ic">🧾</span><b>Preventivi in due minuti</b><p>Pacchetti pronti, testo da incollare in email o WhatsApp e, quando il cliente accetta, un clic per crearlo con il contratto già compilato.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="versioni">
+  <div class="wrap">
+    <h2>Scegli la tua Aura</h2>
+    <p class="sub">Tre versioni, a seconda del lavoro che fai. Puoi partire da una e passare alla completa quando ti serve.</p>
+    <div class="grid piani">
+      <div class="card piano">
+        <span class="tag">Per chi vende</span>
+        <b>Aura Commerciali</b>
+        <div class="prezzo">12 €<small> al mese</small></div>
+        <p>Il gestionale per agenti e reti di vendita: tutto sul telefono, pronto in dieci minuti.</p>
+        <ul><li>Clienti caricati dal tuo file Excel</li><li>Richiami in calendario e avviso ogni mattina</li><li>Chiama, WhatsApp e navigatore con un tocco</li><li>Preventivi in Word e PDF con il tuo logo</li><li>Fatturato, storico per cliente e provvigioni</li><li>App con notifiche</li></ul>
+        <a class="btn pri" href="https://wa.me/393921499285?text=Ciao%20Virginia%2C%20vorrei%20provare%20Aura%20Commerciali">Chiedi l'accesso</a>
+      </div>
+      <div class="card piano">
+        <span class="tag">Per chi segue i social</span>
+        <b>Aura Social</b>
+        <div class="prezzo">14 giorni<small> di prova gratuita</small></div>
+        <p>Per social media manager e agenzie che pubblicano per più clienti.</p>
+        <ul><li>Programmazione su Facebook, Instagram, LinkedIn, TikTok e altri canali</li><li>Approvazione del cliente da link o WhatsApp</li><li>Calendario e conteggio dei post per contratto</li><li>Pagina del cliente con il tuo marchio</li><li>Materiali e messaggi in un posto solo</li></ul>
+        <a class="btn sec" href="./?registrati">Prova gratis</a>
+      </div>
+      <div class="card piano">
+        <span class="tag">Per lo studio intero</span>
+        <b>Aura Completa</b>
+        <div class="prezzo">Su misura</div>
+        <p>Social, commerciale e gestione dello studio insieme, con più persone al lavoro.</p>
+        <ul><li>Tutto quello che c'è in Social e Commerciali</li><li>Scheda cliente con contratti, attività e scadenze</li><li>Contabilità e accesso per il commercialista</li><li>Collaboratori con permessi separati</li></ul>
+        <a class="btn sec" href="https://wa.me/393921499285?text=Ciao%20Virginia%2C%20vorrei%20informazioni%20su%20Aura%20Completa">Parliamone</a>
+      </div>
     </div>
   </div>
 </section>
