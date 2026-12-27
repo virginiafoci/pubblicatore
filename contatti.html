@@ -52,7 +52,8 @@
   .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
   .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
   .ciao { margin:4px 6px 12px; font-size:15px; color:var(--muted); } .ciao::first-letter { text-transform:uppercase; }
-  @media (min-width:700px) { .cal button { aspect-ratio:auto; min-height:56px; } }
+  @media (min-width:700px) { .card .cal button { aspect-ratio:auto; min-height:56px; } }
+  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
   .kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:6px; }
   .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
   .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
@@ -512,7 +513,7 @@ async function scaricaPdf(p, c) {
   const soldi = (n) => Number(n || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const t = (s, x, y, o = {}) => { d.setFont("helvetica", o.b ? "bold" : "normal"); d.setFontSize(o.size ?? 10); d.setTextColor(o.grigio ? 90 : 20); d.text(Array.isArray(s) ? s : String(s ?? ""), x, y, { align: o.align, maxWidth: o.max }); };
   let y = 22, conLogo = false;
-  if (set.logo) { try { const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = set.logo; }); const k = Math.min(45 / im.width, 24 / im.height); d.addImage(set.logo, "PNG", L, 12, im.width * k, im.height * k); conLogo = true; } catch (_) {} }
+  if (set.logo) { try { const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = set.logo; }); const k = Math.min(45 / im.width, 24 / im.height); d.addImage(set.logo, "PNG", L, 12, im.width * k, im.height * k, undefined, "FAST"); conLogo = true; } catch (_) {} }
   if (!conLogo) t(set.intestazione || "", L, y, { b: true, size: 15, max: 85 });
   t("DATA", L, 46, { size: 7, grigio: true }); t(dataIt(p.data), L + 20, 46);
   t("VENDITORE", L, 52, { size: 7, grigio: true }); t(set.produttore || "", L + 20, 52, { max: 65 });
