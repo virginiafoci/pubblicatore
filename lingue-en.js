@@ -2424,5 +2424,12 @@ window.AURA_EN = {"Chiudi":"Close",
 "Subito su WhatsApp":"WhatsApp straight away",
 "Prima mail, poi WhatsApp":"Email first, then WhatsApp",
 "Con \"Prima mail\" il messaggio WhatsApp parte solo come sollecito, se serve":"With \"Email first\" the WhatsApp message is sent only as a reminder, if needed",
-"Scelta salvata":"Choice saved"};
+"Scelta salvata":"Choice saved",
+"Senza limite":"No limit",
+"Fino a 3":"Up to 3",
+"Fino a 10":"Up to 10",
+"Fino a 25":"Up to 25",
+"Fino a 50":"Up to 50",
+"Piano salvato":"Plan saved",
+"La versione e il numero di clienti di ogni azienda li attivi tu a mano. Aura Completa non ha pagamento online.":"You activate each company's version and number of clients by hand. Aura Completa has no online payment."};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);

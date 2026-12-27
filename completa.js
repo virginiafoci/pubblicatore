@@ -148,12 +148,16 @@
     if (S.me?.role !== "admin" || S.view !== "team" || view().querySelector("#azVers")) return;
     const tit = (S.profiles ?? []).filter(p => p.role === "titolare"); if (!tit.length) return;
     const card = document.createElement("div"); card.className = "card az"; card.id = "azVers"; card.style.marginBottom = "16px";
-    card.innerHTML = `<h3 style="margin-top:0">Aziende e versioni</h3><p class="note">La versione di ogni azienda la attivi tu a mano. Aura Completa non ha pagamento online.</p>
-      <div class="az-scroll"><table><tr><th>Azienda</th><th>Versione</th><th>Prova fino al</th></tr>${tit.map(p => `<tr><td>${esc(p.agenzia_nome || p.name || p.email)}<br><small style="color:var(--muted)">${esc(p.email)}</small></td>
-        <td><select data-az-vers="${p.user_id}">${Object.entries(VERS).map(([k, v]) => `<option value="${k}" ${(p.versione ?? "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></td><td>${esc(fmt(p.prova_fino))}</td></tr>`).join("")}</table></div>`;
+    card.innerHTML = `<h3 style="margin-top:0">Aziende e versioni</h3><p class="note">La versione e il numero di clienti di ogni azienda li attivi tu a mano. Aura Completa non ha pagamento online.</p>
+      <div class="az-scroll"><table><tr><th>Azienda</th><th>Versione</th><th>Clienti</th><th>Prova fino al</th></tr>${tit.map(p => `<tr><td>${esc(p.agenzia_nome || p.name || p.email)}<br><small style="color:var(--muted)">${esc(p.email)}</small></td>
+        <td><select data-az-vers="${p.user_id}">${Object.entries(VERS).map(([k, v]) => `<option value="${k}" ${(p.versione ?? "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+        <td><select data-az-max="${p.user_id}">${[["", "Senza limite"], ["3", "Fino a 3"], ["10", "Fino a 10"], ["25", "Fino a 25"], ["50", "Fino a 50"]].map(([k, v]) => `<option value="${k}" ${String(p.clienti_max ?? "") === k ? "selected" : ""}>${v}</option>`).join("")}</select></td><td>${esc(fmt(p.prova_fino))}</td></tr>`).join("")}</table></div>`;
     view().prepend(card);
     card.querySelectorAll("[data-az-vers]").forEach(s => s.onchange = async () => { const { error } = await sb.rpc("imposta_versione", { p_user:s.dataset.azVers, p_versione:s.value || null });
       if (error) return toast(error.message); const p = S.profiles.find(x => x.user_id === s.dataset.azVers); if (p) p.versione = s.value || null; toast("Versione salvata"); });
+    // Tetto di clienti attivi del piano Social (3, 10, 25, 50): lo imposta solo l'amministratore, il controllo sta nel database.
+    card.querySelectorAll("[data-az-max]").forEach(s => s.onchange = async () => { const n = s.value ? Number(s.value) : null; const { error } = await sb.rpc("imposta_clienti_max", { p_user:s.dataset.azMax, p_max:n });
+      if (error) return toast(error.message); const p = S.profiles.find(x => x.user_id === s.dataset.azMax); if (p) p.clienti_max = n; toast("Piano salvato"); });
   }
   new MutationObserver(() => aziende()).observe($("view"), { childList:true });
 
