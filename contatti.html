@@ -61,6 +61,7 @@
   @media (max-width:520px) { .fat { grid-template-columns:1fr; } .fat div { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; } .fat em { grid-column:1 / -1; } .fat b { margin:0; } .kpi button { padding:12px 10px; } .kpi b { font-size:22px; } .kpi span { font-size:12px; } }
   #appBox { margin-bottom:10px; } .ab { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:8px; } .card .ab { background:#f5f6fa; border:0; }
   .ab span { flex:1; min-width:0; font-size:14px; } .ab small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  .abg { flex-basis:100%; border-top:1px solid var(--line); margin-top:4px; padding-top:8px; } .abg ol { margin:0 0 10px; padding-left:22px; font-size:14px; line-height:1.45; } .abg li { margin-bottom:6px; }
   .ob { margin-top:12px; } .ob .l { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:6px; } .ob .ba { background:#eef0f6; border-radius:999px; height:12px; overflow:hidden; } .ob .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .ob .ba i.ok { background:var(--verde); }
   .pv { margin:12px 0 0; font-size:14px; } .lr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .lr b { flex:1; min-width:0; } .lr span { color:var(--muted); font-size:13px; }
   .ll { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); } .ll img { width:52px; height:52px; object-fit:cover; border-radius:8px; flex:none; } .ll .tx { flex:1; min-width:0; } .ll .tx b { display:block; font-size:14px; } .ll .tx span { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:2px; overflow-wrap:anywhere; } .ll .tx i { display:block; font-style:normal; font-weight:600; font-size:13px; margin-top:3px; } .ll .del { flex:none; }
@@ -310,9 +311,11 @@ async function pushAttiva() {
 async function pushSpegni() { try { if (APPS.sub) { await sb.from("push_subs").delete().eq("endpoint", APPS.sub.endpoint); await APPS.sub.unsubscribe(); APPS.sub = null; } toast("Notifiche spente su questo telefono"); } catch (_) { toast("Non sono riuscita a spegnerle"); } disegna(); }
 function appBox(inImpostazioni) {
   const righe = [];
-  if (!APPS.dentro && APPS.installa) righe.push(`<div class="ab"><span><b>Metti l'app sul telefono</b><small>Si apre dall'icona, come le altre app.</small></span><button class="btn p sm" id="appInst">Installa</button></div>`);
-  else if (!APPS.dentro && APPS.ios) righe.push(`<div class="ab"><span><b>Metti l'app sul telefono</b><small>In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</small></span></div>`);
-  else if (!APPS.dentro && inImpostazioni) righe.push(`<div class="ab"><span><b>Metti l'app sul telefono</b><small>Dal menu del browser (i tre puntini) scegli “Installa app” o “Aggiungi a schermata Home”.</small></span></div>`);
+  const tipo = APPS.guidaTipo ?? (APPS.ios ? "iphone" : "android");
+  const passi = tipo === "iphone" ? ["Apri questa pagina con <b>Safari</b> (la bussola blu). Se sei in un'altra app, copia il link e incollalo in Safari.", "Tocca il tasto <b>Condividi</b>: il quadrato con la freccia verso l'alto, in basso al centro.", "Scorri l'elenco e tocca <b>Aggiungi alla schermata Home</b>.", "Tocca <b>Aggiungi</b> in alto a destra.", "Sulla schermata del telefono trovi l'icona <b>Aura Contatti</b>: da ora apri quella.", "Dentro l'app, alla voce Notifiche tocca <b>Attiva</b> e poi <b>Consenti</b>."]
+    : ["Apri questa pagina con <b>Chrome</b> (il cerchio rosso, giallo, verde e blu). Se sei in un altro browser, copia il link e incollalo in Chrome.", "Tocca i <b>tre puntini</b> in alto a destra.", "Tocca <b>Aggiungi a schermata Home</b> oppure <b>Installa app</b>.", "Conferma con <b>Installa</b> (o <b>Aggiungi</b>).", "Tra le app del telefono trovi l'icona <b>Aura Contatti</b>: da ora apri quella.", "Dentro l'app, alla voce Notifiche tocca <b>Attiva</b> e poi <b>Consenti</b>."];
+  const guida = APPS.guida ? `<div class="abg"><ol>${passi.map((p) => `<li>${p}</li>`).join("")}</ol><div class="row"><button type="button" class="btn sm" id="appLink">Copia il link</button><button type="button" class="btn sm" id="appAltro">${tipo === "iphone" ? "Ho un Android" : "Ho un iPhone"}</button></div></div>` : "";
+  if (!APPS.dentro) righe.push(`<div class="ab" style="flex-wrap:wrap"><span><b>Metti l'app sul telefono</b><small>Si apre dall'icona, come le altre app.</small></span>${APPS.installa ? `<button class="btn p sm" id="appInst">Installa</button>` : ""}<button class="btn ${APPS.installa ? "" : "p "}sm" id="appGuida" aria-expanded="${!!APPS.guida}">${APPS.guida ? "Chiudi" : "Come si fa"}</button>${guida}</div>`);
   if (APPS.ok && APPS.pronto && !APPS.sub) righe.push(`<div class="ab"><span><b>Notifiche</b><small>Ogni mattina ti avviso di chi devi richiamare e di cosa scade.</small></span><button class="btn p sm" id="pushOn">Attiva</button></div>`);
   else if (APPS.ok && APPS.sub && inImpostazioni) righe.push(`<div class="ab"><span><b>Notifiche attive su questo telefono</b><small>Ogni mattina ti avviso di chi devi richiamare e di cosa scade.</small></span><button class="btn sm" id="pushOff">Spegni</button></div>`);
   else if (!APPS.ok && inImpostazioni) righe.push(`<div class="ab"><span><b>Notifiche</b><small>${APPS.ios ? "Su iPhone funzionano solo dopo aver aggiunto l'app alla schermata Home." : "Questo browser non le supporta: usa Chrome."}</small></span></div>`);
@@ -320,6 +323,9 @@ function appBox(inImpostazioni) {
 }
 function appAttiva() {
   if ($("appInst")) $("appInst").onclick = async () => { const e = APPS.installa; if (!e) return; APPS.installa = null; e.prompt(); await e.userChoice.catch(() => null); disegna(); };
+  if ($("appGuida")) $("appGuida").onclick = () => { APPS.guida = !APPS.guida; disegna(); };
+  if ($("appAltro")) $("appAltro").onclick = () => { APPS.guidaTipo = (APPS.guidaTipo ?? (APPS.ios ? "iphone" : "android")) === "iphone" ? "android" : "iphone"; disegna(); };
+  if ($("appLink")) $("appLink").onclick = async () => { const u = location.origin + location.pathname; try { await navigator.clipboard.writeText(u); toast("Link copiato"); } catch (_) { prompt("Copia questo link:", u); } };
   if ($("pushOn")) $("pushOn").onclick = pushAttiva; if ($("pushOff")) $("pushOff").onclick = pushSpegni;
 }
 
