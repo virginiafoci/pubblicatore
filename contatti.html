@@ -7,6 +7,7 @@
 <meta name="description" content="Aura Contatti: clienti, richiami, proposte e preventivi per chi vende.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png?v=2">
+<link rel="manifest" href="contatti.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,6 +59,8 @@
   .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
   .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
   @media (max-width:520px) { .fat { grid-template-columns:1fr; } .fat div { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; } .fat em { grid-column:1 / -1; } .fat b { margin:0; } .kpi button { padding:12px 10px; } .kpi b { font-size:22px; } .kpi span { font-size:12px; } }
+  #appBox { margin-bottom:10px; } .ab { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:8px; } .card .ab { background:#f5f6fa; border:0; }
+  .ab span { flex:1; min-width:0; font-size:14px; } .ab small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
   .ob { margin-top:12px; } .ob .l { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:6px; } .ob .ba { background:#eef0f6; border-radius:999px; height:12px; overflow:hidden; } .ob .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .ob .ba i.ok { background:var(--verde); }
   .pv { margin:12px 0 0; font-size:14px; } .lr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .lr b { flex:1; min-width:0; } .lr span { color:var(--muted); font-size:13px; }
   .mesi { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; height:120px; margin-top:14px; align-items:end; } .mesi div { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
@@ -133,6 +136,7 @@ async function avvia() {
   const { data: ok, error } = await sb.rpc("crm_ammesso");
   if (error || ok !== true) { app.innerHTML = `<div class="card"><h1>Accesso non abilitato</h1><p class="note">Aura Contatti è in prova e si apre solo alle persone abilitate. Per chiedere l'accesso scrivi a Virginia.</p></div>`; return; }
   await carica(); disegna();
+  pushStato().then(() => { if (!S.aperto && (S.tab === "home" || S.tab === "impostazioni")) disegna(); });
 }
 $("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
@@ -270,6 +274,40 @@ function attivaCal(y, m, alGiorno) {
   app.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { S.giorno = b.dataset.g; alGiorno?.(); disegna(); });
 }
 
+// ---------- app sul telefono e notifiche ----------
+const VAPID = "BFIzdQjWxKYfUpZZjMVYzMKf5LGPaQj-oytY26vd0dN6h9Sq7M7-eFpooF8YcplK0BUpeLSih1bgq8lA1oiJv8c";
+const APPS = { ok: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window, sub: null, installa: null, pronto: false,
+  dentro: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, ios: /iphone|ipad|ipod/i.test(navigator.userAgent) };
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => null);
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); APPS.installa = e; if (S.tab === "home" && !S.aperto && $("appBox")) disegna(); });
+addEventListener("appinstalled", () => { APPS.installa = null; APPS.dentro = true; });
+async function pushStato() { if (!APPS.ok) return; try { const reg = await navigator.serviceWorker.ready; APPS.sub = await reg.pushManager.getSubscription();
+    if (APPS.sub) { const j = APPS.sub.toJSON(); await sb.from("push_subs").upsert({ endpoint: j.endpoint, sub: j }, { onConflict: "endpoint" }); } } catch (_) {} APPS.pronto = true; }
+async function pushAttiva() {
+  try { if ((await Notification.requestPermission()) !== "granted") return toast("Notifiche bloccate: abilitale dalle impostazioni del telefono per questo sito");
+    const u8 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+    const reg = await navigator.serviceWorker.ready; APPS.sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) });
+    const j = APPS.sub.toJSON(); const { error } = await sb.from("push_subs").upsert({ endpoint: j.endpoint, sub: j }, { onConflict: "endpoint" }); if (error) throw error;
+    sb.functions.invoke("notifica", { body: { prova: true } }).catch(() => null); toast("Notifiche attive su questo telefono");
+  } catch (_) { toast("Non sono riuscita ad attivare le notifiche: riprova"); }
+  disegna();
+}
+async function pushSpegni() { try { if (APPS.sub) { await sb.from("push_subs").delete().eq("endpoint", APPS.sub.endpoint); await APPS.sub.unsubscribe(); APPS.sub = null; } toast("Notifiche spente su questo telefono"); } catch (_) { toast("Non sono riuscita a spegnerle"); } disegna(); }
+function appBox(inImpostazioni) {
+  const righe = [];
+  if (!APPS.dentro && APPS.installa) righe.push(`<div class="ab"><span><b>Metti l'app sul telefono</b><small>Si apre dall'icona, come le altre app.</small></span><button class="btn p sm" id="appInst">Installa</button></div>`);
+  else if (!APPS.dentro && APPS.ios) righe.push(`<div class="ab"><span><b>Metti l'app sul telefono</b><small>In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</small></span></div>`);
+  else if (!APPS.dentro && inImpostazioni) righe.push(`<div class="ab"><span><b>Metti l'app sul telefono</b><small>Dal menu del browser (i tre puntini) scegli “Installa app” o “Aggiungi a schermata Home”.</small></span></div>`);
+  if (APPS.ok && APPS.pronto && !APPS.sub) righe.push(`<div class="ab"><span><b>Notifiche</b><small>Ogni mattina ti avviso di chi devi richiamare e di cosa scade.</small></span><button class="btn p sm" id="pushOn">Attiva</button></div>`);
+  else if (APPS.ok && APPS.sub && inImpostazioni) righe.push(`<div class="ab"><span><b>Notifiche attive su questo telefono</b><small>Ogni mattina ti avviso di chi devi richiamare e di cosa scade.</small></span><button class="btn sm" id="pushOff">Spegni</button></div>`);
+  else if (!APPS.ok && inImpostazioni) righe.push(`<div class="ab"><span><b>Notifiche</b><small>${APPS.ios ? "Su iPhone funzionano solo dopo aver aggiunto l'app alla schermata Home." : "Questo browser non le supporta: usa Chrome."}</small></span></div>`);
+  return righe.length ? `<div id="appBox">${righe.join("")}</div>` : `<div id="appBox" style="display:none"></div>`;
+}
+function appAttiva() {
+  if ($("appInst")) $("appInst").onclick = async () => { const e = APPS.installa; if (!e) return; APPS.installa = null; e.prompt(); await e.userChoice.catch(() => null); disegna(); };
+  if ($("pushOn")) $("pushOn").onclick = pushAttiva; if ($("pushOff")) $("pushOff").onclick = pushSpegni;
+}
+
 // ---------- home: il riepilogo ----------
 function home(ora, rich) {
   const o = oggi(), anno = Number(o.slice(0, 4)), tra7 = piu(7);
@@ -291,6 +329,7 @@ function home(ora, rich) {
   const cal = celleMese(rich);
   app.innerHTML = barra(ora.length) + `
     <p class="ciao">${esc(dataLunga(o))}</p>
+    ${appBox(false)}
     <div class="kpi">
       <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
       <button data-vai="richiami"><b>${sett}</b><span>nei prossimi 7 giorni</span><em>${rich.length} richiami in tutto</em></button>
@@ -315,7 +354,7 @@ function home(ora, rich) {
       ${dorm.length > 5 ? `<button class="btn sm" id="dormTutti" style="margin:2px 0 8px">Vedi tutti (${dorm.length})</button>` : ""}` : ""}
     <h2>Calendario dei richiami</h2>
     <div class="card">${cal.html}</div>`;
-  attiva();
+  attiva(); appAttiva();
   app.querySelectorAll("[data-vai]").forEach((x) => x.onclick = () => { S.tab = x.dataset.vai; S.filtro = null; disegna(); scrollTo(0, 0); });
   if ($("mandF")) $("mandF").onchange = (e) => { S.mandF = e.target.value; disegna(); };
   if ($("dormTutti")) $("dormTutti").onclick = () => { S.tab = "contatti"; S.filtro = "dormienti"; disegna(); scrollTo(0, 0); };
@@ -616,7 +655,7 @@ async function scaricaWord(p, c) {
 // ---------- impostazioni ----------
 async function impostazioni(n) {
   const set = await leggiSet();
-  app.innerHTML = barra(n) + `<div class="card"><h1>Impostazioni</h1><form id="fSet">
+  app.innerHTML = barra(n) + `<div class="card"><h1>App e notifiche</h1>${appBox(true)}</div><div class="card"><h1>Impostazioni</h1><form id="fSet">
     <p class="note">Questi dati li scrivi una volta sola: entrano in automatico in ogni preventivo.</p>
     <h2 style="margin-left:0">Il tuo modello di preventivo</h2>
     <div class="row" style="margin-bottom:8px"><span id="logoBox">${set.logo ? `<img src="${esc(set.logo)}" alt="Logo" style="max-height:56px;max-width:160px">` : `<span class="note">Nessun logo</span>`}</span>
@@ -643,7 +682,7 @@ async function impostazioni(n) {
       ${S.listino.map((l) => `<div class="lr"><b>${esc(l.servizio)}</b><span>${esc(l.descrizione || "")}</span><span>${esc(euro(l.prezzo))}</span><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
       <form id="fList" style="margin-top:8px"><div class="g2"><label>Servizio o prodotto<input name="servizio" required maxlength="120"></label><label>Prezzo €<input name="prezzo" inputmode="decimal" required></label></div>
         <label>Descrizione (facoltativa)<input name="descrizione" maxlength="400"></label>${selMand("mandante_id", null, "tutte")}<div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi al listino</button></div></form></div>`;
-  attiva();
+  attiva(); appAttiva();
   $("logoFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) return toast("L'immagine è troppo grande (massimo 8 MB)");
     try { const bmp = await createImageBitmap(f), k = Math.min(1, 480 / bmp.width, 240 / bmp.height), cv = document.createElement("canvas");
