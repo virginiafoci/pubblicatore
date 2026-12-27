@@ -2448,5 +2448,14 @@ window.AURA_EN = {"Chiudi":"Close",
 "Crea e modifica":"Create and edit",
 "Manda al cliente":"Send to the client",
 "Programma e pubblica":"Schedule and publish",
-"Autorizzazioni salvate":"Permissions saved"};
+"Autorizzazioni salvate":"Permissions saved",
+"Questo post è già uscito":"This post has already gone out",
+"Puoi toglierlo anche dai canali. La cancellazione sui canali è definitiva: commenti e mi piace vanno persi.":"You can remove it from the channels too. Removal from the channels is permanent: comments and likes are lost.",
+"va tolto a mano dall'app":"must be removed by hand from the app",
+"Solo da Aura":"Only from Aura",
+"Elimina anche dai canali":"Delete from the channels too",
+"Elimino…":"Deleting…",
+"Scegli almeno un canale":"Choose at least one channel",
+"Post eliminato da Aura":"Post deleted from Aura",
+"Eliminare il post solo da Aura? Sui canali resta pubblicato.":"Delete the post only from Aura? It stays published on the channels."};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
