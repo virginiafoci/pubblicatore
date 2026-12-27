@@ -57,6 +57,7 @@ async function boot() {
   if (!session) return;
   const { data: me } = await sb.from("profiles").select("*").eq("user_id", session.user.id).single();
   S.me = me ?? { role:"collaboratore" };
+  if (S.me.role === "commerciale") { location.replace("contatti.html"); return; }   // Aura Contatti: chi è lì non entra nel pannello dell'agenzia
   document.querySelectorAll(".admin-only").forEach(e => e.classList.toggle("hidden", !isAdmin()));
   $("navTeam").classList.toggle("hidden", !isAgency());
   const now = new Date(); S.month = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -641,7 +642,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261226n";
+const VERSIONE_MODULI = "20261227a";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
