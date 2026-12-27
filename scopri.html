@@ -50,7 +50,7 @@
   .faq details { border-bottom:1px solid var(--line); padding:14px 0; } .faq summary { font-weight:600; cursor:pointer; }
   .faq p { color:var(--muted); margin:10px 0 0; }
   .piano { display:flex; flex-direction:column; } .piano .tag { align-self:flex-start; font-size:12px; font-weight:600; color:var(--blu); background:#e8eefc; border-radius:999px; padding:4px 10px; }
-  .piano b { font-family:"Space Grotesk",sans-serif; font-size:22px; margin:12px 0 2px; } .piano .prezzo { font-family:"Space Grotesk",sans-serif; font-size:30px; font-weight:700; margin:4px 0 10px; } .fond { display:inline-block; margin:0 0 22px; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:#fff; font-size:15px; } .piano .pf { display:block; font-size:13px; color:var(--muted); margin:-4px 0 10px; } .piano .scagl { margin:0 0 12px; padding:10px 12px; list-style:none; background:var(--soft); border-radius:10px; font-size:14px; } .piano .scagl li { display:flex; justify-content:space-between; padding:2px 0; } .diff .card b { display:block; margin-bottom:6px; } .piano .prezzo small { font-family:Inter,sans-serif; font-size:14px; font-weight:500; color:var(--muted); }
+  .piano b { font-family:"Space Grotesk",sans-serif; font-size:22px; margin:12px 0 2px; } .piano .prezzo { font-family:"Space Grotesk",sans-serif; font-size:30px; font-weight:700; margin:4px 0 10px; } .piano .scagl { margin:0 0 12px; padding:10px 12px; list-style:none; background:var(--soft); border-radius:10px; font-size:14px; } .piano .scagl li { display:flex; justify-content:space-between; padding:2px 0; } .diff .card b { display:block; margin-bottom:6px; } .piano .prezzo small { font-family:Inter,sans-serif; font-size:14px; font-weight:500; color:var(--muted); }
   .piano ul { margin:14px 0 20px; padding-left:18px; color:var(--navy); font-size:15px; flex:1; } .piano li { margin:5px 0; } .piano .btn { align-self:stretch; }
   .final { text-align:center; padding:60px 0 70px; }
   footer { border-top:1px solid var(--line); padding:24px 0; font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
@@ -116,12 +116,11 @@
   <div class="wrap">
     <h2>Scegli la tua Aura</h2>
     <p class="sub">Cinque versioni, a seconda del lavoro che fai. Puoi partire da una e passare alla completa quando ti serve.</p>
-    <p class="fond">Prezzo fondatori: i primi 20 abbonati di ogni versione pagano il 30% in meno per 12 mesi.</p>
     <div class="grid piani">
       <div class="card piano">
         <span class="tag">Per chi lavora da solo</span>
         <b>Aura Solo</b>
-        <div class="prezzo">12 €<small> al mese, IVA esclusa</small></div><span class="pf">Fondatori: 8,40 € al mese per 12 mesi</span><span data-nota="solo" hidden></span>
+        <div class="prezzo">12 €<small> al mese, IVA esclusa</small></div><span data-nota="solo" hidden></span>
         <p>Scadenze, clienti e approvazioni per professionisti e piccole attività. Prova gratuita di 14 giorni, senza carta.</p>
         <ul><li>Scadenzario con avvisi su WhatsApp</li><li>Schede cliente con note, documenti e richiami</li><li>Clienti caricati dal tuo file Excel</li><li>Approvazioni di preventivi e documenti da link o WhatsApp</li></ul>
         <a class="btn sec" href="./solo.html?registrati">Prova gratis</a>
@@ -129,7 +128,7 @@
       <div class="card piano">
         <span class="tag">Per chi vende</span>
         <b>Aura Commerciali</b>
-        <div class="prezzo">12 €<small> al mese</small></div><span class="pf">Fondatori: 8,40 € al mese per 12 mesi</span>
+        <div class="prezzo">12 €<small> al mese</small></div>
         <p>Il gestionale per agenti e reti di vendita: tutto sul telefono, pronto in dieci minuti.</p>
         <ul><li>Clienti caricati dal tuo file Excel</li><li>Richiami in calendario e avviso ogni mattina</li><li>Chiama, WhatsApp e navigatore con un tocco</li><li>Preventivi in Word e PDF con il tuo logo</li><li>Fatturato, storico per cliente e provvigioni</li><li>App con notifiche</li></ul>
         <a class="btn pri" href="https://wa.me/393921499285?text=Ciao%20Virginia%2C%20vorrei%20provare%20Aura%20Commerciali">Chiedi l'accesso</a>
@@ -138,7 +137,7 @@
       <div class="card piano">
         <span class="tag">Per le reti di vendita</span>
         <b>Aura Commerciali + LinkedIn</b>
-        <div class="prezzo">24 €<small> al mese, IVA esclusa</small></div><span class="pf">Fondatori: 16,80 € al mese per 12 mesi</span><span data-nota="commerciali_linkedin" hidden></span>
+        <div class="prezzo">24 €<small> al mese, IVA esclusa</small></div><span data-nota="commerciali_linkedin" hidden></span>
         <p>Tutto Aura Commerciali, più i post LinkedIn che nascono dalle idee di chi vende.</p>
         <ul><li>Il commerciale scrive o detta un'idea, Aura prepara la bozza</li><li>Tono dell'azienda con esempi e parole da evitare</li><li>Ogni post passa da chi approva prima di uscire</li><li>Pubblicazione sulla pagina LinkedIn aziendale</li></ul>
         <a class="btn sec" href="https://wa.me/393921499285?text=Ciao%20Virginia%2C%20vorrei%20informazioni%20su%20Aura%20Commerciali%20%2B%20LinkedIn">Parliamone</a>
@@ -146,7 +145,7 @@
       <div class="card piano">
         <span class="tag">Per chi segue i social</span>
         <b>Aura Social</b>
-        <div class="prezzo">da 12 €<small> al mese, IVA esclusa</small></div><span class="pf">Fondatori: da 8,40 € al mese per 12 mesi</span>
+        <div class="prezzo">da 12 €<small> al mese, IVA esclusa</small></div>
         <ul class="scagl"><li><span>Fino a 3 clienti</span><span>12 €</span></li><li><span>Fino a 10 clienti</span><span>29 €</span></li><li><span>Fino a 25 clienti</span><span>49 €</span></li><li><span>Fino a 50 clienti</span><span>79 €</span></li></ul>
         <p>Per social media manager e agenzie che pubblicano per più clienti. Prova gratuita di 14 giorni.</p>
         <ul><li>Canali senza limite per ogni cliente</li><li>Programmazione su Facebook, Instagram, LinkedIn, TikTok e altri canali</li><li>Approvazione del cliente da link o WhatsApp</li><li>Calendario e conteggio dei post per contratto</li><li>Pagina del cliente con il tuo marchio</li><li>Materiali e messaggi in un posto solo</li></ul>
@@ -196,7 +195,6 @@
     <details><summary>Serve la carta di credito per provare?</summary><p>No. Ti registri con email e password e hai 14 giorni con tutte le funzioni.</p></details>
     <details><summary>I clienti devono installare qualcosa?</summary><p>No. Ricevono un link e lo aprono dal telefono. Se vogliono, possono salvarlo come app.</p></details>
     <details><summary>Posso usarla da sola, senza un team?</summary><p>Sì. È nata proprio per chi segue i social di più clienti da solo o con pochi collaboratori.</p></details>
-    <details><summary>Come funziona il prezzo fondatori?</summary><p>I primi 20 abbonati di ogni versione pagano il 30% in meno per 12 mesi. Lo sconto si applica quando attivi l'abbonamento, anche dopo la prova.</p></details>
     <details><summary>Cosa conta come cliente in Aura Social?</summary><p>Un'azienda o un marchio che segui, con tutti i suoi canali. Se superi il numero del tuo piano passi a quello successivo.</p></details>
     <details><summary>Cosa succede alla fine della prova?</summary><p>Ti scriviamo per attivare l'abbonamento. Se decidi di non continuare, i tuoi dati non vengono usati per nient'altro.</p></details>
   </div>
