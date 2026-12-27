@@ -70,6 +70,8 @@
   .kpi b { display:block; font-size:26px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kpi span { display:block; font-size:13px; font-weight:600; margin-top:4px; } .kpi em { display:block; font-style:normal; font-size:12px; color:var(--muted); margin-top:2px; }
   .kpi button.blu b { color:var(--blu); } .kpi button.rosso { border-color:var(--rosso); } .kpi button.rosso b, .kpi button.rosso em { color:var(--rosso); }
   .st { display:grid; grid-template-columns:48px 1fr auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); } .st:first-of-type { border-top:0; }
+  .sv { padding:9px 0; border-top:1px solid var(--line); } .sv .h { display:flex; justify-content:space-between; gap:10px; font-size:14px; } .sv .h b { min-width:0; overflow-wrap:anywhere; } .sv .h span { font-weight:700; white-space:nowrap; } .sv .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; margin:6px 0 4px; } .sv .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .sv em { font-style:normal; font-size:12px; color:var(--muted); }
+  .fat [data-serv] { cursor:pointer; } .fat [data-serv].on { outline:2px solid var(--blu); } .fat [data-serv] u { display:block; grid-column:1 / -1; text-decoration:none; font-size:11px; font-weight:600; color:var(--blu); margin-top:4px; }
   .st .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; } .st .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; }
   .st .im { text-align:right; font-weight:700; font-size:14px; } .st .im em { display:block; font-style:normal; font-weight:400; font-size:11px; color:var(--muted); }
   .seg { display:flex; gap:4px; background:#e6e9f1; padding:4px; border-radius:999px; margin:0 0 12px; } .seg button { flex:1; border:0; background:transparent; padding:9px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; } .seg button.on { background:#fff; color:var(--ink); }
@@ -188,13 +190,25 @@ function pillRichiamo(c) {
   return c.richiamo_il < o ? `<span class="pill late">in ritardo · ${esc(dataIt(c.richiamo_il))}</span>`
     : c.richiamo_il === o ? `<span class="pill oggi">oggi</span>` : `<span class="pill poi">${esc(dataIt(c.richiamo_il))}</span>`;
 }
+const oraBreve = (o) => o ? String(o).slice(0, 5) : "";
+const gcal = (titolo, d, o, minuti, luogo, descr) => { const p2 = (n) => String(n).padStart(2, "0"), g = (x) => x.replaceAll("-", ""), enc = encodeURIComponent; let dates;
+  if (o) { const [h, m] = oraBreve(o).split(":").map(Number), f = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), h, m + minuti)); dates = `${g(d)}T${p2(h)}${p2(m)}00/${g(f.toISOString().slice(0, 10))}T${p2(f.getUTCHours())}${p2(f.getUTCMinutes())}00`; } else dates = `${g(d)}/${g(piu(1, d))}`;
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + enc(titolo) + "&dates=" + dates + "&ctz=Europe/Rome" + (luogo ? "&location=" + enc(luogo) : "") + (descr ? "&details=" + enc(descr) : ""); };
+const chiE = (c) => [c.nome, c.azienda && c.azienda !== c.nome ? c.azienda : ""].filter(Boolean).join(" - ");
+const pillApp = (c) => `<span class="pill ${c.app_il === oggi() ? "oggi" : c.app_il < oggi() ? "late" : "poi"}">${esc(dataIt(c.app_il))}${c.app_ora ? " · " + esc(oraBreve(c.app_ora)) : ""}</span>`;
+// fatturato raggruppato per servizio (la descrizione dell'acquisto), dal più grande
+const perServizio = (lista) => { const m = new Map(); lista.forEach((e) => { const nome = String(e.descrizione ?? "").replace(/\s+/g, " ").trim().slice(0, 70) || "Senza servizio indicato", k = nome.toLowerCase(); const r = m.get(k) ?? { nome, t: 0, n: 0 }; r.t += Number(e.importo || 0); r.n++; m.set(k, r); }); return [...m.values()].sort((a, b) => b.t - a.t); };
+const graficoServizi = (lista, max = 8) => { const s = perServizio(lista), tot = s.reduce((x, r) => x + r.t, 0) || 1, primi = s.slice(0, max), altri = s.slice(max); if (altri.length) primi.push({ nome: `Altri ${altri.length} servizi`, t: altri.reduce((x, r) => x + r.t, 0), n: altri.reduce((x, r) => x + r.n, 0) }); const mx = Math.max(1, ...primi.map((r) => r.t));
+  return primi.length ? primi.map((r) => `<div class="sv"><div class="h"><b>${esc(r.nome)}</b><span>${esc(euro(r.t))}</span></div><div class="ba"><i style="width:${Math.max(2, Math.round(r.t / mx * 100))}%"></i></div><em>${r.n} ${r.n === 1 ? "vendita" : "vendite"} · ${Math.round(r.t / tot * 100)}% del totale</em></div>`).join("") : `<p class="note" style="margin:6px 0 0">Nessuna vendita in questo periodo.</p>`; };
+const righeServizi = (lista, max = 8) => { const s = perServizio(lista), tot = s.reduce((x, r) => x + r.t, 0) || 1, primi = s.slice(0, max), altri = s.slice(max); if (altri.length) primi.push({ nome: `Altri ${altri.length} servizi`, t: altri.reduce((x, r) => x + r.t, 0), n: altri.reduce((x, r) => x + r.n, 0) });
+  return primi.map((r) => `<div class="lr"><b>${esc(r.nome)}</b><span>${r.n} ${r.n === 1 ? "vendita" : "vendite"} · ${Math.round(r.t / tot * 100)}%</span><span style="color:var(--ink,inherit);font-weight:600;white-space:nowrap">${esc(euro(r.t))}</span></div>`).join(""); };
 const telPulito = (t) => String(t ?? "").replace(/[^\d+]/g, "");
 const telWa = (t) => telPulito(t).replace(/^\+/, "").replace(/^00/, "").replace(/^(3\d{8,9})$/, "39$1");
 const tasti = (c, grandi) => { const t = telPulito(c.telefono); if (t.replace(/\D/g, "").length < 6) return "";
   return `<a class="btn ${grandi ? "" : "sm "}ch" href="tel:${esc(t)}" aria-label="Chiama ${esc(c.nome)}">Chiama</a><a class="btn ${grandi ? "" : "sm "}wa" href="https://wa.me/${esc(telWa(t))}" target="_blank" rel="noopener" aria-label="Scrivi a ${esc(c.nome)} su WhatsApp">WhatsApp</a>`; };
 const riga = (c, conStato, pill) => `<div class="it"><button class="apri" data-id="${c.id}"><span class="av">${esc(iniziali(c.nome))}</span>
-  <span class="x"><div class="n">${esc(c.nome)}</div><div class="s">${esc([c.azienda, conStato ? c.citta : (c.richiamo_nota || c.telefono)].filter(Boolean).join(" · ") || "—")}</div></span>
-  ${pill ?? (conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c))}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
+  <span class="x"><div class="n">${esc(c.nome)}</div><div class="s">${esc(c._app ? ["Appuntamento", c.app_luogo || c.app_nota || c.azienda].filter(Boolean).join(" · ") : [c.azienda, conStato ? c.citta : (c.richiamo_nota || c.telefono)].filter(Boolean).join(" · ") || "—")}</div></span>
+  ${pill ?? (c._app ? pillApp(c) : conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c))}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
 
 function barra(n) {
   const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
@@ -259,7 +273,7 @@ function formNuovo(n) {
 function celleMese(rich) {
   const [y, m] = S.mese.split("-").map(Number), o = oggi();
   const primo = new Date(Date.UTC(y, m - 1, 1)), giorni = new Date(Date.UTC(y, m, 0)).getUTCDate(), vuoti = (primo.getUTCDay() + 6) % 7;
-  const per = {}; rich.forEach((c) => (per[c.richiamo_il] ??= []).push(c));
+  const per = {}; rich.forEach((c) => (per[c.richiamo_il] ??= []).push(c)); S.contatti.forEach((c) => { if (c.app_il) (per[c.app_il] ??= []).push({ ...c, _app: true }); });
   const celle = [];
   for (let i = 0; i < vuoti; i++) celle.push(`<button class="fuori" disabled></button>`);
   for (let g = 1; g <= giorni; g++) { const d = `${S.mese}-${String(g).padStart(2, "0")}`, k = per[d]?.length || 0;
@@ -332,6 +346,7 @@ function home(ora, rich) {
     <p class="ciao">${esc(dataLunga(o))}</p>
     ${appBox(false)}
     <div class="row" style="margin:0 0 12px"><button class="btn p" id="hPrev" style="flex:1">+ Crea un preventivo</button></div>
+    ${(() => { const ap = S.contatti.filter((c) => c.app_il && c.app_il >= o).sort((a, b) => (a.app_il + (a.app_ora || "")).localeCompare(b.app_il + (b.app_ora || ""))).slice(0, 6); return ap.length ? `<h2>Prossimi appuntamenti</h2>${ap.map((c) => riga({ ...c, _app: true })).join("")}` : ""; })()}
     <div class="kpi">
       <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
       <button data-vai="richiami"><b>${sett}</b><span>nei prossimi 7 giorni</span><em>${rich.length} richiami in tutto</em></button>
@@ -343,9 +358,10 @@ function home(ora, rich) {
     <h2>Andamento del fatturato</h2>
     <div class="card">
       ${S.mandanti.length ? `<select id="mandF" style="margin-bottom:10px"><option value="">Tutte le aziende</option>${S.mandanti.map((m) => `<option value="${m.id}" ${m.id === S.mandF ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select>` : ""}
-      <div class="fat"><div><span>dal 1 gennaio ${anno}</span><b>${esc(intero(totAnno))}</b><em>${totPrima ? `${anno - 1} intero: ${esc(intero(totPrima))}` : "&nbsp;"}</em></div>
-        <div><span>${esc(nomeM(meseOra))}</span><b>${esc(intero(a))}</b><em>${esc(conf)}</em></div>
-        <div><span>${esc(nomeM(mesePrima))}</span><b>${esc(intero(b))}</b><em>mese scorso</em></div></div>
+      <div class="fat"><div role="button" tabindex="0" data-serv="anno" class="${S.serv === "anno" ? "on" : ""}" aria-expanded="${S.serv === "anno"}"><span>dal 1 gennaio ${anno}</span><b>${esc(intero(totAnno))}</b><em>${totPrima ? `${anno - 1} intero: ${esc(intero(totPrima))}` : "&nbsp;"}</em><u>${S.serv === "anno" ? "chiudi" : "vedi per servizio"}</u></div>
+        <div role="button" tabindex="0" data-serv="mese" class="${S.serv === "mese" ? "on" : ""}" aria-expanded="${S.serv === "mese"}"><span>${esc(nomeM(meseOra))}</span><b>${esc(intero(a))}</b><em>${esc(conf)}</em><u>${S.serv === "mese" ? "chiudi" : "vedi per servizio"}</u></div>
+        <div role="button" tabindex="0" data-serv="prima" class="${S.serv === "prima" ? "on" : ""}" aria-expanded="${S.serv === "prima"}"><span>${esc(nomeM(mesePrima))}</span><b>${esc(intero(b))}</b><em>mese scorso</em><u>${S.serv === "prima" ? "chiudi" : "vedi per servizio"}</u></div></div>
+      ${S.serv ? `<div id="servBox" style="margin:12px 0 4px"><h2 style="margin:0 0 2px">Per servizio: ${esc(S.serv === "anno" ? "dal 1 gennaio " + anno : nomeM(S.serv === "mese" ? meseOra : mesePrima))}</h2>${graficoServizi(di(S.serv === "anno" ? String(anno) : S.serv === "mese" ? meseOra : mesePrima))}</div>` : ""}
       ${ob ? `<div class="ob"><div class="l"><span>Obiettivo di ${esc(MESI[Number(meseOra.slice(5)) - 1])}: ${esc(intero(ob))}</span><b>${a >= ob ? "raggiunto" : "mancano " + esc(intero(ob - a))}</b></div><div class="ba"><i style="width:${Math.min(100, Math.round(a / ob * 100))}%" class="${a >= ob ? "ok" : ""}"></i></div></div>` : ""}
       ${pAnno > 0 ? `<p class="pv">Provvigioni maturate: <b>${esc(intero(pMese))}</b> questo mese, <b>${esc(intero(pAnno))}</b> dal 1 gennaio.</p>` : ""}
       ${totAnno ? `<div class="mesi" role="img" aria-label="Fatturato ${anno} mese per mese">${perMese.map((v, i) => `<div title="${esc(MESI[i])} ${anno}: ${esc(intero(v))}" class="${i + 1 === Number(meseOra.slice(5)) ? "ora" : ""}"><i style="height:${v > 0 ? Math.max(4, Math.round(v / maxM * 100)) : 0}%"></i><span>${MESI[i][0].toUpperCase()}</span></div>`).join("")}</div>
@@ -361,6 +377,7 @@ function home(ora, rich) {
   if ($("mandF")) $("mandF").onchange = (e) => { S.mandF = e.target.value; disegna(); };
   if ($("dormTutti")) $("dormTutti").onclick = () => { S.tab = "contatti"; S.filtro = "dormienti"; disegna(); scrollTo(0, 0); };
   attivaCal(cal.y, cal.m, () => { S.tab = "calendario"; });
+  app.querySelectorAll("[data-serv]").forEach((bt) => bt.onclick = () => { S.serv = S.serv === bt.dataset.serv ? null : bt.dataset.serv; const y = window.scrollY; disegna(); window.scrollTo(0, y); });
   $("hPrev").onclick = () => { S.perPrev = true; S.tab = "contatti"; S.q = ""; S.filtro = null; disegna(); scrollTo(0, 0); };
 }
 
@@ -369,8 +386,8 @@ function calendario(n, rich) {
   const cal = celleMese(rich), per = cal.per;
   const sel = S.giorno && per[S.giorno] ? per[S.giorno] : [];
   app.innerHTML = barra(n) + `<div class="card">${cal.html}
-    <p class="note" style="margin:10px 0 0">Il numero è quante persone richiamare quel giorno. In rosso i giorni passati con richiami ancora da fare.</p></div>
-    ${S.giorno ? `<h2>${esc(dataLunga(S.giorno))}</h2>${sel.length ? sel.map((c) => riga(c)).join("") : `<div class="vuoto">Nessun richiamo in questo giorno.</div>`}` : ""}`;
+    <p class="note" style="margin:10px 0 0">Il numero conta richiami e appuntamenti di quel giorno. In rosso i giorni passati con richiami ancora da fare.</p></div>
+    ${S.giorno ? `<h2>${esc(dataLunga(S.giorno))}</h2>${sel.length ? sel.map((c) => riga(c)).join("") : `<div class="vuoto">Niente in questo giorno.</div>`}` : ""}`;
   attiva(); attivaCal(cal.y, cal.m);
 }
 
@@ -398,6 +415,7 @@ async function scheda(id) {
       ${anni.length ? anni.map((a, i) => { const pre = perAnno[anni[i + 1]]?.t, d = pre ? Math.round((perAnno[a].t - pre) / pre * 100) : null;
         return `<div class="st"><b>${esc(a)}</b><span class="ba"><i style="width:${Math.max(3, Math.round(perAnno[a].t / maxA * 100))}%"></i></span><span class="im">${esc(euro(perAnno[a].t))}<em>${perAnno[a].n} ${perAnno[a].n === 1 ? "acquisto" : "acquisti"}${d === null ? "" : ` · ${d > 0 ? "+" : ""}${d}% sull'anno prima`}</em></span></div>`; }).join("")
         : `<div class="note">Ancora nessun acquisto. Aggiungilo qui sotto oppure carica il fatturato da “Importa”.</div>`}
+      ${anni.length ? `<h2 style="margin:16px 0 4px">Cosa ha comprato</h2>${righeServizi(eventi.filter((e) => e.tipo === "acquisto"), 6)}` : ""}
       ${pvTot > 0 ? `<p class="pv">Provvigioni maturate su questo cliente: <b>${esc(euro(pvTot))}</b></p>` : ""}</div>
 
     <div class="card"><h2 style="margin-top:0">Com'è andata?</h2>
@@ -407,8 +425,16 @@ async function scheda(id) {
     <div class="card"><h2 style="margin-top:0">Quando richiamare</h2>
       <div class="row">${c.richiamo_il ? pillRichiamo(c) + (c.richiamo_nota ? `<span class="note">${esc(c.richiamo_nota)}</span>` : "") : `<span class="note">Nessun richiamo fissato</span>`}</div>
       <div class="row" style="margin-top:10px"><button class="btn sm" data-gg="7">Tra 1 settimana</button><button class="btn sm" data-gg="14">Tra 2 settimane</button><button class="btn sm" data-gg="30">Tra 1 mese</button><button class="btn sm" data-gg="90">Tra 3 mesi</button></div>
-      <div class="g2"><label>Oppure il giorno<input type="date" id="rData" value="${esc(c.richiamo_il ?? "")}"></label><label>Per cosa<input id="rNota" value="${esc(c.richiamo_nota ?? "")}" placeholder="es. risentire dopo le ferie"></label></div>
-      <div class="row" style="margin-top:10px"><button class="btn p sm" id="rSalva">Salva richiamo</button>${c.richiamo_il ? `<button class="btn sm" id="rFatto">Richiamato, togli</button>` : ""}</div></div>
+      <div class="g2"><label>Oppure il giorno<input type="date" id="rData" value="${esc(c.richiamo_il ?? "")}"></label><label>Ora (facoltativa)<input type="time" id="rOra" value="${esc(oraBreve(c.richiamo_ora))}"></label></div>
+      <label>Per cosa<input id="rNota" value="${esc(c.richiamo_nota ?? "")}" placeholder="es. risentire dopo le ferie"></label>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="rSalva">Salva richiamo</button>${c.richiamo_il ? `<button class="btn sm" id="rFatto">Richiamato, togli</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gcal("Chiamare " + chiE(c), c.richiamo_il, c.richiamo_ora, 15, "", [c.richiamo_nota, c.telefono ? "Tel. " + c.telefono : ""].filter(Boolean).join("\n")))}">Metti in Google Calendar</a>` : ""}</div></div>
+
+    <div class="card"><h2 style="margin-top:0">Appuntamento</h2>
+      ${c.app_il ? `<div class="row">${pillApp(c)}<span class="note" style="margin:0">${esc([c.app_luogo, c.app_nota].filter(Boolean).join(" · "))}</span></div>` : `<div class="note">Nessun appuntamento fissato.</div>`}
+      <div class="g2"><label>Giorno<input type="date" id="aData" value="${esc(c.app_il ?? "")}"></label><label>Ora<input type="time" id="aOra" value="${esc(oraBreve(c.app_ora))}"></label></div>
+      <label>Luogo<input id="aLuogo" maxlength="300" value="${esc(c.app_luogo ?? "")}" placeholder="${esc([c.indirizzo, c.citta].filter(Boolean).join(", ") || "es. dal cliente, in ufficio, al bar")}"></label>
+      <label>Per cosa<input id="aNota" maxlength="300" value="${esc(c.app_nota ?? "")}" placeholder="es. presentare la campagna di primavera"></label>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="aSalva">Salva appuntamento</button>${c.app_il ? `<button class="btn sm" id="aFatto">Fatto, togli</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gcal("Appuntamento " + chiE(c), c.app_il, c.app_ora, 60, c.app_luogo || [c.indirizzo, c.citta].filter(Boolean).join(", "), [c.app_nota, c.telefono ? "Tel. " + c.telefono : ""].filter(Boolean).join("\n")))}">Metti in Google Calendar</a>` : ""}</div></div>
 
     <div class="card"><h2 style="margin-top:0">Scadenza da ricordare</h2>
       <div class="g2"><label>Giorno<input type="date" id="sData" value="${esc(c.scadenza_il ?? "")}"></label><label>Cosa scade<input id="sNota" maxlength="200" value="${esc(c.scadenza_nota ?? "")}" placeholder="es. rinnovo contratto annuale"></label></div>
@@ -452,9 +478,11 @@ async function scheda(id) {
     if (error) return toast("Non sono riuscita a salvare"); Object.assign(c, data); toast(msg); scheda(id);
   };
   $("indietro").onclick = async () => { S.aperto = null; await carica(); disegna(); };
-  app.querySelectorAll("[data-gg]").forEach((b) => b.onclick = () => salva({ richiamo_il: piu(Number(b.dataset.gg)), richiamo_nota: $("rNota").value.trim() || null }, "Richiamo fissato: " + dataIt(piu(Number(b.dataset.gg)))));
-  $("rSalva").onclick = () => salva({ richiamo_il: $("rData").value || null, richiamo_nota: $("rNota").value.trim() || null }, "Richiamo salvato");
-  const rf = $("rFatto"); if (rf) rf.onclick = () => salva({ richiamo_il: null, richiamo_nota: null }, "Richiamo tolto");
+  app.querySelectorAll("[data-gg]").forEach((b) => b.onclick = () => salva({ richiamo_il: piu(Number(b.dataset.gg)), richiamo_ora: $("rOra").value || null, richiamo_nota: $("rNota").value.trim() || null }, "Richiamo fissato: " + dataIt(piu(Number(b.dataset.gg)))));
+  $("rSalva").onclick = () => salva({ richiamo_il: $("rData").value || null, richiamo_ora: $("rData").value ? ($("rOra").value || null) : null, richiamo_nota: $("rNota").value.trim() || null }, "Richiamo salvato");
+  $("aSalva").onclick = () => { if (!$("aData").value) return toast("Scegli il giorno dell'appuntamento"); salva({ app_il: $("aData").value, app_ora: $("aOra").value || null, app_luogo: $("aLuogo").value.trim() || null, app_nota: $("aNota").value.trim() || null }, "Appuntamento salvato"); };
+  const af = $("aFatto"); if (af) af.onclick = () => salva({ app_il: null, app_ora: null, app_luogo: null, app_nota: null }, "Appuntamento tolto");
+  const rf = $("rFatto"); if (rf) rf.onclick = () => salva({ richiamo_il: null, richiamo_ora: null, richiamo_nota: null }, "Richiamo tolto");
   $("noteSalva").onclick = () => salva({ note: $("noteC").value.trim() || null }, "Note salvate");
   $("esigSalva").onclick = () => salva({ esigenze: $("esig").value.trim() || null }, "Esigenze salvate");
   $("fDati").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = f[k].trim() || null; if (!f.nome) return toast("Il nome serve"); const pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100"); f.provvigione = pv; salva(f, "Dati salvati"); };
@@ -690,6 +718,10 @@ async function impostazioni(n) {
     <label class="row" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" name="mail" ${set.mail_giornaliera !== false ? "checked" : ""}> Mandami ogni mattina una mail con le persone da richiamare</label>
     <p class="note">Arriva all'indirizzo con cui entri, solo nei giorni in cui hai qualcuno da richiamare.</p>
     <div class="row" style="margin-top:12px"><button class="btn p">Salva</button></div></form></div>
+    <div class="card"><h1>Google Calendar</h1>
+      <p class="note">Collega una volta sola: richiami e appuntamenti compaiono nel tuo Google Calendar e si aggiornano da soli. Google rilegge il collegamento ogni qualche ora, quindi una novità può metterci un po' a comparire: se ti serve subito, usa il tasto “Metti in Google Calendar” nella scheda del cliente.</p>
+      ${set.cal_token ? `<div class="row"><button type="button" class="btn p sm" id="calCopia">1. Copia il link</button><a class="btn sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl">2. Apri Google Calendar e incollalo</a></div>
+      <p class="note" style="margin:8px 0 0">Il link è personale: chi lo ha vede i tuoi richiami. Non girarlo a nessuno.</p>` : `<p class="note">Premi prima “Salva” qui sopra: poi compare il link da collegare.</p>`}</div>
     <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui: potrai dividere fatturato, preventivi e provvigioni per ognuna. Se ne hai una sola puoi lasciare vuoto.</p>
       ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>
@@ -706,6 +738,7 @@ async function impostazioni(n) {
       S.set.logo = cv.toDataURL("image/png"); $("logoBox").innerHTML = `<img src="${S.set.logo}" alt="Logo" style="max-height:56px;max-width:160px">`; toast("Logo pronto: premi Salva");
     } catch (_) { toast("Non riesco a leggere questa immagine: usa un PNG o un JPG"); }
   };
+  if ($("calCopia")) $("calCopia").onclick = async () => { const u = window.CONFIG.SUPABASE_URL + "/functions/v1/crm-calendario?t=" + S.set.cal_token; try { await navigator.clipboard.writeText(u); toast("Link copiato: ora incollalo in Google Calendar"); } catch (_) { prompt("Copia questo link:", u); } };
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
   $("fList").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pr = num(f.prezzo) ?? 0; if (!Number.isFinite(pr)) return toast("L'importo deve essere un numero");
@@ -730,8 +763,8 @@ async function impostazioni(n) {
 // ---------- importazione da file ----------
 const CAMPI = [["nome", "Nome (o nome e cognome)"], ["cognome", "Cognome (se è in una colonna a parte)"], ["azienda", "Azienda / ragione sociale"], ["telefono", "Telefono"], ["email", "Email"], ["indirizzo", "Indirizzo"], ["citta", "Città"], ["piva", "Partita IVA"], ["cf", "Codice fiscale"], ["sdi", "Codice SDI / PEC"], ["esigenze", "Esigenze"], ["note", "Note"]];
 const INDIZI = { nome: /^(nome|nominativo|referente|contatto|nome e cognome|cliente)$/i, cognome: /cognome/i, azienda: /(ragione|azienda|societ|ditta|denominazione)/i, telefono: /(tel|cell|mobile|phone)/i, email: /(e-?mail|posta)/i, indirizzo: /(indirizzo|via|sede)/i, citta: /(citt|comune|localit)/i, piva: /(p\.? ?iva|partita)/i, cf: /(c\.? ?f\.?$|codice fiscale|cod\.? ?fisc)/i, sdi: /(sdi|pec|destinatario)/i, esigenze: /(esigenz|interess|bisogn)/i, note: /(note|annotaz|commento)/i };
-const CAMPI_F = [["azienda", "Cliente / ragione sociale"], ["piva", "Partita IVA"], ["email", "Email"], ["data", "Data"], ["anno", "Anno (se non c'è la data)"], ["importo", "Importo"], ["descrizione", "Descrizione"], ["mandante", "Azienda che rappresenti (se più di una)"]];
-const INDIZI_F = { azienda: /(cliente|ragione|azienda|societ|ditta|denominazione|nominativo)/i, piva: /(p\.? ?iva|partita)/i, email: /(e-?mail|posta)/i, data: /^(data|giorno|date)/i, anno: /^(anno|esercizio|year)$/i, importo: /(importo|fatturato|totale|imponibile|venduto|valore|euro)/i, descrizione: /(descr|causale|oggetto|prodotto|articolo|note)/i, mandante: /(mandante|casa|fornitore|marchio|brand)/i };
+const CAMPI_F = [["azienda", "Cliente / ragione sociale"], ["piva", "Partita IVA"], ["email", "Email"], ["data", "Data"], ["anno", "Anno (se non c'è la data)"], ["importo", "Importo"], ["descrizione", "Servizio venduto (o descrizione)"], ["mandante", "Azienda che rappresenti (se più di una)"]];
+const INDIZI_F = { azienda: /(cliente|ragione|azienda|societ|ditta|denominazione|nominativo)/i, piva: /(p\.? ?iva|partita)/i, email: /(e-?mail|posta)/i, data: /^(data|giorno|date)/i, anno: /^(anno|esercizio|year)$/i, importo: /(importo|fatturato|totale|imponibile|venduto|valore|euro)/i, descrizione: /(servizio|mezzo|tipologia|categoria|descr|causale|oggetto|prodotto|articolo|note)/i, mandante: /(mandante|casa|fornitore|marchio|brand)/i };
 const dataDa = (v) => {
   if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
   const t = String(v ?? "").trim(); let m;
