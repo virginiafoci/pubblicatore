@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aura Contatti</title>
+<meta name="description" content="Aura Contatti: i tuoi contatti, cosa hai proposto, cosa hanno comprato e chi devi richiamare.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#17203a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aura Contatti">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --navy:#17203a; --rosa:#eea896; --bg:#f4f5f8; --card:#fff; --ink:#17203a; --muted:#6b7488; --line:#e3e6ee; --blu:#1d4fd8; --verde:#1f9d55; --rosso:#d92d20; --giallo:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); -webkit-text-size-adjust:100%; }
+  header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:10; }
+  header img { height:28px; } header .t { font-weight:600; opacity:.85; font-size:15px; flex:1; }
+  header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:999px; padding:8px 14px; font-size:14px; }
+  main { max-width:760px; margin:0 auto; padding:14px 14px 110px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
+  h1 { font-size:24px; margin:6px 0 12px; } h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 4px 8px; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; font:inherit; font-size:16px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  textarea { min-height:84px; resize:vertical; }
+  button { font:inherit; cursor:pointer; }
+  .btn { border:0; border-radius:999px; padding:12px 18px; font-weight:600; font-size:15px; background:#e9ecf3; color:var(--ink); }
+  .btn.p { background:var(--blu); color:#fff; } .btn.sm { padding:8px 12px; font-size:13px; } .btn.r { background:#fde2e2; color:#a11f14; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px){ .g2 { grid-template-columns:1fr; } }
+  .tabs { display:flex; gap:6px; background:#e6e9f1; padding:4px; border-radius:999px; margin-bottom:12px; }
+  .tabs button { flex:1; border:0; background:transparent; padding:10px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; }
+  .tabs button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .it { display:flex; align-items:center; gap:12px; padding:14px; background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:8px; width:100%; text-align:left; }
+  .it .av { width:42px; height:42px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .it .n { font-weight:700; font-size:16px; } .it .s { font-size:13px; color:var(--muted); margin-top:2px; }
+  .it .x { flex:1; min-width:0; } .it .x > div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap; }
+  .pill.late { background:#fde2e2; color:#a11f14; } .pill.oggi { background:#fff0cc; color:#8a5a00; } .pill.poi { background:#e6f0ff; color:#1d4fd8; }
+  .pill.nuovo { background:#eef0f5; color:#555; } .pill.in_trattativa { background:#fff0cc; color:#8a5a00; } .pill.cliente { background:#dff5e7; color:#16703d; } .pill.fermo { background:#eee; color:#777; }
+  .fab { position:fixed; right:18px; bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--blu); color:#fff; border:0; border-radius:999px; padding:16px 22px; font-weight:700; font-size:16px; box-shadow:0 8px 24px rgba(29,79,216,.35); z-index:9; }
+  .tot { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tot div { background:#f5f6fa; border-radius:14px; padding:12px; } .tot b { display:block; font-size:20px; } .tot span { font-size:12px; color:var(--muted); }
+  .ev { border-left:3px solid var(--line); padding:4px 0 10px 12px; margin-left:4px; } .ev.proposta { border-color:var(--giallo); } .ev.acquisto { border-color:var(--verde); } .ev.chiamata { border-color:var(--blu); }
+  .ev .h { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
+  .ev .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
+  .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
+  #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90vw; }
+  #toast.on { opacity:1; }
+  .hidden { display:none !important; }
+  a.lnk { color:var(--blu); text-decoration:none; font-weight:600; }
+</style>
+</head>
+<body>
+<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Contatti</span><button id="esci" class="hidden">Esci</button></header>
+<main id="app"></main>
+<button class="fab hidden" id="nuovo">+ Contatto</button>
+<div id="toast"></div>
+<script>
+// AURA CONTATTI (27/12/2026): gestionale contatti indipendente, sulla base di Aura.
+// Ogni persona entra con il proprio accesso e vede solo i propri contatti (regole sul database: owner_id = utente).
+// Tutto il testo scritto dall'utente viene mostrato come testo semplice (esc), mai come codice.
+const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id), app = $("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2600); };
+const oggi = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
+const piu = (giorni) => { const d = new Date(oggi() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + giorni); return d.toISOString().slice(0, 10); };
+const dataIt = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
+const euro = (n) => Number(n || 0).toLocaleString("it-IT", { style: "currency", currency: "EUR" });
+const iniziali = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const STATI = { nuovo: "Nuovo", in_trattativa: "In trattativa", cliente: "Cliente", fermo: "Fermo" };
+const TIPI = { proposta: "Proposta", acquisto: "Acquisto", chiamata: "Chiamata", nota: "Nota" };
+const S = { tab: "richiami", contatti: [], q: "", aperto: null };
+
+async function avvia() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return accesso();
+  $("esci").classList.remove("hidden"); await carica(); disegna();
+}
+$("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+function accesso(registra = false) {
+  $("nuovo").classList.add("hidden");
+  app.innerHTML = `<div class="card"><h1>${registra ? "Crea il tuo accesso" : "Accedi"}</h1>
+    <p class="note">I tuoi contatti, cosa hai proposto, cosa hanno comprato e chi devi richiamare. Li vedi solo tu.</p>
+    <form id="fAcc"><label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="${registra ? "new-password" : "current-password"}" minlength="8" required></label>
+    <div class="row" style="margin-top:14px"><button class="btn p">${registra ? "Crea accesso" : "Entra"}</button>
+    <button type="button" class="btn" id="cambia">${registra ? "Ho già un accesso" : "Crea un accesso"}</button></div></form></div>`;
+  $("cambia").onclick = () => accesso(!registra);
+  $("fAcc").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const r = registra ? await sb.auth.signUp({ email: f.email.trim(), password: f.password }) : await sb.auth.signInWithPassword({ email: f.email.trim(), password: f.password });
+    if (r.error) return toast(registra ? "Non sono riuscita a creare l'accesso: controlla email e password" : "Email o password non corrette");
+    if (!r.data.session) return toast("Ti ho mandato una mail: conferma l'indirizzo e poi entra");
+    location.reload();
+  };
+}
+
+async function carica() {
+  const { data, error } = await sb.from("crm_contatti").select("*").order("nome");
+  if (error) { toast("Non riesco a leggere i contatti"); return; }
+  S.contatti = data ?? [];
+}
+
+function pillRichiamo(c) {
+  if (!c.richiamo_il) return "";
+  const o = oggi();
+  return c.richiamo_il < o ? `<span class="pill late">in ritardo · ${esc(dataIt(c.richiamo_il))}</span>`
+    : c.richiamo_il === o ? `<span class="pill oggi">oggi</span>` : `<span class="pill poi">${esc(dataIt(c.richiamo_il))}</span>`;
+}
+const riga = (c, conStato) => `<button class="it" data-id="${c.id}"><span class="av">${esc(iniziali(c.nome))}</span>
+  <span class="x"><div class="n">${esc(c.nome)}</div><div class="s">${esc([c.azienda, c.richiamo_nota || c.citta].filter(Boolean).join(" · ") || "—")}</div></span>
+  ${conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c)}</button>`;
+
+function disegna() {
+  if (S.aperto) return scheda(S.aperto);
+  $("nuovo").classList.remove("hidden");
+  const o = oggi(), tra7 = piu(7);
+  const rich = S.contatti.filter((c) => c.richiamo_il).sort((a, b) => a.richiamo_il.localeCompare(b.richiamo_il));
+  const ora = rich.filter((c) => c.richiamo_il <= o), presto = rich.filter((c) => c.richiamo_il > o && c.richiamo_il <= tra7), dopo = rich.filter((c) => c.richiamo_il > tra7);
+  const q = S.q.trim().toLowerCase();
+  const lista = S.contatti.filter((c) => !q || [c.nome, c.azienda, c.citta, c.telefono, c.email, c.esigenze].some((v) => String(v ?? "").toLowerCase().includes(q)));
+  app.innerHTML = `<div class="tabs"><button data-tab="richiami" class="${S.tab === "richiami" ? "on" : ""}">Da richiamare${ora.length ? ` (${ora.length})` : ""}</button>
+    <button data-tab="contatti" class="${S.tab === "contatti" ? "on" : ""}">Contatti (${S.contatti.length})</button></div>
+    ${S.tab === "richiami" ? `
+      ${!rich.length ? `<div class="vuoto">Nessun richiamo in programma.<br>Apri un contatto e scegli quando richiamarlo.</div>` : ""}
+      ${ora.length ? `<h2>Oggi e in ritardo</h2>${ora.map((c) => riga(c)).join("")}` : ""}
+      ${presto.length ? `<h2>Prossimi 7 giorni</h2>${presto.map((c) => riga(c)).join("")}` : ""}
+      ${dopo.length ? `<h2>Più avanti</h2>${dopo.map((c) => riga(c)).join("")}` : ""}` : `
+      <input id="cerca" type="search" placeholder="Cerca per nome, azienda, città, esigenze…" value="${esc(S.q)}" style="margin-bottom:10px">
+      <div id="lista">${lista.length ? lista.map((c) => riga(c, true)).join("") : `<div class="vuoto">${S.contatti.length ? "Nessun contatto trovato." : "Ancora nessun contatto. Tocca “+ Contatto” per aggiungere il primo."}</div>`}</div>
+      ${S.contatti.length ? `<div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="csv">Scarica tutti i contatti (CSV)</button></div>` : ""}`}`;
+  app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; disegna(); });
+  app.querySelectorAll(".it").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
+  const cerca = $("cerca"); if (cerca) cerca.oninput = () => { S.q = cerca.value; const p = cerca.selectionStart; disegna(); const n = $("cerca"); n.focus(); n.setSelectionRange(p, p); };
+  const csv = $("csv"); if (csv) csv.onclick = esporta;
+}
+
+$("nuovo").onclick = async () => {
+  const nome = (prompt("Nome del contatto") ?? "").trim(); if (!nome) return;
+  const { data, error } = await sb.from("crm_contatti").insert({ nome: nome.slice(0, 200) }).select().single();
+  if (error) return toast("Non sono riuscita a creare il contatto");
+  S.contatti.push(data); S.contatti.sort((a, b) => a.nome.localeCompare(b.nome)); S.aperto = data.id; disegna(); scrollTo(0, 0);
+};
+
+async function scheda(id) {
+  const c = S.contatti.find((x) => x.id === id); if (!c) { S.aperto = null; return disegna(); }
+  $("nuovo").classList.add("hidden");
+  const { data: ev } = await sb.from("crm_eventi").select("*").eq("contatto_id", id).order("data", { ascending: false }).order("created_at", { ascending: false });
+  const eventi = ev ?? [];
+  const somma = (t) => eventi.filter((e) => e.tipo === t).reduce((s, e) => s + Number(e.importo || 0), 0);
+  const tel = String(c.telefono ?? "").replace(/[^\d+]/g, "");
+  app.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sm" id="indietro">‹ Tutti i contatti</button></div>
+    <div class="card"><div class="row"><span class="it" style="border:0;padding:0;margin:0;flex:1;min-width:0"><span class="av">${esc(iniziali(c.nome))}</span><span class="x"><div class="n" style="font-size:20px">${esc(c.nome)}</div><div class="s">${esc(c.azienda || "")}</div></span></span>
+      ${tel ? `<a class="btn sm" href="tel:${esc(tel)}">Chiama</a><a class="btn sm" href="https://wa.me/${esc(tel.replace(/^\+/, "").replace(/^0/, "39"))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
+      <div class="tot" style="margin-top:12px"><div><b>${esc(euro(somma("proposta")))}</b><span>proposto</span></div><div><b>${esc(euro(somma("acquisto")))}</b><span>comprato</span></div></div></div>
+
+    <div class="card"><h2 style="margin-top:0">Quando richiamare</h2>
+      <div class="row">${c.richiamo_il ? pillRichiamo(c) : `<span class="note">Nessun richiamo fissato</span>`}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-g="7">Tra 1 settimana</button><button class="btn sm" data-g="14">Tra 2 settimane</button><button class="btn sm" data-g="30">Tra 1 mese</button><button class="btn sm" data-g="90">Tra 3 mesi</button></div>
+      <div class="g2"><label>Oppure il giorno<input type="date" id="rData" value="${esc(c.richiamo_il ?? "")}"></label><label>Per cosa<input id="rNota" value="${esc(c.richiamo_nota ?? "")}" placeholder="es. risentire dopo le ferie"></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="rSalva">Salva richiamo</button>${c.richiamo_il ? `<button class="btn sm" id="rFatto">Richiamato, togli</button>` : ""}</div></div>
+
+    <div class="card"><h2 style="margin-top:0">Esigenze</h2>
+      <textarea id="esig" placeholder="Cosa cerca, cosa gli serve, cosa gli interessa…">${esc(c.esigenze ?? "")}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="esigSalva">Salva esigenze</button></div></div>
+
+    <div class="card"><h2 style="margin-top:0">Proposte, acquisti e chiamate</h2>
+      <form id="fEv"><div class="g2"><label>Cosa<select name="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+        <label>Data<input name="data" type="date" value="${oggi()}" required></label></div>
+        <label>Descrizione<textarea name="descrizione" required placeholder="Cosa hai proposto, cosa ha comprato, cosa vi siete detti…"></textarea></label>
+        <label>Importo in euro (facoltativo)<input name="importo" inputmode="decimal" placeholder="es. 1200"></label>
+        <div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi</button></div></form>
+      <div style="margin-top:16px">${eventi.length ? eventi.map((e) => `<div class="ev ${esc(e.tipo)}"><div class="h"><b>${esc(TIPI[e.tipo] ?? e.tipo)}</b><span>${esc(dataIt(e.data))}</span>${e.importo != null ? `<span>${esc(euro(e.importo))}</span>` : ""}<button class="del" data-del="${e.id}" title="Elimina" aria-label="Elimina">✕</button></div><div class="d">${esc(e.descrizione)}</div></div>`).join("") : `<div class="note">Ancora niente. Aggiungi la prima proposta o chiamata.</div>`}</div></div>
+
+    <div class="card"><h2 style="margin-top:0">Dati del contatto</h2>
+      <form id="fDati"><div class="g2"><label>Nome e cognome<input name="nome" value="${esc(c.nome)}" required maxlength="200"></label><label>Azienda<input name="azienda" value="${esc(c.azienda ?? "")}"></label>
+        <label>Telefono<input name="telefono" type="tel" value="${esc(c.telefono ?? "")}"></label><label>Email<input name="email" type="email" value="${esc(c.email ?? "")}"></label>
+        <label>Indirizzo<input name="indirizzo" value="${esc(c.indirizzo ?? "")}"></label><label>Città<input name="citta" value="${esc(c.citta ?? "")}"></label>
+        <label>Partita IVA o codice fiscale<input name="dati_fiscali" value="${esc(c.dati_fiscali ?? "")}"></label>
+        <label>Stato<select name="stato">${Object.entries(STATI).map(([k, v]) => `<option value="${k}" ${c.stato === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+        <label>Note<textarea name="note">${esc(c.note ?? "")}</textarea></label>
+        <div class="row" style="margin-top:10px"><button class="btn p sm">Salva dati</button><button type="button" class="btn r sm" id="elimina" style="margin-left:auto">Elimina contatto</button></div></form></div>`;
+  const salva = async (campi, msg) => {
+    const { data, error } = await sb.from("crm_contatti").update({ ...campi, updated_at: new Date().toISOString() }).eq("id", id).select().single();
+    if (error) return toast("Non sono riuscita a salvare"); Object.assign(c, data); toast(msg); scheda(id);
+  };
+  $("indietro").onclick = () => { S.aperto = null; S.contatti.sort((a, b) => a.nome.localeCompare(b.nome)); disegna(); };
+  app.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => salva({ richiamo_il: piu(Number(b.dataset.g)), richiamo_nota: $("rNota").value.trim() || null }, "Richiamo fissato"));
+  $("rSalva").onclick = () => salva({ richiamo_il: $("rData").value || null, richiamo_nota: $("rNota").value.trim() || null }, "Richiamo salvato");
+  const rf = $("rFatto"); if (rf) rf.onclick = () => salva({ richiamo_il: null, richiamo_nota: null }, "Richiamo tolto");
+  $("esigSalva").onclick = () => salva({ esigenze: $("esig").value.trim() || null }, "Esigenze salvate");
+  $("fDati").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = f[k].trim() || null; if (!f.nome) return toast("Il nome serve"); salva(f, "Dati salvati"); };
+  $("fEv").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const imp = f.importo.trim() ? Number(f.importo.replace(/\./g, "").replace(",", ".").replace(/[^\d.\-]/g, "")) : null;
+    if (imp !== null && !Number.isFinite(imp)) return toast("L'importo non è un numero");
+    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: f.tipo, data: f.data, descrizione: f.descrizione.trim().slice(0, 4000), importo: imp });
+    if (error) return toast("Non sono riuscita ad aggiungere");
+    if (f.tipo === "acquisto" && c.stato !== "cliente") await sb.from("crm_contatti").update({ stato: "cliente" }).eq("id", id).then(() => { c.stato = "cliente"; });
+    else if (f.tipo === "proposta" && c.stato === "nuovo") await sb.from("crm_contatti").update({ stato: "in_trattativa" }).eq("id", id).then(() => { c.stato = "in_trattativa"; });
+    toast("Aggiunto"); scheda(id);
+  };
+  app.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (!confirm("Eliminare questa riga? Non si può annullare.")) return; const { error } = await sb.from("crm_eventi").delete().eq("id", b.dataset.del); if (error) return toast("Non sono riuscita a eliminare"); scheda(id); });
+  $("elimina").onclick = async () => { if (!confirm(`Eliminare ${c.nome} con tutto il suo storico? Non si può annullare.`)) return; const { error } = await sb.from("crm_contatti").delete().eq("id", id); if (error) return toast("Non sono riuscita a eliminare"); S.contatti = S.contatti.filter((x) => x.id !== id); S.aperto = null; disegna(); toast("Contatto eliminato"); };
+}
+
+function esporta() {
+  const col = ["nome", "azienda", "telefono", "email", "indirizzo", "citta", "dati_fiscali", "stato", "richiamo_il", "richiamo_nota", "esigenze", "note"];
+  const cella = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const csv = "\ufeff" + [col.join(";"), ...S.contatti.map((c) => col.map((k) => cella(c[k])).join(";"))].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "aura-contatti-" + oggi() + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+avvia();
+</script>
+</body>
+</html>
