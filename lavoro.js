@@ -27,8 +27,10 @@
   const nomeP = (id) => { const p = (L.persone ?? []).find(x => x.user_id === id); return p ? (p.name || String(p.email ?? "").split("@")[0]) : ""; };
   async function persone() {
     if (L.persone) return L.persone;
-    const { data } = await sb.from("profiles").select("user_id, name, email, role").in("role", ["admin", "titolare", "collaboratore"]);
-    L.persone = (data ?? []).filter(p => !/revisore/i.test(p.name ?? "")); return L.persone;
+    const { data } = await sb.from("profiles").select("user_id, name, email, role, azienda_id").in("role", ["admin", "titolare", "collaboratore"]);
+    // l'amministratore vede anche i profili delle altre aziende: qui servono solo le persone del suo team
+    const mie = (p) => S.me.role !== "admin" || (["admin", "collaboratore"].includes(p.role) && !p.azienda_id);
+    L.persone = (data ?? []).filter(p => !/revisore/i.test(p.name ?? "") && mie(p)); return L.persone;
   }
 
   // ---------- riquadro nell'editor del post ----------

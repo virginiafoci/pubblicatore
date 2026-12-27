@@ -46,6 +46,14 @@
       else { d.querySelector("#elEsito").textContent = righe.join(". ") + ". Il post resta in Aura: puoi riprovare per i canali non riusciti."; loadAll(); }
     };
   }
+  // Nell'editor il pulsante "Elimina" è nascosto per i post già usciti: qui lo si mostra, solo a chi lavora nel team,
+  // perché da adesso l'eliminazione di un post uscito passa dalla finestra di conferma qui sopra.
+  const editor = $("dlg");
+  if (editor) new MutationObserver(() => {
+    if (!editor.open) return;
+    setTimeout(() => { const p = S.editing; if (p?.id && usciti(p).length && ["admin", "titolare", "collaboratore"].includes(S.me?.role)) $("btnDelOne")?.classList.remove("hidden"); }, 80);
+  }).observe(editor, { attributes:true, attributeFilter:["open"] });
+
   // il clic su "Elimina" di un post già uscito passa di qui prima del comportamento solito
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("#btnDelOne"); if (!b) return;
