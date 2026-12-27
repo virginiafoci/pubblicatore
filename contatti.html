@@ -51,6 +51,15 @@
   .ev .h { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
   .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
   .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
+  .ciao { margin:4px 6px 12px; font-size:15px; color:var(--muted); text-transform:capitalize; }
+  .kpi { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px; } @media (min-width:760px) { .kpi { grid-template-columns:repeat(4,1fr); } }
+  .kpi button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:18px; padding:14px; color:var(--ink); font:inherit; cursor:pointer; min-width:0; }
+  .kpi b { display:block; font-size:26px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kpi span { display:block; font-size:13px; font-weight:600; margin-top:4px; } .kpi em { display:block; font-style:normal; font-size:12px; color:var(--muted); margin-top:2px; }
+  .kpi button.blu b { color:var(--blu); } .kpi button.rosso { border-color:var(--rosso); } .kpi button.rosso b, .kpi button.rosso em { color:var(--rosso); }
+  .st { display:grid; grid-template-columns:48px 1fr auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); } .st:first-of-type { border-top:0; }
+  .st .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; } .st .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; }
+  .st .im { text-align:right; font-weight:700; font-size:14px; } .st .im em { display:block; font-style:normal; font-weight:400; font-size:11px; color:var(--muted); }
+  .seg { display:flex; gap:4px; background:#e6e9f1; padding:4px; border-radius:999px; margin:0 0 12px; } .seg button { flex:1; border:0; background:transparent; padding:9px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; } .seg button.on { background:#fff; color:var(--ink); }
   .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; } .cal .gs { text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding:4px 0; }
   .cal button { aspect-ratio:1/1; min-height:44px; border:1px solid var(--line); background:#fff; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; color:var(--ink); padding:0; }
   .cal button.fuori { visibility:hidden; } .cal button.oggi { border-color:var(--blu); font-weight:800; } .cal button.sel { background:var(--navy); color:#fff; }
@@ -88,7 +97,7 @@ const carica_script = (src) => new Promise((ok, no) => { if (document.querySelec
 const STATI = { nuovo: "Nuovo", in_trattativa: "In trattativa", cliente: "Cliente", fermo: "Fermo" };
 const TIPI = { proposta: "Proposta", acquisto: "Acquisto", chiamata: "Chiamata", nota: "Nota" };
 const STATI_P = { bozza: "Bozza", inviato: "Inviato", accettato: "Accettato", rifiutato: "Rifiutato" };
-const S = { tab: "richiami", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
+const S = { tab: "home", acquisti: [], impTipo: "clienti", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
 
 async function avvia() {
   const { data } = await sb.auth.getSession();
@@ -130,6 +139,12 @@ async function carica() {
     tutti = tutti.concat(data ?? []); if (!data || data.length < 1000) break;
   }
   S.contatti = tutti;
+  let acq = [];
+  for (let da = 0; da < 50000; da += 1000) {
+    const { data, error } = await sb.from("crm_eventi").select("contatto_id,data,importo,descrizione").eq("tipo", "acquisto").order("data").range(da, da + 999);
+    if (error) break; acq = acq.concat(data ?? []); if (!data || data.length < 1000) break;
+  }
+  S.acquisti = acq;
 }
 
 function pillRichiamo(c) {
@@ -147,7 +162,7 @@ const riga = (c, conStato) => `<div class="it"><button class="apri" data-id="${c
   ${conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c)}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
 
 function barra(n) {
-  const t = [["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
+  const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
   return `<div class="tabs">${t.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
 }
 function attiva() {
@@ -162,6 +177,7 @@ function disegna() {
   const ora = rich.filter((c) => c.richiamo_il <= o);
   $("nuovo").classList.toggle("hidden", !["richiami", "contatti"].includes(S.tab) || S.nuovoForm);
   if (S.nuovoForm) return formNuovo(ora.length);
+  if (S.tab === "home") return home(ora, rich);
   if (S.tab === "calendario") return calendario(ora.length, rich);
   if (S.tab === "importa") return importa(ora.length);
   if (S.tab === "impostazioni") return impostazioni(ora.length);
@@ -202,7 +218,7 @@ function formNuovo(n) {
 }
 
 // ---------- calendario dei richiami ----------
-function calendario(n, rich) {
+function celleMese(rich) {
   const [y, m] = S.mese.split("-").map(Number), o = oggi();
   const primo = new Date(Date.UTC(y, m - 1, 1)), giorni = new Date(Date.UTC(y, m, 0)).getUTCDate(), vuoti = (primo.getUTCDay() + 6) % 7;
   const per = {}; rich.forEach((c) => (per[c.richiamo_il] ??= []).push(c));
@@ -211,15 +227,48 @@ function calendario(n, rich) {
   for (let g = 1; g <= giorni; g++) { const d = `${S.mese}-${String(g).padStart(2, "0")}`, k = per[d]?.length || 0;
     celle.push(`<button data-g="${d}" class="${d === o ? "oggi" : ""} ${d === S.giorno ? "sel" : ""} ${d < o ? "pass" : ""}">${g}${k ? `<i>${k}</i>` : ""}</button>`); }
   const nomeMese = primo.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" });
-  const sel = S.giorno && per[S.giorno] ? per[S.giorno] : [];
-  app.innerHTML = barra(n) + `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm" id="mPrec">‹</button><b style="text-transform:capitalize;font-size:17px">${esc(nomeMese)}</b><button class="btn sm" id="mSucc">›</button></div>
-    <div class="cal">${["L", "M", "M", "G", "V", "S", "D"].map((x) => `<div class="gs">${x}</div>`).join("")}${celle.join("")}</div>
-    <p class="note" style="margin:10px 0 0">Il numero è quante persone richiamare quel giorno. In rosso i giorni passati con richiami ancora da fare.</p></div>
-    ${S.giorno ? `<h2>${esc(dataLunga(S.giorno))}</h2>${sel.length ? sel.map((c) => riga(c)).join("") : `<div class="vuoto">Nessun richiamo in questo giorno.</div>`}` : ""}`;
-  attiva();
+  const html = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm" id="mPrec" aria-label="Mese precedente">‹</button><b style="text-transform:capitalize;font-size:17px">${esc(nomeMese)}</b><button class="btn sm" id="mSucc" aria-label="Mese successivo">›</button></div>
+    <div class="cal">${["L", "M", "M", "G", "V", "S", "D"].map((x) => `<div class="gs">${x}</div>`).join("")}${celle.join("")}</div>`;
+  return { html, per, y, m };
+}
+function attivaCal(y, m, alGiorno) {
   const sposta = (d) => { const x = new Date(Date.UTC(y, m - 1 + d, 1)); S.mese = x.toISOString().slice(0, 7); S.giorno = null; disegna(); };
   $("mPrec").onclick = () => sposta(-1); $("mSucc").onclick = () => sposta(1);
-  app.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { S.giorno = b.dataset.g; disegna(); });
+  app.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { S.giorno = b.dataset.g; alGiorno?.(); disegna(); });
+}
+
+// ---------- home: il riepilogo ----------
+function home(ora, rich) {
+  const o = oggi(), anno = Number(o.slice(0, 4)), tra7 = piu(7);
+  const tardi = ora.filter((c) => c.richiamo_il < o).length, sett = rich.filter((c) => c.richiamo_il > o && c.richiamo_il <= tra7).length;
+  const fatt = (a) => S.acquisti.filter((e) => e.data.slice(0, 4) === String(a)).reduce((s, e) => s + Number(e.importo || 0), 0);
+  const intero = (n) => Math.round(n).toLocaleString("it-IT") + " €";
+  const cal = celleMese(rich);
+  app.innerHTML = barra(ora.length) + `
+    <p class="ciao">${esc(dataLunga(o))}</p>
+    <div class="kpi">
+      <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
+      <button data-vai="richiami"><b>${sett}</b><span>nei prossimi 7 giorni</span><em>${rich.length} richiami in tutto</em></button>
+      <button data-vai="contatti"><b>${S.contatti.length}</b><span>contatti</span><em>${S.contatti.filter((c) => c.stato === "cliente").length} clienti</em></button>
+      <button data-vai="contatti"><b>${esc(intero(fatt(anno)))}</b><span>fatturato ${anno}</span><em>${anno - 1}: ${esc(intero(fatt(anno - 1)))}</em></button>
+    </div>
+    <h2>Da chiamare oggi</h2>
+    ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + (ora.length > 5 ? `<button class="btn sm" data-vai="richiami" style="margin:2px 0 8px">Vedi tutti (${ora.length})</button>` : "") : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}
+    <h2>Calendario dei richiami</h2>
+    <div class="card">${cal.html}</div>`;
+  attiva();
+  app.querySelectorAll("[data-vai]").forEach((b) => b.onclick = () => { S.tab = b.dataset.vai; disegna(); scrollTo(0, 0); });
+  attivaCal(cal.y, cal.m, () => { S.tab = "calendario"; });
+}
+
+// ---------- calendario dei richiami ----------
+function calendario(n, rich) {
+  const cal = celleMese(rich), per = cal.per;
+  const sel = S.giorno && per[S.giorno] ? per[S.giorno] : [];
+  app.innerHTML = barra(n) + `<div class="card">${cal.html}
+    <p class="note" style="margin:10px 0 0">Il numero è quante persone richiamare quel giorno. In rosso i giorni passati con richiami ancora da fare.</p></div>
+    ${S.giorno ? `<h2>${esc(dataLunga(S.giorno))}</h2>${sel.length ? sel.map((c) => riga(c)).join("") : `<div class="vuoto">Nessun richiamo in questo giorno.</div>`}` : ""}`;
+  attiva(); attivaCal(cal.y, cal.m);
 }
 
 // ---------- scheda del contatto ----------
@@ -232,12 +281,18 @@ async function scheda(id) {
   ]);
   const eventi = ev ?? [], prev = pr ?? [];
   const somma = (t) => eventi.filter((e) => e.tipo === t).reduce((s, e) => s + Number(e.importo || 0), 0);
-  const tel = String(c.telefono ?? "").replace(/[^\d+]/g, "");
+  const perAnno = {}; eventi.filter((e) => e.tipo === "acquisto").forEach((e) => { const a = e.data.slice(0, 4); (perAnno[a] ??= { t: 0, n: 0 }).t += Number(e.importo || 0); perAnno[a].n++; });
+  const anni = Object.keys(perAnno).sort().reverse(), maxA = Math.max(1, ...anni.map((a) => perAnno[a].t));
   app.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sm" id="indietro">‹ Indietro</button></div>
     <div class="card"><div class="row"><span class="it" style="border:0;padding:0;margin:0;flex:1;min-width:0"><span class="av">${esc(iniziali(c.nome))}</span><span class="x"><div class="n" style="font-size:20px">${esc(c.nome)}</div><div class="s">${esc(c.azienda || "")}</div></span></span>
       </div>
       ${tasti(c, true) ? `<div class="row" style="margin-top:12px">${tasti(c, true)}</div>` : `<p class="note" style="margin:10px 0 0">Aggiungi il telefono in “Dati” per chiamare o scrivere su WhatsApp.</p>`}
       <div class="tot" style="margin-top:12px"><div><b>${esc(euro(somma("proposta")))}</b><span>proposto</span></div><div><b>${esc(euro(somma("acquisto")))}</b><span>comprato</span></div></div></div>
+
+    <div class="card"><h2 style="margin-top:0">Storico fatturato</h2>
+      ${anni.length ? anni.map((a, i) => { const pre = perAnno[anni[i + 1]]?.t, d = pre ? Math.round((perAnno[a].t - pre) / pre * 100) : null;
+        return `<div class="st"><b>${esc(a)}</b><span class="ba"><i style="width:${Math.max(3, Math.round(perAnno[a].t / maxA * 100))}%"></i></span><span class="im">${esc(euro(perAnno[a].t))}<em>${perAnno[a].n} ${perAnno[a].n === 1 ? "acquisto" : "acquisti"}${d === null ? "" : ` · ${d > 0 ? "+" : ""}${d}% sull'anno prima`}</em></span></div>`; }).join("")
+        : `<div class="note">Ancora nessun acquisto. Aggiungilo qui sotto oppure carica il fatturato da “Importa”.</div>`}</div>
 
     <div class="card"><h2 style="margin-top:0">Quando richiamare</h2>
       <div class="row">${c.richiamo_il ? pillRichiamo(c) + (c.richiamo_nota ? `<span class="note">${esc(c.richiamo_nota)}</span>` : "") : `<span class="note">Nessun richiamo fissato</span>`}</div>
@@ -279,7 +334,7 @@ async function scheda(id) {
     const { data, error } = await sb.from("crm_contatti").update({ ...campi, updated_at: new Date().toISOString() }).eq("id", id).select().single();
     if (error) return toast("Non sono riuscita a salvare"); Object.assign(c, data); toast(msg); scheda(id);
   };
-  $("indietro").onclick = () => { S.aperto = null; S.contatti.sort((a, b) => a.nome.localeCompare(b.nome)); disegna(); };
+  $("indietro").onclick = async () => { S.aperto = null; await carica(); disegna(); };
   app.querySelectorAll("[data-gg]").forEach((b) => b.onclick = () => salva({ richiamo_il: piu(Number(b.dataset.gg)), richiamo_nota: $("rNota").value.trim() || null }, "Richiamo fissato: " + dataIt(piu(Number(b.dataset.gg)))));
   $("rSalva").onclick = () => salva({ richiamo_il: $("rData").value || null, richiamo_nota: $("rNota").value.trim() || null }, "Richiamo salvato");
   const rf = $("rFatto"); if (rf) rf.onclick = () => salva({ richiamo_il: null, richiamo_nota: null }, "Richiamo tolto");
@@ -414,9 +469,36 @@ async function impostazioni(n) {
 // ---------- importazione da file ----------
 const CAMPI = [["nome", "Nome (o nome e cognome)"], ["cognome", "Cognome (se è in una colonna a parte)"], ["azienda", "Azienda / ragione sociale"], ["telefono", "Telefono"], ["email", "Email"], ["indirizzo", "Indirizzo"], ["citta", "Città"], ["piva", "Partita IVA"], ["cf", "Codice fiscale"], ["sdi", "Codice SDI / PEC"], ["esigenze", "Esigenze"], ["note", "Note"]];
 const INDIZI = { nome: /^(nome|nominativo|referente|contatto|nome e cognome|cliente)$/i, cognome: /cognome/i, azienda: /(ragione|azienda|societ|ditta|denominazione)/i, telefono: /(tel|cell|mobile|phone)/i, email: /(e-?mail|posta)/i, indirizzo: /(indirizzo|via|sede)/i, citta: /(citt|comune|localit)/i, piva: /(p\.? ?iva|partita)/i, cf: /(c\.? ?f\.?$|codice fiscale|cod\.? ?fisc)/i, sdi: /(sdi|pec|destinatario)/i, esigenze: /(esigenz|interess|bisogn)/i, note: /(note|annotaz|commento)/i };
+const CAMPI_F = [["azienda", "Cliente / ragione sociale"], ["piva", "Partita IVA"], ["email", "Email"], ["data", "Data"], ["anno", "Anno (se non c'è la data)"], ["importo", "Importo"], ["descrizione", "Descrizione"]];
+const INDIZI_F = { azienda: /(cliente|ragione|azienda|societ|ditta|denominazione|nominativo)/i, piva: /(p\.? ?iva|partita)/i, email: /(e-?mail|posta)/i, data: /^(data|giorno|date)/i, anno: /^(anno|esercizio|year)$/i, importo: /(importo|fatturato|totale|imponibile|venduto|valore|euro)/i, descrizione: /(descr|causale|oggetto|prodotto|articolo|note)/i };
+const dataDa = (v) => {
+  if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
+  const t = String(v ?? "").trim(); let m;
+  if (/^(19|20)\d{2}$/.test(t)) return t + "-12-31";
+  if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return valida(+m[1], +m[2], +m[3]);
+  if ((m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/))) return valida(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  return null;
+};
+const valida = (y, m, d) => { if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null; return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
+function mappaF(r, map) {
+  const g = (k) => map[k] === undefined ? "" : r[map[k]];
+  const v = (k, max = 300) => { const t = String(g(k) ?? "").replace(/\s+/g, " ").trim(); return t ? t.slice(0, max) : null; };
+  const imp = typeof g("importo") === "number" ? g("importo") : num(g("importo"));
+  return { azienda: v("azienda"), piva: v("piva", 40), email: v("email", 200), data: dataDa(g("data")) || dataDa(g("anno")), importo: Number.isFinite(imp) ? Math.round(imp * 100) / 100 : null, descrizione: v("descrizione") };
+}
 function importa(n) {
-  const I = S.imp;
-  app.innerHTML = barra(n) + `<div class="card"><h1>Importa i tuoi clienti</h1>
+  const I = S.imp, F = S.impTipo === "fatturato", campi = F ? CAMPI_F : CAMPI, indizi = F ? INDIZI_F : INDIZI;
+  const scelta = `<div class="seg"><button data-tipo="clienti" class="${F ? "" : "on"}">Clienti</button><button data-tipo="fatturato" class="${F ? "on" : ""}">Fatturato</button></div>`;
+  const tipi = () => app.querySelectorAll("[data-tipo]").forEach((b) => b.onclick = () => { S.impTipo = b.dataset.tipo; S.imp = null; disegna(); });
+  if (F) app.innerHTML = barra(n) + scelta + `<div class="card"><h1>Carica il fatturato</h1>
+    <p class="note">Carica un file Excel (.xlsx) o CSV con una riga per vendita o per anno: cliente, data (oppure anno) e importo. Ogni riga finisce nello storico del suo cliente; se il cliente non c'è ancora lo creo. Puoi ricaricare il file aggiornato quando vuoi: le righe già presenti non vengono duplicate.</p>
+    <input type="file" id="fFile" accept=".xlsx,.xls,.csv,text/csv">
+    ${I ? `<h2 style="margin-left:0">${esc(I.nome)}: ${I.righe.length} righe</h2>
+      <div class="g2">${campi.map(([k, l]) => `<label>${esc(l)}<select data-map="${k}"><option value="">non c'è</option>${I.col.map((c, i) => `<option value="${i}" ${I.map[k] === i ? "selected" : ""}>${esc(c || "Colonna " + (i + 1))}</option>`).join("")}</select></label>`).join("")}</div>
+      <h2 style="margin-left:0">Anteprima dei primi 5</h2><div style="overflow-x:auto"><table class="ant"><tr>${["Cliente", "Data", "Importo", "Descrizione"].map((h) => `<th>${h}</th>`).join("")}</tr>
+      ${I.righe.slice(0, 5).map((r) => { const x = mappaF(r, I.map); return `<tr>${[x.azienda || x.email || x.piva, x.data ? dataIt(x.data) : "manca", x.importo === null ? "manca" : euro(x.importo), x.descrizione].map((v) => `<td>${esc(v ?? "")}</td>`).join("")}</tr>`; }).join("")}</table></div>
+      <div class="row" style="margin-top:14px"><button class="btn p" id="iVai">Carica il fatturato</button><button class="btn" id="iAnnulla">Annulla</button></div>` : ""}</div>`;
+  else app.innerHTML = barra(n) + scelta + `<div class="card"><h1>Importa i tuoi clienti</h1>
     <p class="note">Carica un file Excel (.xlsx) o CSV con una riga per cliente e i nomi delle colonne nella prima riga. Riconosco da sola le colonne più comuni; quelle che non riconosco le abbini tu. I contatti già presenti (stessa email, stessa partita IVA o stesso nome e azienda) non vengono duplicati.</p>
     <input type="file" id="fFile" accept=".xlsx,.xls,.csv,text/csv">
     ${I ? `<h2 style="margin-left:0">${esc(I.nome)}: ${I.righe.length} righe</h2>
@@ -424,17 +506,17 @@ function importa(n) {
       <h2 style="margin-left:0">Anteprima dei primi 5</h2><div style="overflow-x:auto"><table class="ant"><tr>${["Nome", "Azienda", "Telefono", "Email", "Città", "Dati fiscali"].map((h) => `<th>${h}</th>`).join("")}</tr>
       ${I.righe.slice(0, 5).map((r) => { const x = mappa(r, I.map); return `<tr>${[x.nome, x.azienda, x.telefono, x.email, x.citta, x.dati_fiscali].map((v) => `<td>${esc(v ?? "")}</td>`).join("")}</tr>`; }).join("")}</table></div>
       <div class="row" style="margin-top:14px"><button class="btn p" id="iVai">Importa</button><button class="btn" id="iAnnulla">Annulla</button></div>` : ""}</div>`;
-  attiva();
+  attiva(); tipi();
   $("fFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     if (f.size > 15 * 1024 * 1024) return toast("Il file è troppo grande (massimo 15 MB)");
     try { await carica_script("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"); } catch (_) { return toast("Non riesco a leggere i file: controlla la connessione"); }
     try {
-      const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true, raw: false });
-      const tab = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }).filter((r) => r.some((v) => String(v).trim()));
+      const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true, raw: F });
+      const tab = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: F, defval: "" }).filter((r) => r.some((v) => String(v).trim()));
       if (tab.length < 2) return toast("Nel file non trovo righe da importare");
       const col = tab[0].map((v) => String(v).trim()), righe = tab.slice(1, 5001), map = {};
-      for (const [k] of CAMPI) { const i = col.findIndex((c, j) => INDIZI[k].test(c) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; }
+      for (const [k] of campi) { const i = col.findIndex((c, j) => indizi[k].test(c) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; }
       S.imp = { nome: f.name, col, righe, map, troppe: tab.length - 1 > 5000 }; disegna();
       if (S.imp.troppe) toast("Il file ha più di 5.000 righe: importo le prime 5.000");
     } catch (_) { toast("Non riesco a leggere questo file. Prova a salvarlo come .xlsx o .csv"); }
@@ -442,6 +524,28 @@ function importa(n) {
   if (!I) return;
   app.querySelectorAll("[data-map]").forEach((s) => s.onchange = () => { if (s.value === "") delete I.map[s.dataset.map]; else I.map[s.dataset.map] = Number(s.value); disegna(); });
   $("iAnnulla").onclick = () => { S.imp = null; disegna(); };
+  if (F) return $("iVai").onclick = async () => {
+    const norm = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim(), cifre = (s) => String(s ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+    const idx = new Map(); const metti = (c) => { if (c.email) idx.set("e:" + norm(c.email), c.id); (String(c.dati_fiscali ?? "").match(/[A-Z0-9]{8,16}/gi) || []).forEach((p) => idx.set("p:" + cifre(p), c.id)); if (c.azienda) idx.set("a:" + norm(c.azienda), c.id); if (c.nome && !idx.has("a:" + norm(c.nome))) idx.set("a:" + norm(c.nome), c.id); };
+    S.contatti.forEach(metti);
+    const trova = (x) => (cifre(x.piva).length >= 8 && idx.get("p:" + cifre(x.piva))) || (x.email && idx.get("e:" + norm(x.email))) || (x.azienda && idx.get("a:" + norm(x.azienda))) || null;
+    const buone = []; let scartate = 0;
+    for (const r of I.righe) { const x = mappaF(r, I.map); if ((!x.azienda && !x.email && cifre(x.piva).length < 8) || !x.data || x.importo === null) { scartate++; continue; } buone.push(x); }
+    if (!buone.length) return toast("Non trovo righe con cliente, data (o anno) e importo: controlla le colonne");
+    $("iVai").disabled = true; $("iVai").textContent = "Carico…";
+    const daCreare = new Map();
+    for (const x of buone) { if (trova(x)) continue; const k = cifre(x.piva).length >= 8 ? "p:" + cifre(x.piva) : x.email ? "e:" + norm(x.email) : "a:" + norm(x.azienda); if (!daCreare.has(k)) daCreare.set(k, { nome: (x.azienda || x.email || "Cliente " + x.piva).slice(0, 200), azienda: x.azienda, email: x.email, dati_fiscali: x.piva ? "P.IVA " + x.piva : null, stato: "cliente" }); }
+    const nuovi = [...daCreare.values()]; let creati = 0;
+    for (let i = 0; i < nuovi.length; i += 200) { const { data, error } = await sb.from("crm_contatti").insert(nuovi.slice(i, i + 200)).select("id,nome,azienda,email,dati_fiscali"); if (error) { toast("Non sono riuscita a creare i clienti nuovi: riprova"); $("iVai").disabled = false; $("iVai").textContent = "Carica il fatturato"; await carica(); return; } data.forEach(metti); creati += data.length; }
+    const chiave = (id, d, imp, de) => id + "|" + d + "|" + Number(imp).toFixed(2) + "|" + norm(de);
+    const gia = new Set(S.acquisti.map((e) => chiave(e.contatto_id, e.data, e.importo || 0, e.descrizione)));
+    const righe = []; let doppie = 0; const toccati = new Set();
+    for (const x of buone) { const id = trova(x); if (!id) { scartate++; continue; } const de = x.descrizione || "Fatturato"; if (gia.has(chiave(id, x.data, x.importo, de))) { doppie++; continue; } righe.push({ contatto_id: id, tipo: "acquisto", descrizione: de, importo: x.importo, data: x.data }); toccati.add(id); }
+    let fatte = 0;
+    for (let i = 0; i < righe.length; i += 500) { const { error } = await sb.from("crm_eventi").insert(righe.slice(i, i + 500)); if (error) { toast(`Mi sono fermata a ${fatte} righe: ricarica lo stesso file, quelle già entrate non si duplicano`); break; } fatte += Math.min(500, righe.length - i); }
+    S.imp = null; await carica(); S.tab = "home"; disegna();
+    toast(`Caricate ${fatte} righe su ${toccati.size} clienti${creati ? ", " + creati + " clienti nuovi" : ""}${doppie ? ", " + doppie + " già presenti" : ""}${scartate ? ", " + scartate + " scartate" : ""}`);
+  };
   $("iVai").onclick = async () => {
     const norm = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim(), soloCifre = (s) => String(s ?? "").replace(/[^a-z0-9]/gi, "").toLowerCase();
     const chiavi = new Set(); const segna = (x) => { if (x.email) chiavi.add("e:" + norm(x.email)); const p = soloCifre(x.piva_chiave); if (p.length >= 8) chiavi.add("p:" + p); chiavi.add("n:" + norm(x.nome) + "|" + norm(x.azienda)); };
