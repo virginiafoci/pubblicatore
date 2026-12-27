@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aura Solo</title>
+<meta name="description" content="Aura Solo: scadenze, clienti, richiami e approvazioni per chi lavora da solo.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<meta name="theme-color" content="#17203a">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --navy:#17203a; --rosa:#eea896; --bg:#f4f5f8; --card:#fff; --ink:#17203a; --muted:#6b7488; --line:#e3e6ee; --blu:#1d4fd8; --verde:#1f9d55; --rosso:#d92d20; --giallo:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); -webkit-text-size-adjust:100%; }
+  header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:10; }
+  header img { height:28px; } header .t { font-weight:600; opacity:.85; font-size:15px; flex:1; }
+  header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:999px; padding:8px 14px; font-size:14px; }
+  main { max-width:820px; margin:0 auto; padding:14px 14px 110px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
+  h1 { font-size:24px; margin:6px 0 12px; } h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 4px 8px; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
+  input, textarea, select { width:100%; font:inherit; font-size:16px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  input[type=checkbox] { width:auto; }
+  textarea { min-height:84px; resize:vertical; }
+  button { font:inherit; cursor:pointer; }
+  .btn { border:0; border-radius:999px; padding:12px 18px; font-weight:600; font-size:15px; background:#e9ecf3; color:var(--ink); text-decoration:none; display:inline-block; }
+  .btn.p { background:var(--blu); color:#fff; } .btn.sm { padding:8px 12px; font-size:13px; } .btn.r { background:#fde2e2; color:#a11f14; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px){ .g2 { grid-template-columns:1fr; } }
+  .tabs { display:flex; gap:4px; background:#e6e9f1; padding:4px; border-radius:999px; margin-bottom:12px; overflow-x:auto; }
+  .tabs button { flex:1; border:0; background:transparent; padding:10px 12px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; white-space:nowrap; }
+  .tabs button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .it { display:flex; align-items:center; gap:12px; padding:14px; background:#fff; border:1px solid var(--line); border-radius:16px; margin-bottom:8px; width:100%; text-align:left; }
+  .it .apri { display:flex; align-items:center; gap:12px; flex:1; min-width:0; border:0; background:none; padding:0; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+  .it .az { display:flex; gap:6px; flex:none; } .btn.ch { background:var(--blu); color:#fff; } .btn.wa { background:#1f9d55; color:#fff; }
+  @media (max-width:560px) { .it { flex-wrap:wrap; } .it .az { width:100%; } .it .az .btn { flex:1; text-align:center; } }
+  .it .av { width:42px; height:42px; border-radius:50%; background:var(--navy); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .it .n { font-weight:700; font-size:16px; } .it .s { font-size:13px; color:var(--muted); margin-top:2px; }
+  .it .x { flex:1; min-width:0; } .it .x > div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap; }
+  .pill.late { background:#fde2e2; color:#a11f14; } .pill.oggi { background:#fff0cc; color:#8a5a00; } .pill.poi { background:#e6f0ff; color:#1d4fd8; }
+  .pill.nuovo, .pill.bozza { background:#eef0f5; color:#555; } .pill.in_trattativa, .pill.inviato { background:#fff0cc; color:#8a5a00; } .pill.cliente, .pill.accettato { background:#dff5e7; color:#16703d; } .pill.fermo, .pill.rifiutato { background:#eee; color:#777; }
+  .fab { position:fixed; right:18px; bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--blu); color:#fff; border:0; border-radius:999px; padding:16px 22px; font-weight:700; font-size:16px; box-shadow:0 8px 24px rgba(29,79,216,.35); z-index:9; }
+  .tot { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tot div { background:#f5f6fa; border-radius:14px; padding:12px; } .tot b { display:block; font-size:20px; } .tot span { font-size:12px; color:var(--muted); }
+  .ev { border-left:3px solid var(--line); padding:4px 0 10px 12px; margin-left:4px; } .ev.proposta { border-color:var(--giallo); } .ev.acquisto { border-color:var(--verde); } .ev.chiamata { border-color:var(--blu); } .ev.visita { border-color:var(--navy); }
+  .ev .h { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
+  .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
+  .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
+  .ciao { margin:4px 6px 12px; font-size:15px; color:var(--muted); } .ciao::first-letter { text-transform:uppercase; }
+  @media (min-width:700px) { .card .cal button { aspect-ratio:auto; min-height:56px; } }
+  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
+  .kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:6px; }
+  .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
+  .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
+  @media (max-width:520px) { .fat { grid-template-columns:1fr; } .fat div { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; } .fat em { grid-column:1 / -1; } .fat b { margin:0; } .kpi button { padding:12px 10px; } .kpi b { font-size:22px; } .kpi span { font-size:12px; } }
+  #appBox { margin-bottom:10px; } .ab { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:8px; } .card .ab { background:#f5f6fa; border:0; }
+  .ab span { flex:1; min-width:0; font-size:14px; } .ab small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  .abg { flex-basis:100%; border-top:1px solid var(--line); margin-top:4px; padding-top:8px; } .abg ol { margin:0 0 10px; padding-left:22px; font-size:14px; line-height:1.45; } .abg li { margin-bottom:6px; }
+  .ob { margin-top:12px; } .ob .l { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:6px; } .ob .ba { background:#eef0f6; border-radius:999px; height:12px; overflow:hidden; } .ob .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .ob .ba i.ok { background:var(--verde); }
+  .pv { margin:12px 0 0; font-size:14px; } .lr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .lr b { flex:1; min-width:0; } .lr span { color:var(--muted); font-size:13px; }
+  .ll { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); } .ll img { width:52px; height:52px; object-fit:cover; border-radius:8px; flex:none; } .ll .tx { flex:1; min-width:0; } .ll .tx b { display:block; font-size:14px; } .ll .tx span { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:2px; overflow-wrap:anywhere; } .ll .tx i { display:block; font-style:normal; font-weight:600; font-size:13px; margin-top:3px; } .ll .del { flex:none; }
+  .mesi { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; height:120px; margin-top:14px; align-items:end; } .mesi div { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
+  .mesi i { display:block; width:100%; max-width:26px; background:#9db4ee; border-radius:4px 4px 0 0; } .mesi .ora i { background:var(--navy); } .mesi span { font-size:11px; color:var(--muted); font-weight:600; } .mesi .ora span { color:var(--ink); }
+  .kpi button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:18px; padding:14px; color:var(--ink); font:inherit; cursor:pointer; min-width:0; }
+  .kpi b { display:block; font-size:26px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .kpi span { display:block; font-size:13px; font-weight:600; margin-top:4px; } .kpi em { display:block; font-style:normal; font-size:12px; color:var(--muted); margin-top:2px; }
+  .kpi button.blu b { color:var(--blu); } .kpi button.rosso { border-color:var(--rosso); } .kpi button.rosso b, .kpi button.rosso em { color:var(--rosso); }
+  .st { display:grid; grid-template-columns:48px 1fr auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); } .st:first-of-type { border-top:0; }
+  .sv { padding:9px 0; border-top:1px solid var(--line); } .sv .h { display:flex; justify-content:space-between; gap:10px; font-size:14px; } .sv .h b { min-width:0; overflow-wrap:anywhere; } .sv .h span { font-weight:700; white-space:nowrap; } .sv .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; margin:6px 0 4px; } .sv .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .sv em { font-style:normal; font-size:12px; color:var(--muted); }
+  .fat [data-serv] { cursor:pointer; } .fat [data-serv].on { outline:2px solid var(--blu); } .fat [data-serv] u { display:block; grid-column:1 / -1; text-decoration:none; font-size:11px; font-weight:600; color:var(--blu); margin-top:4px; }
+  .st .ba { background:#eef0f6; border-radius:999px; height:10px; overflow:hidden; } .st .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; }
+  .st .im { text-align:right; font-weight:700; font-size:14px; } .st .im em { display:block; font-style:normal; font-weight:400; font-size:11px; color:var(--muted); }
+  .seg { display:flex; gap:4px; background:#e6e9f1; padding:4px; border-radius:999px; margin:0 0 12px; } .seg button { flex:1; border:0; background:transparent; padding:9px; border-radius:999px; font-weight:600; color:var(--muted); font-size:14px; } .seg button.on { background:#fff; color:var(--ink); }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; } .cal .gs { text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding:4px 0; }
+  .cal button { aspect-ratio:1/1; min-height:44px; border:1px solid var(--line); background:#fff; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:14px; color:var(--ink); padding:0; }
+  .cal button.fuori { visibility:hidden; } .cal button.oggi { border-color:var(--blu); font-weight:800; } .cal button.sel { background:var(--navy); color:#fff; }
+  .cal button i { font-style:normal; font-size:11px; font-weight:800; background:var(--blu); color:#fff; border-radius:999px; padding:1px 7px; } .cal button.pass i { background:var(--rosso); }
+  .voce { display:grid; grid-template-columns:1fr 34px; gap:6px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:12px; align-items:center; } .voce input, .voce textarea { padding:10px; }
+  .voce [data-v="s"], .voce [data-v="d"] { grid-column:1 / -1; } .voce textarea { min-height:92px; font-size:14px; line-height:1.4; }
+  table.ant { width:100%; border-collapse:collapse; font-size:13px; } table.ant td, table.ant th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
+  #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90vw; }
+  #toast.on { opacity:1; }
+  .hidden { display:none !important; }
+  .prova { background:#eef3fb; color:#14284b; padding:9px 14px; font-size:13px; text-align:center; border-radius:14px; margin-bottom:10px; }
+  .passo { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); } .passo:first-of-type { border-top:0; } .passo .nn { width:32px; height:32px; border-radius:50%; background:#e9ecf3; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .passo.ok .nn { background:#dff5e7; color:#1f7a44; } .passo .x { flex:1; min-width:0; } .passo b { display:block; font-size:15px; } .passo small { display:block; color:var(--muted); font-size:13px; margin-top:1px; } .passo.ok b { color:var(--muted); }
+  .st { display:inline-block; font-size:12px; font-weight:700; padding:4px 9px; border-radius:999px; white-space:nowrap; } .st.in_attesa { background:#fff0cc; color:#8a5a00; } .st.approvata { background:#dff5e7; color:#1f7a44; } .st.rifiutata { background:#fde2e2; color:#a11f14; } .st.modifiche { background:#e6f0ff; color:#1d4fd8; }
+  .risp { margin-top:8px; padding:9px 11px; background:#f5f6fa; border-radius:12px; font-size:14px; overflow-wrap:anywhere; } .reg { margin:10px 0 0; padding:0; list-style:none; font-size:12px; color:var(--muted); } .reg li { padding:3px 0; }
+  .it .x > div.n { white-space:normal; overflow-wrap:anywhere; }
+  .kpi button { text-align:left; }
+  @media (max-width:560px) { .tabs { grid-template-columns:repeat(3,1fr) !important; } }
+</style>
+</head>
+<body>
+<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Solo</span><button id="esci" class="hidden">Esci</button></header>
+<main id="app"></main>
+<div id="toast"></div>
+<script>
+// Aura Solo (27/12/2026): la versione di Aura per chi lavora da solo. Scadenze, clienti, richiami e approvazioni.
+// Sicurezza:
+// - Ognuno vede solo i propri clienti, scadenze e richieste (regole sul database).
+// - Tutto il testo scritto o importato (nomi, note, titoli, nomi dei file) si mostra come testo semplice con esc(), mai come codice.
+// - L'esito di un'approvazione lo scrive solo chi approva: da qui non si può cambiare.
+// - I documenti stanno in un archivio privato e si aprono con link che scadono dopo 10 minuti.
+const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id), app = $("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 3000); };
+const oggi = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
+const piu = (g, da) => { const d = new Date((da || oggi()) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + g); return d.toISOString().slice(0, 10); };
+const dataIt = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
+const dataLunga = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const quando = (iso) => new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
+const giorni = (d) => Math.round((new Date(d + "T12:00:00Z") - new Date(oggi() + "T12:00:00Z")) / 864e5);
+const fra = (d) => { const g = giorni(d); return g < -1 ? `${-g} giorni fa` : g === -1 ? "ieri" : g === 0 ? "oggi" : g === 1 ? "domani" : `tra ${g} giorni`; };
+const cifre = (s) => String(s ?? "").replace(/\D/g, "");
+const telWa = (t) => { let n = cifre(t); if (n.length >= 9 && n.length <= 10 && n[0] === "3") n = "39" + n; return n; };
+const iniziali = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const nomeFile = (p) => String(p).split("/").pop().replace(/^\d+-/, "");
+const carica_script = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("libreria non raggiungibile")); document.head.appendChild(s); });
+const CAT = { contratto: "Contratto", rinnovo: "Rinnovo", assicurazione: "Assicurazione", documento: "Documento", pagamento: "Pagamento", altro: "Altro" };
+const RIC = { nessuna: "Una volta sola", mensile: "Ogni mese", trimestrale: "Ogni tre mesi", annuale: "Ogni anno" };
+const TIPI = { preventivo: "Preventivo", documento: "Documento", spesa: "Spesa", ferie: "Ferie", altro: "Altro" };
+const STATI = { in_attesa: "In attesa", approvata: "Approvata", rifiutata: "Rifiutata", modifiche: "Chieste modifiche" };
+const EVENTI = { creata: "Richiesta creata", avviso: "Avviso mandato", sollecito: "Sollecito mandato", approvata: "Approvata", rifiutata: "Rifiutata", modifiche: "Chieste modifiche", risposta_ignorata: "Risposta non collegata a una richiesta", limite: "Avviso fermato: limite del giorno" };
+const CANALI = { link: "dal link", whatsapp: "da WhatsApp", whatsapp_testo: "su WhatsApp", whatsapp_modello: "su WhatsApp", email: "per email", aura: "in Aura", nessuno: "" };
+const S = { me: null, tab: "home", clienti: [], schede: {}, scad: [], appr: [], reg: {}, aperto: null, q: "", vistaS: "aperte", vistaA: "attesa", form: null, storico: null, bloccata: false };
+
+// ---------- accesso ----------
+async function avvia() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return accesso(new URLSearchParams(location.search).has("registrati"));
+  $("esci").classList.remove("hidden");
+  const { data: me } = await sb.from("profiles").select("user_id, email, name, role, piano, prova_fino, versione, whatsapp_avvisi").eq("user_id", data.session.user.id).maybeSingle();
+  S.me = me;
+  if (!me || (me.versione !== "solo" && me.role !== "admin")) {
+    app.innerHTML = `<div class="card"><h1>Questo accesso è di un'altra Aura</h1><p class="note">Con questa email usi un'altra versione di Aura. Aprila da qui.</p><a class="btn p" href="./">Vai alla tua Aura</a></div>`; return;
+  }
+  const fine = me.piano === "prova" && me.prova_fino ? new Date(me.prova_fino) : null;
+  S.provaGiorni = fine ? Math.ceil((fine - Date.now()) / 864e5) : null; S.bloccata = fine !== null && S.provaGiorni <= 0;
+  if (S.bloccata) { app.innerHTML = `<div class="card"><h1>La prova gratuita è finita</h1><p class="note">I tuoi dati sono al sicuro e li ritrovi appena riattivi Aura Solo. Per continuare scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.</p></div>`; return; }
+  await carica(); disegna();
+}
+$("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+function accesso(registra = false) {
+  app.innerHTML = `<div class="card"><h1>${registra ? "Prova Aura Solo" : "Accedi ad Aura Solo"}</h1>
+    <p class="note">${registra ? "14 giorni di prova gratuita, senza carta. Scadenze, clienti, richiami e approvazioni in un posto solo." : "Scadenze, clienti, richiami e approvazioni. Li vedi solo tu."}</p>
+    <form id="fAcc"><label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password${registra ? " (almeno 8 caratteri)" : ""}<input name="password" type="password" autocomplete="${registra ? "new-password" : "current-password"}" minlength="8" required></label>
+    ${registra ? `<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="ok" required style="margin-top:3px"> <span>Ho letto <a href="termini.html" target="_blank" rel="noopener">termini</a> e <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>` : ""}
+    <div class="row" style="margin-top:14px"><button class="btn p">${registra ? "Inizia la prova" : "Entra"}</button>
+    <button type="button" class="btn" id="cambia">${registra ? "Ho già un accesso" : "È la prima volta"}</button></div></form></div>`;
+  $("cambia").onclick = () => accesso(!registra);
+  $("fAcc").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), email = f.email.trim().toLowerCase();
+    const r = registra ? await sb.auth.signUp({ email, password: f.password, options: { data: { registrazione: "pubblica", versione: "solo" }, emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password: f.password });
+    if (r.error) return toast(registra ? "Non sono riuscita a creare l'accesso: controlla email e password" : "Email o password non corrette");
+    if (!r.data.session) return toast("Ti ho mandato una mail: conferma l'indirizzo e poi entra");
+    location.replace(location.pathname);
+  };
+}
+
+// ---------- dati ----------
+async function carica() {
+  const [c, sc, s, a] = await Promise.all([
+    sb.from("clients").select("id, name, archived, created_at").eq("archived", false).order("name").limit(3000),
+    sb.from("clienti_schede").select("*").limit(3000),
+    sb.from("scadenze").select("*").order("data_scadenza", { ascending: true }).limit(3000),
+    sb.from("approvazioni").select("*").order("created_at", { ascending: false }).limit(500)]);
+  if (c.error || s.error) toast("Non riesco a leggere i dati: riprova tra poco");
+  S.clienti = c.data ?? []; S.schede = Object.fromEntries((sc.data ?? []).map((x) => [x.client_id, x])); S.scad = s.data ?? []; S.appr = a.data ?? [];
+}
+const nomeCli = (id) => S.clienti.find((c) => c.id === id)?.name ?? "";
+const richiamoDi = (id) => S.scad.find((s) => s.client_id === id && s.categoria === "richiamo" && s.stato === "aperta");
+async function apriDoc(p) { const { data, error } = await sb.storage.from("documenti").createSignedUrl(p, 600); if (error || !data?.signedUrl) return toast("Non riesco ad aprire il documento"); window.open(data.signedUrl, "_blank", "noopener"); }
+async function caricaFile(files, cartella, max) {
+  const out = [];
+  for (const file of [...files].slice(0, max)) {
+    if (file.size > 10 * 1024 * 1024) throw new Error(`"${file.name}" supera i 10 MB`);
+    if (!/^(application\/pdf|image\/(png|jpe?g|webp|heic))$/i.test(file.type)) throw new Error(`"${file.name}" non è un PDF o un'immagine`);
+    const pulito = file.name.normalize("NFKD").replace(/[^\w.\- ]+/g, "").replace(/\s+/g, "-").slice(-80) || "file", path = `${cartella}/${Date.now()}-${pulito}`;
+    const up = await sb.storage.from("documenti").upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) throw new Error("Non sono riuscita a caricare " + file.name);
+    out.push(path);
+  }
+  return out;
+}
+async function chiamaAppr(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  const r = await fetch(`${window.CONFIG.SUPABASE_URL}/functions/v1/approvazioni`, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify(body) });
+  return r.json().catch(() => ({}));
+}
+async function salvaNumero(v) {
+  const { data, error } = await sb.rpc("imposta_mio_whatsapp", { p_numero: v });
+  if (error) { toast(/non valido/i.test(error.message) ? "Numero non valido: scrivilo con il prefisso, es. 39 333 1234567" : "Non sono riuscita a salvare il numero"); return false; }
+  S.me.whatsapp_avvisi = data ?? null; toast(data ? "Numero salvato: gli avvisi arrivano su WhatsApp" : "Numero tolto"); return true;
+}
+
+// ---------- pezzi comuni ----------
+const TABS = [["home", "Home"], ["clienti", "Clienti"], ["scadenze", "Scadenze"], ["approvazioni", "Approvazioni"], ["impostazioni", "Impostazioni"]];
+const barra = () => `${S.provaGiorni !== null ? `<div class="prova">Prova gratuita: ancora ${S.provaGiorni} ${S.provaGiorni === 1 ? "giorno" : "giorni"}. Per continuare dopo scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.</div>` : ""}
+  <div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+function rigaScad(r) {
+  const g = giorni(r.data_scadenza), fatta = r.stato === "fatta", rich = r.categoria === "richiamo";
+  const cls = fatta ? "poi" : g < 0 ? "late" : g <= Math.max(7, r.anticipo_giorni) ? "oggi" : "poi";
+  const sub = [rich ? "" : nomeCli(r.client_id), !rich && r.ricorrenza !== "nessuna" ? RIC[r.ricorrenza].toLowerCase() : "", r.note, fatta && r.fatta_il ? "chiusa" + (String(r.fatta_da ?? "").startsWith("whatsapp:") ? " da WhatsApp" : "") : ""].filter(Boolean).join(" · ");
+  return `<div class="it"><span class="x"><div class="n" style="${fatta ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(r.titolo)}</div><div class="s">${esc([rich ? "Richiamo" : CAT[r.categoria] ?? r.categoria, sub].filter(Boolean).join(" · "))}</div></span>
+    <span class="pill ${cls}">${esc(dataIt(r.data_scadenza))}${fatta ? "" : " · " + esc(fra(r.data_scadenza))}</span>
+    <span class="az">${fatta ? `<button class="btn sm" data-riapri="${r.id}">Riapri</button>` : `<button class="btn sm p" data-fatta="${r.id}">Fatta</button>`}<button class="btn sm" data-sdel="${r.id}" aria-label="Elimina">✕</button></span></div>`;
+}
+function azioniScad() {
+  app.querySelectorAll("[data-fatta]").forEach((b) => b.onclick = async () => { b.disabled = true; const { error } = await sb.from("scadenze").update({ stato: "fatta" }).eq("id", b.dataset.fatta); if (error) return toast("Non sono riuscita a segnarla"); toast("Segnata come fatta"); await carica(); disegna(); });
+  app.querySelectorAll("[data-riapri]").forEach((b) => b.onclick = async () => { const { error } = await sb.from("scadenze").update({ stato: "aperta" }).eq("id", b.dataset.riapri); if (error) return toast("Non sono riuscita a riaprirla"); await carica(); disegna(); });
+  app.querySelectorAll("[data-sdel]").forEach((b) => b.onclick = async () => { if (!confirm("Elimino questa scadenza? Non si può annullare.")) return; const { error } = await sb.from("scadenze").delete().eq("id", b.dataset.sdel); if (error) return toast("Non sono riuscita a eliminarla"); await carica(); disegna(); });
+}
+function attivaBarra() { app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.aperto = null; S.form = null; disegna(); scrollTo(0, 0); }); }
+
+// ---------- Home ----------
+function home() {
+  const o = oggi(), aperte = S.scad.filter((s) => s.stato === "aperta");
+  const rich = aperte.filter((s) => s.categoria === "richiamo" && s.data_scadenza <= o), presto = aperte.filter((s) => s.categoria !== "richiamo" && s.data_scadenza <= piu(30));
+  const attesa = S.appr.filter((a) => a.stato === "in_attesa").length, nScad = S.scad.filter((s) => s.categoria !== "richiamo").length;
+  const p1 = S.clienti.length > 0, p2 = nScad >= 3, p3 = !!S.me.whatsapp_avvisi, salta = (() => { try { return localStorage.getItem("solo_passi") === "no"; } catch { return false; } })();
+  const passo = (n, fatto, titolo, testo, bottone) => `<div class="passo ${fatto ? "ok" : ""}"><span class="nn">${fatto ? "✓" : n}</span><span class="x"><b>${titolo}</b><small>${testo}</small></span>${fatto ? "" : bottone}</div>`;
+  app.innerHTML = barra() + `<p class="ciao">${esc(dataLunga(o))}</p>
+    ${!(p1 && p2 && p3) && !salta ? `<div class="card"><h1 style="font-size:20px">Per partire: 3 passi</h1>
+      ${passo(1, p1, "Carica i tuoi clienti", p1 ? `${S.clienti.length} clienti in Aura.` : "Da un file Excel, oppure uno alla volta.", `<button class="btn sm p" id="p1">Carica</button>`)}
+      ${passo(2, p2, "Aggiungi le prime 3 scadenze", p2 ? "Fatto." : `Contratti, rinnovi, assicurazioni, pagamenti. Ne hai ${nScad} su 3.`, `<button class="btn sm p" id="p2">Aggiungi</button>`)}
+      ${passo(3, p3, "Attiva gli avvisi su WhatsApp", p3 ? "Gli avvisi arrivano sul tuo numero." : "Scrivi il tuo numero: Aura ti avvisa prima di ogni scadenza.", "")}
+      ${p3 ? "" : `<div class="row" style="margin:6px 0 0 44px"><input id="p3n" inputmode="tel" maxlength="20" placeholder="es. 333 1234567" style="flex:1;min-width:150px"><button class="btn sm p" id="p3">Attiva</button></div>`}
+      <p style="margin:12px 0 0"><a href="#" id="pSalta" class="note">Lo faccio dopo, nascondi</a></p></div>` : ""}
+    <div class="kpi"><button data-vai="clienti"><b>${rich.length}</b><span>da richiamare oggi</span></button><button data-vai="scadenze"><b>${presto.length}</b><span>in scadenza entro 30 giorni</span></button><button data-vai="approvazioni"><b>${attesa}</b><span>in attesa di approvazione</span></button></div>
+    ${rich.length ? `<h2>Da richiamare</h2>${rich.map(rigaScad).join("")}` : ""}
+    <h2>In scadenza</h2>${presto.length ? presto.slice(0, 8).map(rigaScad).join("") : `<div class="vuoto">Niente in scadenza nei prossimi 30 giorni.</div>`}`;
+  attivaBarra(); azioniScad();
+  app.querySelectorAll("[data-vai]").forEach((b) => b.onclick = () => { S.tab = b.dataset.vai; disegna(); scrollTo(0, 0); });
+  if ($("p1")) $("p1").onclick = () => { S.tab = "clienti"; S.form = "importa"; disegna(); };
+  if ($("p2")) $("p2").onclick = () => { S.tab = "scadenze"; S.form = "scadenza"; disegna(); };
+  if ($("p3")) $("p3").onclick = async () => { if (await salvaNumero($("p3n").value)) disegna(); };
+  if ($("pSalta")) $("pSalta").onclick = (e) => { e.preventDefault(); try { localStorage.setItem("solo_passi", "no"); } catch {} disegna(); };
+}
+
+// ---------- Clienti ----------
+function clienti() {
+  if (S.aperto) return scheda(S.aperto);
+  const q = S.q.trim().toLowerCase();
+  const lista = S.clienti.filter((c) => !q || [c.name, S.schede[c.id]?.telefono, S.schede[c.id]?.email].some((v) => String(v ?? "").toLowerCase().includes(q)));
+  app.innerHTML = barra() + `<div class="row" style="margin-bottom:10px"><button class="btn p" id="cNuovo">+ Cliente</button><button class="btn" id="cImp">Carica da Excel</button></div>
+    ${S.form === "cliente" ? `<div class="card"><form id="fCli"><label>Nome o ragione sociale<input name="name" required maxlength="120"></label><div class="g2"><label>Telefono<input name="telefono" inputmode="tel" maxlength="40"></label><label>Email<input name="email" type="email" maxlength="200"></label></div>
+      <label>Note<textarea name="note" maxlength="8000"></textarea></label><div class="row" style="margin-top:12px"><button class="btn p">Salva cliente</button><button type="button" class="btn" id="cAnn">Annulla</button></div></form></div>` : ""}
+    ${S.form === "importa" ? `<div class="card"><h1 style="font-size:20px">Carica i clienti da Excel</h1><p class="note">Un file Excel (.xlsx) o CSV con una riga per cliente e i nomi delle colonne nella prima riga. Riconosco da sola nome, telefono, email e note. I clienti che hai già non vengono duplicati.</p>
+      <input type="file" id="fFile" accept=".xlsx,.xls,.csv,text/csv"><div id="impEsito" class="note" style="margin-top:8px"></div><div class="row" style="margin-top:10px"><button type="button" class="btn" id="cAnn">Chiudi</button></div></div>` : ""}
+    <input id="cerca" type="search" placeholder="Cerca per nome, telefono o email" value="${esc(S.q)}" style="margin-bottom:10px">
+    ${lista.length ? lista.slice(0, 300).map((c) => { const sc = S.schede[c.id] ?? {}, r = richiamoDi(c.id), n = telWa(sc.telefono);
+      return `<div class="it"><button class="apri" data-id="${c.id}"><span class="av">${esc(iniziali(c.name))}</span><span class="x"><div class="n">${esc(c.name)}</div><div class="s">${esc([sc.telefono, sc.email].filter(Boolean).join(" · ") || "Tocca per aprire la scheda")}</div></span></button>
+        ${r ? `<span class="pill ${r.data_scadenza < oggi() ? "late" : r.data_scadenza === oggi() ? "oggi" : "poi"}">richiamo ${esc(fra(r.data_scadenza))}</span>` : ""}
+        ${n ? `<span class="az"><a class="btn sm ch" href="tel:+${esc(n)}">Chiama</a><a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(n)}">WhatsApp</a></span>` : ""}</div>`; }).join("") : `<div class="vuoto">${S.clienti.length ? "Nessun cliente con questo nome." : "Ancora nessun cliente. Aggiungine uno o carica il tuo file Excel."}</div>`}`;
+  attivaBarra();
+  $("cNuovo").onclick = () => { S.form = S.form === "cliente" ? null : "cliente"; disegna(); };
+  $("cImp").onclick = () => { S.form = S.form === "importa" ? null : "importa"; disegna(); };
+  if ($("cAnn")) $("cAnn").onclick = () => { S.form = null; disegna(); };
+  $("cerca").oninput = (e) => { S.q = e.target.value; clearTimeout(clienti.t); clienti.t = setTimeout(() => { disegna(); const i = $("cerca"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
+  app.querySelectorAll(".apri").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
+  if ($("fCli")) $("fCli").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const { data, error } = await sb.from("clients").insert({ name: f.name.trim() }).select("id").single();
+    if (error) return toast("Non sono riuscita a salvare il cliente");
+    await sb.from("clienti_schede").insert({ client_id: data.id, telefono: f.telefono.trim() || null, email: f.email.trim() || null, note: f.note.trim() || null });
+    toast("Cliente salvato"); S.form = null; await carica(); S.aperto = data.id; disegna();
+  };
+  if ($("fFile")) $("fFile").onchange = importa;
+}
+async function importa(e) {
+  const file = e.target.files?.[0], out = $("impEsito"); if (!file) return;
+  out.textContent = "Leggo il file…";
+  try { await carica_script("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"); } catch (_) { out.textContent = "Non riesco a leggere i file: controlla la connessione."; return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const tab = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }).filter((r) => r.some((v) => String(v).trim()));
+    if (tab.length < 2) { out.textContent = "Il file sembra vuoto: serve una prima riga con i nomi delle colonne e poi una riga per cliente."; return; }
+    const testa = tab[0].map((h) => String(h).trim().toLowerCase());
+    const col = (re) => testa.findIndex((h) => re.test(h));
+    const iN = col(/(ragione|nome|cliente|azienda|denominazione|societ|ditta)/), iT = col(/(tel|cell|mobile|whatsapp)/), iE = col(/(e-?mail|posta)/), iNo = col(/(note|nota|appunti|descrizione)/);
+    if (iN < 0) { out.textContent = "Non trovo la colonna con il nome del cliente. Chiamala “Nome” oppure “Cliente” e riprova."; return; }
+    const gia = new Set(S.clienti.map((c) => c.name.trim().toLowerCase())), nuovi = []; let doppi = 0;
+    for (const r of tab.slice(1, 2001)) { const nome = String(r[iN] ?? "").trim().slice(0, 120); if (!nome) continue; const k = nome.toLowerCase(); if (gia.has(k)) { doppi++; continue; } gia.add(k);
+      nuovi.push({ name: nome, telefono: iT >= 0 ? String(r[iT]).trim().slice(0, 40) || null : null, email: iE >= 0 ? String(r[iE]).trim().slice(0, 200) || null : null, note: iNo >= 0 ? String(r[iNo]).trim().slice(0, 8000) || null : null }); }
+    if (!nuovi.length) { out.textContent = doppi ? "Questi clienti li hai già tutti." : "Non ho trovato righe con un nome."; return; }
+    let fatti = 0;
+    for (let i = 0; i < nuovi.length; i += 200) {
+      const blocco = nuovi.slice(i, i + 200);
+      const { data, error } = await sb.from("clients").insert(blocco.map((x) => ({ name: x.name }))).select("id, name");
+      if (error) break;
+      const perNome = new Map(blocco.map((x) => [x.name, x]));
+      await sb.from("clienti_schede").insert(data.map((c) => { const x = perNome.get(c.name) ?? {}; return { client_id: c.id, telefono: x.telefono ?? null, email: x.email ?? null, note: x.note ?? null }; }));
+      fatti += data.length; out.textContent = `Carico… ${fatti} di ${nuovi.length}`;
+    }
+    await carica(); S.form = null; disegna(); toast(`Caricati ${fatti} clienti${doppi ? `, ${doppi} già presenti` : ""}`);
+  } catch (_) { out.textContent = "Non sono riuscita a leggere questo file. Salvalo come .xlsx o .csv e riprova."; }
+}
+function scheda(id) {
+  const c = S.clienti.find((x) => x.id === id); if (!c) { S.aperto = null; return disegna(); }
+  const sc = S.schede[id] ?? { documenti: [] }, r = richiamoDi(id), n = telWa(sc.telefono);
+  const sue = S.scad.filter((s) => s.client_id === id && s.categoria !== "richiamo" && s.stato === "aperta"), suoi = S.appr.filter((a) => a.client_id === id);
+  app.innerHTML = barra() + `<button class="btn sm" id="indietro" style="margin-bottom:10px">‹ Tutti i clienti</button>
+    <div class="card"><div class="row"><span class="av" style="width:48px;height:48px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">${esc(iniziali(c.name))}</span><h1 style="margin:0;flex:1;font-size:22px;overflow-wrap:anywhere">${esc(c.name)}</h1></div>
+      ${n ? `<div class="row" style="margin-top:12px"><a class="btn ch" style="flex:1;text-align:center" href="tel:+${esc(n)}">Chiama</a><a class="btn wa" style="flex:1;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${esc(n)}">WhatsApp</a></div>` : ""}</div>
+    <div class="card"><h2 style="margin-top:0">Prossimo richiamo</h2>
+      ${r ? `<div class="row"><span class="pill ${r.data_scadenza < oggi() ? "late" : r.data_scadenza === oggi() ? "oggi" : "poi"}">${esc(dataIt(r.data_scadenza))} · ${esc(fra(r.data_scadenza))}</span><span class="note">${esc(r.note ?? "")}</span></div>` : `<div class="note">Nessun richiamo fissato.</div>`}
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-gg="7">Tra 1 settimana</button><button class="btn sm" data-gg="14">Tra 2 settimane</button><button class="btn sm" data-gg="30">Tra 1 mese</button></div>
+      <div class="g2"><label>Oppure il giorno<input type="date" id="rData" value="${esc(r?.data_scadenza ?? "")}"></label><label>Per cosa<input id="rNota" maxlength="300" value="${esc(r?.note ?? "")}" placeholder="es. risentire per il rinnovo"></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm p" id="rSalva">Salva richiamo</button>${r ? `<button class="btn sm" id="rFatto">Fatto, togli</button>` : ""}</div>
+      <p class="note" style="margin:8px 0 0">Quel giorno alle 8:30 ti arriva l'avviso${S.me.whatsapp_avvisi ? " su WhatsApp" : " per email"}.</p></div>
+    <div class="card"><h2 style="margin-top:0">Dati e note</h2><form id="fSch"><label>Nome o ragione sociale<input name="name" required maxlength="120" value="${esc(c.name)}"></label>
+      <div class="g2"><label>Telefono<input name="telefono" inputmode="tel" maxlength="40" value="${esc(sc.telefono ?? "")}"></label><label>Email<input name="email" type="email" maxlength="200" value="${esc(sc.email ?? "")}"></label></div>
+      <label>Note<textarea name="note" maxlength="8000">${esc(sc.note ?? "")}</textarea></label><div class="row" style="margin-top:12px"><button class="btn sm p">Salva</button></div></form></div>
+    <div class="card"><h2 style="margin-top:0">Documenti</h2>
+      ${(sc.documenti ?? []).length ? sc.documenti.map((p) => `<div class="lr"><b><a href="#" data-doc="${esc(p)}">📎 ${esc(nomeFile(p))}</a></b><button class="del" data-ddel="${esc(p)}" aria-label="Elimina il documento">✕</button></div>`).join("") : `<div class="note">Nessun documento.</div>`}
+      <label>Aggiungi (PDF o immagini, massimo 10 MB l'uno)<input type="file" id="dFile" multiple accept=".pdf,image/*"></label></div>
+    <h2>Scadenze di questo cliente</h2>${sue.length ? sue.map(rigaScad).join("") : `<div class="note" style="margin:0 4px 8px">Nessuna scadenza aperta.</div>`}
+    <div class="row"><button class="btn sm" id="sQui">+ Scadenza per questo cliente</button><button class="btn sm" id="aQui">+ Richiesta di approvazione</button></div>
+    ${suoi.length ? `<h2>Approvazioni</h2>${suoi.slice(0, 10).map((a) => `<div class="it"><span class="x"><div class="n">${esc(a.titolo)}</div><div class="s">${esc(TIPI[a.tipo] ?? a.tipo)} · chiesta a ${esc(a.approvatore_nome)} il ${esc(quando(a.created_at))}</div></span><span class="st ${esc(a.stato)}">${esc(STATI[a.stato])}</span></div>`).join("")}` : ""}
+    <p style="margin:26px 4px 0"><a href="#" id="cElimina" class="note" style="color:#a11f14">Elimina questo cliente</a></p>`;
+  attivaBarra(); azioniScad();
+  $("indietro").onclick = () => { S.aperto = null; disegna(); };
+  const richiamo = async (data, nota) => {
+    if (!data) return toast("Scegli il giorno del richiamo");
+    const campi = { data_scadenza: data, note: nota || null, titolo: ("Richiamo: " + c.name).slice(0, 200) };
+    const { error } = r ? await sb.from("scadenze").update(campi).eq("id", r.id) : await sb.from("scadenze").insert({ ...campi, client_id: id, categoria: "richiamo", ricorrenza: "nessuna", anticipo_giorni: 0 });
+    if (error) return toast("Non sono riuscita a salvare il richiamo"); toast("Richiamo fissato: " + dataIt(data)); await carica(); disegna();
+  };
+  app.querySelectorAll("[data-gg]").forEach((b) => b.onclick = () => richiamo(piu(Number(b.dataset.gg)), $("rNota").value.trim()));
+  $("rSalva").onclick = () => richiamo($("rData").value, $("rNota").value.trim());
+  if ($("rFatto")) $("rFatto").onclick = async () => { const { error } = await sb.from("scadenze").update({ stato: "fatta" }).eq("id", r.id); if (error) return toast("Non sono riuscita a toglierlo"); toast("Richiamo fatto"); await carica(); disegna(); };
+  $("fSch").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    const a = await sb.from("clients").update({ name: f.name.trim() }).eq("id", id);
+    const b = await sb.from("clienti_schede").upsert({ client_id: id, telefono: f.telefono.trim() || null, email: f.email.trim() || null, note: f.note.trim() || null, documenti: sc.documenti ?? [], updated_at: new Date().toISOString() });
+    if (a.error || b.error) return toast("Non sono riuscita a salvare"); toast("Salvato"); await carica(); disegna();
+  };
+  app.querySelectorAll("[data-doc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); apriDoc(a.dataset.doc); });
+  app.querySelectorAll("[data-ddel]").forEach((b) => b.onclick = async () => { if (!confirm("Elimino questo documento? Non si può annullare.")) return; const p = b.dataset.ddel; await sb.storage.from("documenti").remove([p]);
+    const { error } = await sb.from("clienti_schede").upsert({ client_id: id, telefono: sc.telefono ?? null, email: sc.email ?? null, note: sc.note ?? null, documenti: (sc.documenti ?? []).filter((x) => x !== p) }); if (error) return toast("Non sono riuscita a toglierlo"); await carica(); disegna(); });
+  $("dFile").onchange = async (e) => { try { toast("Carico…"); const nuovi = await caricaFile(e.target.files, `${id}/schede`, 10);
+      const { error } = await sb.from("clienti_schede").upsert({ client_id: id, telefono: sc.telefono ?? null, email: sc.email ?? null, note: sc.note ?? null, documenti: [...(sc.documenti ?? []), ...nuovi].slice(0, 30) }); if (error) throw new Error("Non sono riuscita a salvare i documenti");
+      toast("Documenti caricati"); await carica(); disegna(); } catch (err) { toast(err.message); } };
+  $("sQui").onclick = () => { S.tab = "scadenze"; S.aperto = null; S.form = "scadenza"; S.perCliente = id; disegna(); scrollTo(0, 0); };
+  $("aQui").onclick = () => { S.tab = "approvazioni"; S.aperto = null; S.form = "richiesta"; S.perCliente = id; disegna(); scrollTo(0, 0); };
+  $("cElimina").onclick = async (e) => { e.preventDefault(); if (!confirm(`Elimino ${c.name} con le sue scadenze, richieste e documenti? Non si può annullare.`)) return;
+    const { error } = await sb.from("clients").delete().eq("id", id); if (error) return toast("Non sono riuscita a eliminarlo"); S.aperto = null; await carica(); disegna(); toast("Cliente eliminato"); };
+}
+
+// ---------- Scadenze ----------
+function scadenze() {
+  const tutte = S.scad.filter((s) => s.categoria !== "richiamo"), lista = tutte.filter((s) => S.vistaS === "aperte" ? s.stato === "aperta" : s.stato === "fatta");
+  if (S.vistaS === "fatte") lista.sort((a, b) => String(b.fatta_il ?? "").localeCompare(String(a.fatta_il ?? "")));
+  app.innerHTML = barra() + `<div class="row" style="margin-bottom:10px"><button class="btn p" id="sNuova">${S.form === "scadenza" ? "Chiudi" : "+ Nuova scadenza"}</button></div>
+    ${S.form === "scadenza" ? `<div class="card"><form id="fScad"><label>Cosa scade<input name="titolo" required maxlength="200" placeholder="es. Rinnovo assicurazione furgone"></label>
+      <div class="g2"><label>Categoria<select name="categoria">${Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label><label>Giorno della scadenza<input name="data_scadenza" type="date" required></label>
+      <label>Si ripete<select name="ricorrenza">${Object.entries(RIC).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label><label>Avvisami quanti giorni prima<input name="anticipo_giorni" type="number" min="0" max="365" value="7" required></label></div>
+      <label>Cliente (facoltativo)<select name="client_id"><option value="">nessuno, è una scadenza mia</option>${S.clienti.map((c) => `<option value="${c.id}" ${S.perCliente === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Note<input name="note" maxlength="4000" placeholder="facoltative"></label>
+      <label>Allegati (PDF o immagini, massimo 5)<input type="file" id="sFile" multiple accept=".pdf,image/*"></label>
+      <div class="row" style="margin-top:12px"><button class="btn p">Salva la scadenza</button></div></form></div>` : ""}
+    <div class="seg"><button data-vs="aperte" class="${S.vistaS === "aperte" ? "on" : ""}">Aperte (${tutte.filter((s) => s.stato === "aperta").length})</button><button data-vs="fatte" class="${S.vistaS === "fatte" ? "on" : ""}">Fatte</button></div>
+    ${lista.length ? lista.map((r) => rigaScad(r) + (r.allegati?.length ? `<div class="note" style="margin:-4px 6px 10px">${r.allegati.map((p) => `<a href="#" data-doc="${esc(p)}" style="margin-right:10px">📎 ${esc(nomeFile(p))}</a>`).join("")}</div>` : "")).join("") : `<div class="vuoto">${S.vistaS === "aperte" ? "Nessuna scadenza aperta. Aggiungi la prima: l'avviso parte da solo qualche giorno prima e il giorno prima, alle 8:30." : "Nessuna scadenza chiusa."}</div>`}
+    <p class="note" style="margin:14px 4px 0">Quando ti arriva l'avviso su WhatsApp puoi rispondere FATTO: Aura chiude la scadenza e, se si ripete, crea la prossima.</p>`;
+  attivaBarra(); azioniScad();
+  $("sNuova").onclick = () => { S.form = S.form === "scadenza" ? null : "scadenza"; S.perCliente = null; disegna(); };
+  app.querySelectorAll("[data-vs]").forEach((b) => b.onclick = () => { S.vistaS = b.dataset.vs; disegna(); });
+  app.querySelectorAll("[data-doc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); apriDoc(a.dataset.doc); });
+  if ($("fScad")) $("fScad").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), ant = parseInt(f.anticipo_giorni, 10), btn = e.target.querySelector("button");
+    if (!(ant >= 0 && ant <= 365)) return toast("I giorni di anticipo vanno da 0 a 365");
+    btn.disabled = true;
+    try { const allegati = await caricaFile($("sFile").files, `${f.client_id || S.me.user_id}/scadenze`, 5);
+      const { error } = await sb.from("scadenze").insert({ titolo: f.titolo.trim(), categoria: f.categoria, data_scadenza: f.data_scadenza, ricorrenza: f.ricorrenza, anticipo_giorni: ant, client_id: f.client_id || null, note: f.note.trim() || null, allegati });
+      if (error) throw new Error("Non sono riuscita a salvare la scadenza");
+      toast("Scadenza salvata"); S.form = null; S.perCliente = null; await carica(); disegna();
+    } catch (err) { toast(err.message); btn.disabled = false; }
+  };
+}
+
+// ---------- Approvazioni ----------
+function approvazioni() {
+  const attesa = S.appr.filter((a) => a.stato === "in_attesa"), chiuse = S.appr.filter((a) => a.stato !== "in_attesa"), lista = S.vistaA === "attesa" ? attesa : chiuse;
+  const link = (r) => `${location.origin}${location.pathname.replace(/[^/]*$/, "")}documento.html?d=${r.token}`;
+  const sc = S.perCliente ? S.schede[S.perCliente] : null;
+  app.innerHTML = barra() + `<div class="row" style="margin-bottom:10px"><button class="btn p" id="aNuova">${S.form === "richiesta" ? "Chiudi" : "+ Nuova richiesta"}</button></div>
+    ${S.form === "richiesta" ? `<div class="card"><form id="fApp"><label>Cosa va approvato<input name="titolo" required maxlength="200" placeholder="es. Preventivo ristrutturazione bagno"></label>
+      <div class="g2"><label>Tipo<select name="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+      <label>Cliente (facoltativo)<select name="client_id"><option value="">nessuno</option>${S.clienti.map((c) => `<option value="${c.id}" ${S.perCliente === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label></div>
+      <label>Descrizione<textarea name="descrizione" maxlength="4000" placeholder="Quello che deve sapere chi approva"></textarea></label>
+      <label>Chi deve approvare<input name="approvatore_nome" required maxlength="120" placeholder="Nome e cognome" value="${esc(S.perCliente ? nomeCli(S.perCliente) : "")}"></label>
+      <div class="g2"><label>Il suo WhatsApp<input name="approvatore_telefono" inputmode="tel" maxlength="20" placeholder="es. 333 1234567" value="${esc(sc?.telefono ?? "")}"></label><label>La sua email<input name="approvatore_email" type="email" maxlength="200" placeholder="facoltativa se c'è il numero" value="${esc(sc?.email ?? "")}"></label></div>
+      <label>Allegati (PDF o immagini, massimo 5)<input type="file" id="aFile" multiple accept=".pdf,image/*"></label>
+      <div class="row" style="margin-top:12px"><button class="btn p">Salva e manda la richiesta</button></div></form></div>` : ""}
+    <div class="seg"><button data-va="attesa" class="${S.vistaA === "attesa" ? "on" : ""}">Da far approvare (${attesa.length})</button><button data-va="storico" class="${S.vistaA === "storico" ? "on" : ""}">Storico (${chiuse.length})</button></div>
+    ${lista.length ? lista.map((r) => `<div class="card" style="padding:14px"><div class="row"><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(r.titolo)}</b><span class="st ${esc(r.stato)}">${esc(STATI[r.stato])}</span></div>
+      <div class="note" style="margin-top:4px">${esc([TIPI[r.tipo] ?? r.tipo, nomeCli(r.client_id), "chiesta a " + r.approvatore_nome, quando(r.created_at), r.stato === "in_attesa" ? (r.avvisato_at ? "avvisato" + (r.sollecitato_at ? " e sollecitato" : "") : "avviso non partito") : ""].filter(Boolean).join(" · "))}</div>
+      ${r.descrizione ? `<div class="note" style="margin-top:4px;overflow-wrap:anywhere">${esc(r.descrizione)}</div>` : ""}
+      ${r.allegati?.length ? `<div class="note" style="margin-top:4px">${r.allegati.map((p) => `<a href="#" data-doc="${esc(p)}" style="margin-right:10px">📎 ${esc(nomeFile(p))}</a>`).join("")}</div>` : ""}
+      ${r.stato !== "in_attesa" ? `<div class="risp"><b>${esc(STATI[r.stato])}</b> da ${esc(r.risposto_da ?? r.approvatore_nome)} ${esc(CANALI[r.canale_risposta] ?? "")}, ${esc(quando(r.risposto_il))}${r.risposta ? `<br>${esc(r.risposta)}` : ""}</div>` : ""}
+      <div class="row" style="margin-top:10px">${r.stato === "in_attesa" ? `<button class="btn sm" data-copia="${r.id}">Copia il link</button><button class="btn sm" data-invia="${r.id}">${r.avvisato_at ? "Sollecita adesso" : "Manda l'avviso"}</button>` : ""}<button class="btn sm" data-storico="${r.id}">${S.storico === r.id ? "Chiudi lo storico" : "Storico"}</button>${r.stato === "in_attesa" ? `<button class="btn sm" data-adel="${r.id}">Ritira</button>` : ""}</div>
+      ${S.storico === r.id ? `<ul class="reg">${(S.reg[r.id] ?? []).map((e) => `<li>${esc(quando(e.created_at))} · ${esc(EVENTI[e.evento] ?? e.evento)} ${esc(CANALI[e.canale] ?? "")}${e.da ? " · " + esc(e.da) : ""}${e.ok ? "" : " · non riuscito"}${e.testo && ["approvata", "rifiutata", "modifiche"].includes(e.evento) ? " · " + esc(e.testo) : ""}</li>`).join("") || "<li>Carico…</li>"}</ul>` : ""}</div>`).join("")
+      : `<div class="vuoto">${S.vistaA === "attesa" ? "Nessuna richiesta in attesa. Fai approvare un preventivo o un documento: chi deve dire sì riceve un link e risponde da lì, oppure scrive OK su WhatsApp." : "Ancora nessuna richiesta chiusa."}</div>`}`;
+  attivaBarra();
+  $("aNuova").onclick = () => { S.form = S.form === "richiesta" ? null : "richiesta"; S.perCliente = null; disegna(); };
+  app.querySelectorAll("[data-va]").forEach((b) => b.onclick = () => { S.vistaA = b.dataset.va; disegna(); });
+  app.querySelectorAll("[data-doc]").forEach((a) => a.onclick = (e) => { e.preventDefault(); apriDoc(a.dataset.doc); });
+  app.querySelectorAll("[data-copia]").forEach((b) => b.onclick = async () => { const r = S.appr.find((x) => x.id === b.dataset.copia); try { await navigator.clipboard.writeText(link(r)); toast("Link copiato"); } catch (_) { prompt("Copia questo link:", link(r)); } });
+  app.querySelectorAll("[data-invia]").forEach((b) => b.onclick = async () => { b.disabled = true; const j = await chiamaAppr({ azione: "invia", id: b.dataset.invia }); toast(j.ok ? "Avviso mandato: " + (j.esiti ?? []).join(", ") : j.motivo === "limite" ? "Hai raggiunto il limite di avvisi di oggi" : "L'avviso non è partito: copia il link e mandalo tu"); delete S.reg[b.dataset.invia]; await carica(); disegna(); });
+  app.querySelectorAll("[data-storico]").forEach((b) => b.onclick = async () => { const id = b.dataset.storico; S.storico = S.storico === id ? null : id; disegna(); if (S.storico) { const { data } = await sb.from("approvazioni_registro").select("evento, canale, da, testo, ok, created_at").eq("approvazione_id", id).order("created_at").limit(60); S.reg[id] = data ?? []; disegna(); } });
+  app.querySelectorAll("[data-adel]").forEach((b) => b.onclick = async () => { if (!confirm("Ritiro questa richiesta? Il link smette di funzionare.")) return; const { error } = await sb.from("approvazioni").delete().eq("id", b.dataset.adel); if (error) return toast("Non sono riuscita a ritirarla"); await carica(); disegna(); toast("Richiesta ritirata"); });
+  if ($("fApp")) $("fApp").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), btn = e.target.querySelector("button"), tel = telWa(f.approvatore_telefono), mail = f.approvatore_email.trim();
+    if (!tel && !mail) return toast("Serve il WhatsApp o l'email di chi deve approvare");
+    if (tel && (tel.length < 8 || tel.length > 15)) return toast("Il numero non sembra giusto: scrivilo con il prefisso");
+    btn.disabled = true;
+    try { const allegati = await caricaFile($("aFile").files, `${f.client_id || S.me.user_id}/approvazioni`, 5);
+      const { data, error } = await sb.from("approvazioni").insert({ titolo: f.titolo.trim(), tipo: f.tipo, client_id: f.client_id || null, descrizione: f.descrizione.trim() || null, approvatore_nome: f.approvatore_nome.trim(), approvatore_telefono: tel || null, approvatore_email: mail || null, allegati }).select("id").single();
+      if (error) throw new Error("Controlla numero ed email di chi approva");
+      const j = await chiamaAppr({ azione: "invia", id: data.id });
+      toast(j.ok ? "Richiesta mandata: " + (j.esiti ?? []).join(", ") : "Richiesta salvata, ma l'avviso non è partito: copia il link e mandalo tu");
+      S.form = null; S.perCliente = null; S.vistaA = "attesa"; await carica(); disegna();
+    } catch (err) { toast(err.message); btn.disabled = false; }
+  };
+}
+
+// ---------- Impostazioni ----------
+function impostazioni() {
+  app.innerHTML = barra() + `<div class="card"><h1 style="font-size:20px">Avvisi su WhatsApp</h1><p class="note">Aura ti avvisa qualche giorno prima di ogni scadenza e il giorno prima, alle 8:30. Per i richiami l'avviso arriva il giorno stesso. Senza numero gli avvisi arrivano a ${esc(S.me.email)}.</p>
+      <label>Il tuo numero<input id="iNum" inputmode="tel" maxlength="20" value="${esc(S.me.whatsapp_avvisi ? "+" + S.me.whatsapp_avvisi : "")}" placeholder="es. 333 1234567"></label>
+      <div class="row" style="margin-top:12px"><button class="btn p sm" id="iSalva">Salva numero</button></div></div>
+    <div class="card"><h1 style="font-size:20px">Il tuo piano</h1><p class="note">Aura Solo${S.provaGiorni !== null ? `, in prova gratuita ancora per ${S.provaGiorni} ${S.provaGiorni === 1 ? "giorno" : "giorni"}` : ""}. Accesso: ${esc(S.me.email)}.</p>
+      <p class="note">Per domande o per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.</p></div>`;
+  attivaBarra();
+  $("iSalva").onclick = async () => { if (await salvaNumero($("iNum").value)) disegna(); };
+}
+
+function disegna() {
+  if (S.tab === "clienti") return clienti();
+  if (S.tab === "scadenze") return scadenze();
+  if (S.tab === "approvazioni") return approvazioni();
+  if (S.tab === "impostazioni") return impostazioni();
+  return home();
+}
+avvia();
+</script>
+</body>
+</html>
