@@ -47,7 +47,7 @@
   .pill.nuovo, .pill.bozza { background:#eef0f5; color:#555; } .pill.in_trattativa, .pill.inviato { background:#fff0cc; color:#8a5a00; } .pill.cliente, .pill.accettato { background:#dff5e7; color:#16703d; } .pill.fermo, .pill.rifiutato { background:#eee; color:#777; }
   .fab { position:fixed; right:18px; bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--blu); color:#fff; border:0; border-radius:999px; padding:16px 22px; font-weight:700; font-size:16px; box-shadow:0 8px 24px rgba(29,79,216,.35); z-index:9; }
   .tot { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tot div { background:#f5f6fa; border-radius:14px; padding:12px; } .tot b { display:block; font-size:20px; } .tot span { font-size:12px; color:var(--muted); }
-  .ev { border-left:3px solid var(--line); padding:4px 0 10px 12px; margin-left:4px; } .ev.proposta { border-color:var(--giallo); } .ev.acquisto { border-color:var(--verde); } .ev.chiamata { border-color:var(--blu); }
+  .ev { border-left:3px solid var(--line); padding:4px 0 10px 12px; margin-left:4px; } .ev.proposta { border-color:var(--giallo); } .ev.acquisto { border-color:var(--verde); } .ev.chiamata { border-color:var(--blu); } .ev.visita { border-color:var(--navy); }
   .ev .h { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
   .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
   .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
@@ -57,6 +57,8 @@
   .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
   .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
   @media (max-width:520px) { .fat { grid-template-columns:1fr; } .fat div { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; } .fat em { grid-column:1 / -1; } .fat b { margin:0; } .kpi button { padding:12px 10px; } .kpi b { font-size:22px; } .kpi span { font-size:12px; } }
+  .ob { margin-top:12px; } .ob .l { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:6px; } .ob .ba { background:#eef0f6; border-radius:999px; height:12px; overflow:hidden; } .ob .ba i { display:block; height:100%; background:var(--blu); border-radius:999px; } .ob .ba i.ok { background:var(--verde); }
+  .pv { margin:12px 0 0; font-size:14px; } .lr { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; } .lr b { flex:1; min-width:0; } .lr span { color:var(--muted); font-size:13px; }
   .mesi { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; height:120px; margin-top:14px; align-items:end; } .mesi div { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
   .mesi i { display:block; width:100%; max-width:26px; background:#9db4ee; border-radius:4px 4px 0 0; } .mesi .ora i { background:var(--navy); } .mesi span { font-size:11px; color:var(--muted); font-weight:600; } .mesi .ora span { color:var(--ink); }
   .kpi button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:18px; padding:14px; color:var(--ink); font:inherit; cursor:pointer; min-width:0; }
@@ -101,9 +103,27 @@ const num = (s) => { const t = String(s ?? "").trim(); if (!t) return null; cons
 const iniziali = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const carica_script = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("libreria non raggiungibile")); document.head.appendChild(s); });
 const STATI = { nuovo: "Nuovo", in_trattativa: "In trattativa", cliente: "Cliente", fermo: "Fermo" };
-const TIPI = { proposta: "Proposta", acquisto: "Acquisto", chiamata: "Chiamata", nota: "Nota" };
+const TIPI = { proposta: "Proposta", acquisto: "Acquisto", chiamata: "Chiamata", visita: "Visita", nota: "Nota" };
+const ESITI = [["Sentito", "chiamata", "Chiamata: sentito", null], ["Non risponde", "chiamata", "Chiamata: non risponde", 1], ["Interessato", "chiamata", "Chiamata: interessato", 7], ["Non interessato", "chiamata", "Chiamata: non interessato", "togli"], ["Visita fatta", "visita", "Visita fatta", null]];
+const mandante = (id) => S.mandanti.find((m) => m.id === id);
+const percDi = (e) => { const c = S.contatti.find((x) => x.id === e.contatto_id); return Number(c?.provvigione ?? mandante(e.mandante_id)?.provvigione ?? S.set?.provvigione ?? 0) || 0; };
+const provv = (lista) => lista.reduce((s, e) => s + Number(e.importo || 0) * percDi(e) / 100, 0);
+const mapsVai = (c) => { const a = [c.indirizzo, c.citta].filter(Boolean).join(", "); return a ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a) : ""; };
+const mapsGiro = (lista) => { const a = lista.map((c) => [c.indirizzo, c.citta].filter(Boolean).join(", ")).filter(Boolean).slice(0, 10); if (a.length < 2) return ""; return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a[a.length - 1]) + "&waypoints=" + a.slice(0, -1).map(encodeURIComponent).join("%7C"); };
+const selMand = (nome, scelto, vuoto = "nessuna") => S.mandanti.length ? `<label>Azienda che rappresenti<select name="${nome}"><option value="">${vuoto}</option>${S.mandanti.map((m) => `<option value="${m.id}" ${m.id === scelto ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select></label>` : "";
+function dormienti() {
+  const mesi = Number(S.set?.dormienti_mesi || 6), o = oggi(), d = new Date(o + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() - mesi); const soglia = d.toISOString().slice(0, 10);
+  const ultimo = {}, compra = new Set(); S.eventi.forEach((e) => { if (!ultimo[e.contatto_id] || e.data > ultimo[e.contatto_id]) ultimo[e.contatto_id] = e.data; if (e.tipo === "acquisto") compra.add(e.contatto_id); });
+  return S.contatti.filter((c) => compra.has(c.id) && c.stato !== "fermo" && ultimo[c.id] < soglia && !(c.richiamo_il && c.richiamo_il >= o)).map((c) => ({ c, ultimo: ultimo[c.id] })).sort((a, b) => a.ultimo.localeCompare(b.ultimo));
+}
+function scadenze() {
+  const da = piu(-30), a = piu(30), val = Number(S.set?.validita_giorni || 30), out = [];
+  S.contatti.forEach((c) => { if (c.scadenza_il && c.scadenza_il >= da && c.scadenza_il <= a) out.push({ c, il: c.scadenza_il, cosa: c.scadenza_nota || "Scadenza" }); });
+  S.prev.forEach((p) => { if (!["bozza", "inviato"].includes(p.stato)) return; const s = piu(val, p.data), c = S.contatti.find((x) => x.id === p.contatto_id); if (c && s >= piu(-15) && s <= piu(7)) out.push({ c, il: s, cosa: "Preventivo n. " + p.numero }); });
+  return out.sort((x, y) => x.il.localeCompare(y.il));
+}
 const STATI_P = { bozza: "Bozza", inviato: "Inviato", accettato: "Accettato", rifiutato: "Rifiutato" };
-const S = { tab: "home", acquisti: [], impTipo: "clienti", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
+const S = { tab: "home", acquisti: [], eventi: [], mandanti: [], listino: [], prev: [], filtro: null, mandF: "", impTipo: "clienti", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
 
 async function avvia() {
   const { data } = await sb.auth.getSession();
@@ -145,12 +165,15 @@ async function carica() {
     tutti = tutti.concat(data ?? []); if (!data || data.length < 1000) break;
   }
   S.contatti = tutti;
-  let acq = [];
-  for (let da = 0; da < 50000; da += 1000) {
-    const { data, error } = await sb.from("crm_eventi").select("contatto_id,data,importo,descrizione").eq("tipo", "acquisto").order("data").range(da, da + 999);
-    if (error) break; acq = acq.concat(data ?? []); if (!data || data.length < 1000) break;
+  let ev = [];
+  for (let da = 0; da < 60000; da += 1000) {
+    const { data, error } = await sb.from("crm_eventi").select("contatto_id,data,importo,descrizione,tipo,mandante_id").order("data").range(da, da + 999);
+    if (error) break; ev = ev.concat(data ?? []); if (!data || data.length < 1000) break;
   }
-  S.acquisti = acq;
+  S.eventi = ev; S.acquisti = ev.filter((e) => e.tipo === "acquisto");
+  const [m, l, pv] = await Promise.all([sb.from("crm_mandanti").select("*").order("nome"), sb.from("crm_listino").select("*").order("servizio"), sb.from("crm_preventivi").select("id,contatto_id,numero,data,stato,totale").order("data", { ascending: false }).limit(2000)]);
+  S.mandanti = m.data ?? []; S.listino = l.data ?? []; S.prev = pv.data ?? [];
+  await leggiSet();
 }
 
 function pillRichiamo(c) {
@@ -163,9 +186,9 @@ const telPulito = (t) => String(t ?? "").replace(/[^\d+]/g, "");
 const telWa = (t) => telPulito(t).replace(/^\+/, "").replace(/^00/, "").replace(/^(3\d{8,9})$/, "39$1");
 const tasti = (c, grandi) => { const t = telPulito(c.telefono); if (t.replace(/\D/g, "").length < 6) return "";
   return `<a class="btn ${grandi ? "" : "sm "}ch" href="tel:${esc(t)}" aria-label="Chiama ${esc(c.nome)}">Chiama</a><a class="btn ${grandi ? "" : "sm "}wa" href="https://wa.me/${esc(telWa(t))}" target="_blank" rel="noopener" aria-label="Scrivi a ${esc(c.nome)} su WhatsApp">WhatsApp</a>`; };
-const riga = (c, conStato) => `<div class="it"><button class="apri" data-id="${c.id}"><span class="av">${esc(iniziali(c.nome))}</span>
+const riga = (c, conStato, pill) => `<div class="it"><button class="apri" data-id="${c.id}"><span class="av">${esc(iniziali(c.nome))}</span>
   <span class="x"><div class="n">${esc(c.nome)}</div><div class="s">${esc([c.azienda, conStato ? c.citta : (c.richiamo_nota || c.telefono)].filter(Boolean).join(" · ") || "—")}</div></span>
-  ${conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c)}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
+  ${pill ?? (conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c))}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
 
 function barra(n) {
   const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
@@ -197,13 +220,16 @@ function disegna() {
     return attiva();
   }
   const q = S.q.trim().toLowerCase();
-  const lista = S.contatti.filter((c) => !q || [c.nome, c.azienda, c.citta, c.telefono, c.email, c.esigenze, c.dati_fiscali].some((v) => String(v ?? "").toLowerCase().includes(q)));
+  const soloD = S.filtro === "dormienti" ? new Set(dormienti().map((d) => d.c.id)) : null;
+  const lista = S.contatti.filter((c) => !soloD || soloD.has(c.id)).filter((c) => !q || [c.nome, c.azienda, c.citta, c.telefono, c.email, c.esigenze, c.dati_fiscali].some((v) => String(v ?? "").toLowerCase().includes(q)));
   app.innerHTML = barra(ora.length) + `<input id="cerca" type="search" placeholder="Cerca per nome, azienda, città, partita IVA, esigenze…" value="${esc(S.q)}" style="margin-bottom:10px">
+    ${soloD ? `<div class="row" style="margin-bottom:10px"><span class="pill fermo">Solo clienti da risvegliare</span><button class="btn sm" id="filtroVia">Mostra tutti</button></div>` : ""}
     <div id="lista">${lista.length ? lista.slice(0, 300).map((c) => riga(c, true)).join("") + (lista.length > 300 ? `<div class="note" style="text-align:center;padding:10px">Altri ${lista.length - 300}: usa la ricerca per trovarli.</div>` : "") : `<div class="vuoto">${S.contatti.length ? "Nessun contatto trovato." : "Ancora nessun contatto. Aggiungine uno con “+ Contatto” o caricali da un file in “Importa”."}</div>`}</div>
     ${S.contatti.length ? `<div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="csv">Scarica tutti i contatti (CSV)</button></div>` : ""}`;
   attiva();
   const cerca = $("cerca"); cerca.oninput = () => { S.q = cerca.value; const p = cerca.selectionStart; disegna(); const n = $("cerca"); n.focus(); n.setSelectionRange(p, p); };
   const csv = $("csv"); if (csv) csv.onclick = esporta;
+  if ($("filtroVia")) $("filtroVia").onclick = () => { S.filtro = null; disegna(); };
 }
 
 // ---------- nuovo contatto ----------
@@ -221,6 +247,78 @@ function formNuovo(n) {
     if (error) return toast("Non sono riuscita a creare il contatto");
     S.contatti.push(data); S.contatti.sort((a, b) => a.nome.localeCompare(b.nome)); S.nuovoForm = false; S.aperto = data.id; disegna(); scrollTo(0, 0);
   };
+}
+
+// ---------- calendario dei richiami ----------
+function celleMese(rich) {
+  const [y, m] = S.mese.split("-").map(Number), o = oggi();
+  const primo = new Date(Date.UTC(y, m - 1, 1)), giorni = new Date(Date.UTC(y, m, 0)).getUTCDate(), vuoti = (primo.getUTCDay() + 6) % 7;
+  const per = {}; rich.forEach((c) => (per[c.richiamo_il] ??= []).push(c));
+  const celle = [];
+  for (let i = 0; i < vuoti; i++) celle.push(`<button class="fuori" disabled></button>`);
+  for (let g = 1; g <= giorni; g++) { const d = `${S.mese}-${String(g).padStart(2, "0")}`, k = per[d]?.length || 0;
+    celle.push(`<button data-g="${d}" class="${d === o ? "oggi" : ""} ${d === S.giorno ? "sel" : ""} ${d < o ? "pass" : ""}">${g}${k ? `<i>${k}</i>` : ""}</button>`); }
+  const nomeMese = primo.toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" });
+  const html = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm" id="mPrec" aria-label="Mese precedente">‹</button><b style="text-transform:capitalize;font-size:17px">${esc(nomeMese)}</b><button class="btn sm" id="mSucc" aria-label="Mese successivo">›</button></div>
+    <div class="cal">${["L", "M", "M", "G", "V", "S", "D"].map((x) => `<div class="gs">${x}</div>`).join("")}${celle.join("")}</div>`;
+  return { html, per, y, m };
+}
+function attivaCal(y, m, alGiorno) {
+  const sposta = (d) => { const x = new Date(Date.UTC(y, m - 1 + d, 1)); S.mese = x.toISOString().slice(0, 7); S.giorno = null; disegna(); };
+  $("mPrec").onclick = () => sposta(-1); $("mSucc").onclick = () => sposta(1);
+  app.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { S.giorno = b.dataset.g; alGiorno?.(); disegna(); });
+}
+
+// ---------- home: il riepilogo ----------
+function home(ora, rich) {
+  const o = oggi(), anno = Number(o.slice(0, 4)), tra7 = piu(7);
+  const tardi = ora.filter((c) => c.richiamo_il < o).length, sett = rich.filter((c) => c.richiamo_il > o && c.richiamo_il <= tra7).length;
+  if (S.mandF && !mandante(S.mandF)) S.mandF = "";
+  const acq = S.mandF ? S.acquisti.filter((e) => e.mandante_id === S.mandF) : S.acquisti;
+  const di = (pref) => acq.filter((e) => e.data.startsWith(pref)), tot = (l) => l.reduce((s, e) => s + Number(e.importo || 0), 0), somma = (pref) => tot(di(pref));
+  const meseOra = o.slice(0, 7), mesePrima = new Date(Date.UTC(anno, Number(o.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const nomeM = (ym) => MESI[Number(ym.slice(5)) - 1] + (ym.slice(0, 4) !== String(anno) ? " " + ym.slice(0, 4) : "");
+  const totAnno = somma(String(anno)), totPrima = somma(String(anno - 1));
+  const perMese = MESI.map((_, i) => somma(`${anno}-${String(i + 1).padStart(2, "0")}`)), maxM = Math.max(1, ...perMese);
+  const a = somma(meseOra), b = somma(mesePrima), conf = !a ? "ancora niente questo mese" : !b ? "mese in corso" : a >= b ? `+${Math.round((a - b) / b * 100)}% sul mese scorso` : `${Math.round((a - b) / b * 100)}% sul mese scorso`;
+  const intero = (n) => Math.round(n).toLocaleString("it-IT") + " €";
+  const pAnno = provv(di(String(anno))), pMese = provv(di(meseOra)), ob = Number(S.set?.obiettivo_mese || 0);
+  const dorm = dormienti(), scad = scadenze(), giro = mapsGiro(ora);
+  const giorni = (d) => Math.round((new Date(d + "T12:00:00Z") - new Date(o + "T12:00:00Z")) / 864e5);
+  const pillScad = (s) => { const g = giorni(s.il); return `<span class="pill ${g < 0 ? "late" : g <= 7 ? "oggi" : "poi"}">${g < 0 ? "scaduto" : g === 0 ? "oggi" : "tra " + g + " g"}</span>`; };
+  const cal = celleMese(rich);
+  app.innerHTML = barra(ora.length) + `
+    <p class="ciao">${esc(dataLunga(o))}</p>
+    <div class="kpi">
+      <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
+      <button data-vai="richiami"><b>${sett}</b><span>nei prossimi 7 giorni</span><em>${rich.length} richiami in tutto</em></button>
+      <button data-vai="contatti"><b>${S.contatti.length}</b><span>contatti</span><em>${S.contatti.filter((c) => c.stato === "cliente").length} clienti</em></button>
+    </div>
+    <h2>Da chiamare oggi</h2>
+    ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + `<div class="row" style="margin:2px 0 8px">${ora.length > 5 ? `<button class="btn sm" data-vai="richiami">Vedi tutti (${ora.length})</button>` : ""}${giro ? `<a class="btn sm" href="${esc(giro)}" target="_blank" rel="noopener">Giro di oggi sul navigatore</a>` : ""}</div>` : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}
+    ${scad.length ? `<h2>In scadenza</h2>${scad.slice(0, 6).map((s) => riga({ ...s.c, richiamo_nota: s.cosa + " · " + dataIt(s.il) }, false, pillScad(s))).join("")}` : ""}
+    <h2>Andamento del fatturato</h2>
+    <div class="card">
+      ${S.mandanti.length ? `<select id="mandF" style="margin-bottom:10px"><option value="">Tutte le aziende</option>${S.mandanti.map((m) => `<option value="${m.id}" ${m.id === S.mandF ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select>` : ""}
+      <div class="fat"><div><span>dal 1 gennaio ${anno}</span><b>${esc(intero(totAnno))}</b><em>${totPrima ? `${anno - 1} intero: ${esc(intero(totPrima))}` : "&nbsp;"}</em></div>
+        <div><span>${esc(nomeM(meseOra))}</span><b>${esc(intero(a))}</b><em>${esc(conf)}</em></div>
+        <div><span>${esc(nomeM(mesePrima))}</span><b>${esc(intero(b))}</b><em>mese scorso</em></div></div>
+      ${ob ? `<div class="ob"><div class="l"><span>Obiettivo di ${esc(MESI[Number(meseOra.slice(5)) - 1])}: ${esc(intero(ob))}</span><b>${a >= ob ? "raggiunto" : "mancano " + esc(intero(ob - a))}</b></div><div class="ba"><i style="width:${Math.min(100, Math.round(a / ob * 100))}%" class="${a >= ob ? "ok" : ""}"></i></div></div>` : ""}
+      ${pAnno > 0 ? `<p class="pv">Provvigioni maturate: <b>${esc(intero(pMese))}</b> questo mese, <b>${esc(intero(pAnno))}</b> dal 1 gennaio.</p>` : ""}
+      ${totAnno ? `<div class="mesi" role="img" aria-label="Fatturato ${anno} mese per mese">${perMese.map((v, i) => `<div title="${esc(MESI[i])} ${anno}: ${esc(intero(v))}" class="${i + 1 === Number(meseOra.slice(5)) ? "ora" : ""}"><i style="height:${v > 0 ? Math.max(4, Math.round(v / maxM * 100)) : 0}%"></i><span>${MESI[i][0].toUpperCase()}</span></div>`).join("")}</div>
+      <p class="note" style="margin:8px 0 0">${anno} mese per mese. In blu scuro il mese in corso.</p>` : `<p class="note" style="margin:10px 0 0">Ancora nessun acquisto registrato nel ${anno}. Carica il fatturato da “Importa” oppure segna gli acquisti nella scheda del cliente.</p>`}
+    </div>
+    ${dorm.length ? `<h2>Clienti da risvegliare</h2><p class="note" style="margin:-4px 6px 8px">Hanno già comprato ma non li senti da più di ${Number(S.set?.dormienti_mesi || 6)} mesi.</p>
+      ${dorm.slice(0, 5).map((d) => riga({ ...d.c, richiamo_nota: "ultimo contatto " + dataIt(d.ultimo) }, false, `<span class="pill fermo">fermo</span>`)).join("")}
+      ${dorm.length > 5 ? `<button class="btn sm" id="dormTutti" style="margin:2px 0 8px">Vedi tutti (${dorm.length})</button>` : ""}` : ""}
+    <h2>Calendario dei richiami</h2>
+    <div class="card">${cal.html}</div>`;
+  attiva();
+  app.querySelectorAll("[data-vai]").forEach((x) => x.onclick = () => { S.tab = x.dataset.vai; S.filtro = null; disegna(); scrollTo(0, 0); });
+  if ($("mandF")) $("mandF").onchange = (e) => { S.mandF = e.target.value; disegna(); };
+  if ($("dormTutti")) $("dormTutti").onclick = () => { S.tab = "contatti"; S.filtro = "dormienti"; disegna(); scrollTo(0, 0); };
+  attivaCal(cal.y, cal.m, () => { S.tab = "calendario"; });
 }
 
 // ---------- calendario dei richiami ----------
@@ -302,22 +400,34 @@ async function scheda(id) {
   const somma = (t) => eventi.filter((e) => e.tipo === t).reduce((s, e) => s + Number(e.importo || 0), 0);
   const perAnno = {}; eventi.filter((e) => e.tipo === "acquisto").forEach((e) => { const a = e.data.slice(0, 4); (perAnno[a] ??= { t: 0, n: 0 }).t += Number(e.importo || 0); perAnno[a].n++; });
   const anni = Object.keys(perAnno).sort().reverse(), maxA = Math.max(1, ...anni.map((a) => perAnno[a].t));
+  const pvTot = provv(eventi.filter((e) => e.tipo === "acquisto"));
   app.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sm" id="indietro">‹ Indietro</button></div>
     <div class="card"><div class="row"><span class="it" style="border:0;padding:0;margin:0;flex:1;min-width:0"><span class="av">${esc(iniziali(c.nome))}</span><span class="x"><div class="n" style="font-size:20px">${esc(c.nome)}</div><div class="s">${esc(c.azienda || "")}</div></span></span>
       </div>
-      ${tasti(c, true) ? `<div class="row" style="margin-top:12px">${tasti(c, true)}</div>` : `<p class="note" style="margin:10px 0 0">Aggiungi il telefono in “Dati” per chiamare o scrivere su WhatsApp.</p>`}
+      ${tasti(c, true) || mapsVai(c) ? `<div class="row" style="margin-top:12px">${tasti(c, true)}${mapsVai(c) ? `<a class="btn" href="${esc(mapsVai(c))}" target="_blank" rel="noopener">Portami lì</a>` : ""}</div>` : ""}
+      ${tasti(c, true) ? "" : `<p class="note" style="margin:10px 0 0">Aggiungi il telefono in “Dati” per chiamare o scrivere su WhatsApp.</p>`}
       <div class="tot" style="margin-top:12px"><div><b>${esc(euro(somma("proposta")))}</b><span>proposto</span></div><div><b>${esc(euro(somma("acquisto")))}</b><span>comprato</span></div></div></div>
 
     <div class="card"><h2 style="margin-top:0">Storico fatturato</h2>
       ${anni.length ? anni.map((a, i) => { const pre = perAnno[anni[i + 1]]?.t, d = pre ? Math.round((perAnno[a].t - pre) / pre * 100) : null;
         return `<div class="st"><b>${esc(a)}</b><span class="ba"><i style="width:${Math.max(3, Math.round(perAnno[a].t / maxA * 100))}%"></i></span><span class="im">${esc(euro(perAnno[a].t))}<em>${perAnno[a].n} ${perAnno[a].n === 1 ? "acquisto" : "acquisti"}${d === null ? "" : ` · ${d > 0 ? "+" : ""}${d}% sull'anno prima`}</em></span></div>`; }).join("")
-        : `<div class="note">Ancora nessun acquisto. Aggiungilo qui sotto oppure carica il fatturato da “Importa”.</div>`}</div>
+        : `<div class="note">Ancora nessun acquisto. Aggiungilo qui sotto oppure carica il fatturato da “Importa”.</div>`}
+      ${pvTot > 0 ? `<p class="pv">Provvigioni maturate su questo cliente: <b>${esc(euro(pvTot))}</b></p>` : ""}</div>
+
+    <div class="card"><h2 style="margin-top:0">Com'è andata?</h2>
+      <p class="note" style="margin:0 0 10px">Un tocco e resta scritto nello storico.</p>
+      <div class="row">${ESITI.map((e, i) => `<button class="btn sm" data-esito="${i}">${e[0]}</button>`).join("")}</div></div>
 
     <div class="card"><h2 style="margin-top:0">Quando richiamare</h2>
       <div class="row">${c.richiamo_il ? pillRichiamo(c) + (c.richiamo_nota ? `<span class="note">${esc(c.richiamo_nota)}</span>` : "") : `<span class="note">Nessun richiamo fissato</span>`}</div>
       <div class="row" style="margin-top:10px"><button class="btn sm" data-gg="7">Tra 1 settimana</button><button class="btn sm" data-gg="14">Tra 2 settimane</button><button class="btn sm" data-gg="30">Tra 1 mese</button><button class="btn sm" data-gg="90">Tra 3 mesi</button></div>
       <div class="g2"><label>Oppure il giorno<input type="date" id="rData" value="${esc(c.richiamo_il ?? "")}"></label><label>Per cosa<input id="rNota" value="${esc(c.richiamo_nota ?? "")}" placeholder="es. risentire dopo le ferie"></label></div>
       <div class="row" style="margin-top:10px"><button class="btn p sm" id="rSalva">Salva richiamo</button>${c.richiamo_il ? `<button class="btn sm" id="rFatto">Richiamato, togli</button>` : ""}</div></div>
+
+    <div class="card"><h2 style="margin-top:0">Scadenza da ricordare</h2>
+      <div class="g2"><label>Giorno<input type="date" id="sData" value="${esc(c.scadenza_il ?? "")}"></label><label>Cosa scade<input id="sNota" maxlength="200" value="${esc(c.scadenza_nota ?? "")}" placeholder="es. rinnovo contratto annuale"></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="sSalva">Salva scadenza</button></div>
+      <p class="note" style="margin:8px 0 0">La ritrovi in Home un mese prima.</p></div>
 
     <div class="card"><h2 style="margin-top:0">Esigenze</h2>
       <textarea id="esig" placeholder="Cosa cerca, cosa gli serve, cosa gli interessa…">${esc(c.esigenze ?? "")}</textarea>
@@ -331,22 +441,24 @@ async function scheda(id) {
       ${prev.length ? prev.map((p) => `<div class="ev proposta"><div class="h"><b>n. ${esc(p.numero)}</b><span>${esc(dataIt(p.data))}</span><span>${esc(euro(p.totale))}</span>
         <select data-pst="${p.id}" style="width:auto;padding:4px 8px;font-size:12px;border-radius:999px">${Object.entries(STATI_P).map(([k, v]) => `<option value="${k}" ${p.stato === k ? "selected" : ""}>${v}</option>`).join("")}</select>
         <button class="del" data-pdel="${p.id}" title="Elimina" aria-label="Elimina">✕</button></div>
-        <div class="d">${esc(p.oggetto || "Preventivo")}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-pword="${p.id}">Scarica Word</button></div></div>`).join("") : `<div class="note">Nessun preventivo.</div>`}
+        <div class="d">${esc(p.oggetto || "Preventivo")}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-pword="${p.id}">Word da modificare</button><button class="btn sm" data-ppdf="${p.id}">PDF da inviare</button></div></div>`).join("") : `<div class="note">Nessun preventivo.</div>`}
       <div class="row" style="margin-top:10px"><button class="btn p sm" id="pNuovo">Nuovo preventivo</button></div><div id="pForm"></div></div>
 
     <div class="card"><h2 style="margin-top:0">Proposte, acquisti e chiamate</h2>
       <form id="fEv"><div class="g2"><label>Cosa<select name="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
         <label>Data<input name="data" type="date" value="${oggi()}" required></label></div>
+        ${selMand("mandante_id", null)}
         <label>Descrizione<textarea name="descrizione" required placeholder="Cosa hai proposto, cosa ha comprato, cosa vi siete detti…"></textarea></label>
         <label>Importo in euro (facoltativo)<input name="importo" inputmode="decimal" placeholder="es. 1200"></label>
         <div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi</button></div></form>
-      <div style="margin-top:16px">${eventi.length ? eventi.map((e) => `<div class="ev ${esc(e.tipo)}"><div class="h"><b>${esc(TIPI[e.tipo] ?? e.tipo)}</b><span>${esc(dataIt(e.data))}</span>${e.importo != null ? `<span>${esc(euro(e.importo))}</span>` : ""}<button class="del" data-del="${e.id}" title="Elimina" aria-label="Elimina">✕</button></div><div class="d">${esc(e.descrizione)}</div></div>`).join("") : `<div class="note">Ancora niente. Aggiungi la prima proposta o chiamata.</div>`}</div></div>
+      <div style="margin-top:16px">${eventi.length ? eventi.map((e) => `<div class="ev ${esc(e.tipo)}"><div class="h"><b>${esc(TIPI[e.tipo] ?? e.tipo)}</b><span>${esc(dataIt(e.data))}</span>${mandante(e.mandante_id) ? `<span>${esc(mandante(e.mandante_id).nome)}</span>` : ""}${e.importo != null ? `<span>${esc(euro(e.importo))}</span>` : ""}<button class="del" data-del="${e.id}" title="Elimina" aria-label="Elimina">✕</button></div><div class="d">${esc(e.descrizione)}</div></div>`).join("") : `<div class="note">Ancora niente. Aggiungi la prima proposta o chiamata.</div>`}</div></div>
 
     <div class="card"><h2 style="margin-top:0">Dati del contatto</h2>
       <form id="fDati"><div class="g2"><label>Nome e cognome<input name="nome" value="${esc(c.nome)}" required maxlength="200"></label><label>Azienda<input name="azienda" value="${esc(c.azienda ?? "")}"></label>
         <label>Telefono<input name="telefono" type="tel" value="${esc(c.telefono ?? "")}"></label><label>Email<input name="email" type="email" value="${esc(c.email ?? "")}"></label>
         <label>Indirizzo<input name="indirizzo" value="${esc(c.indirizzo ?? "")}"></label><label>Città<input name="citta" value="${esc(c.citta ?? "")}"></label>
         <label>Dati fiscali (partita IVA, codice fiscale, SDI)<input name="dati_fiscali" value="${esc(c.dati_fiscali ?? "")}"></label>
+        <label>Provvigione % su questo cliente (vuoto = quella solita)<input name="provvigione" inputmode="decimal" value="${c.provvigione == null ? "" : esc(String(c.provvigione).replace(".", ","))}"></label>
         <label>Stato<select name="stato">${Object.entries(STATI).map(([k, v]) => `<option value="${k}" ${c.stato === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
         <div class="row" style="margin-top:10px"><button class="btn p sm">Salva dati</button><button type="button" class="btn r sm" id="elimina" style="margin-left:auto">Elimina contatto</button></div></form></div>`;
   const salva = async (campi, msg) => {
@@ -359,11 +471,23 @@ async function scheda(id) {
   const rf = $("rFatto"); if (rf) rf.onclick = () => salva({ richiamo_il: null, richiamo_nota: null }, "Richiamo tolto");
   $("noteSalva").onclick = () => salva({ note: $("noteC").value.trim() || null }, "Note salvate");
   $("esigSalva").onclick = () => salva({ esigenze: $("esig").value.trim() || null }, "Esigenze salvate");
-  $("fDati").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = f[k].trim() || null; if (!f.nome) return toast("Il nome serve"); salva(f, "Dati salvati"); };
+  $("fDati").onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = f[k].trim() || null; if (!f.nome) return toast("Il nome serve"); const pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100"); f.provvigione = pv; salva(f, "Dati salvati"); };
+  $("sSalva").onclick = () => salva({ scadenza_il: $("sData").value || null, scadenza_nota: $("sNota").value.trim() || null }, "Scadenza salvata");
+  app.querySelectorAll("[data-esito]").forEach((b) => b.onclick = async () => {
+    const [nome, tipo, testo, poi] = ESITI[Number(b.dataset.esito)];
+    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo, data: oggi(), descrizione: testo });
+    if (error) return toast("Non sono riuscita a segnarlo");
+    const campi = {}; let msg = "Segnato: " + nome.toLowerCase();
+    if (typeof poi === "number") { campi.richiamo_il = piu(poi); msg += ". Richiamo fissato per " + dataIt(piu(poi)); if (nome === "Interessato" && c.stato === "nuovo") campi.stato = "in_trattativa"; }
+    else if (poi === "togli") { campi.richiamo_il = null; campi.richiamo_nota = null; campi.stato = "fermo"; msg += ". Tolto dai richiami"; }
+    else { if (c.richiamo_il && c.richiamo_il <= oggi()) { campi.richiamo_il = null; campi.richiamo_nota = null; } msg += ". Scegli qui sotto quando risentirlo"; }
+    if (Object.keys(campi).length) return salva(campi, msg);
+    toast(msg); scheda(id);
+  });
   $("fEv").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const imp = num(f.importo);
     if (Number.isNaN(imp)) return toast("L'importo non è un numero");
-    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: f.tipo, data: f.data, descrizione: f.descrizione.trim().slice(0, 4000), importo: imp });
+    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: f.tipo, data: f.data, descrizione: f.descrizione.trim().slice(0, 4000), importo: imp, mandante_id: f.mandante_id || null });
     if (error) return toast("Non sono riuscita ad aggiungere");
     await avanzaStato(c, f.tipo); toast("Aggiunto"); scheda(id);
   };
@@ -372,7 +496,18 @@ async function scheda(id) {
   // preventivi
   $("pNuovo").onclick = () => formPreventivo(c);
   app.querySelectorAll("[data-pword]").forEach((b) => b.onclick = () => scaricaWord(prev.find((p) => p.id === b.dataset.pword), c));
-  app.querySelectorAll("[data-pst]").forEach((s) => s.onchange = async () => { const { error } = await sb.from("crm_preventivi").update({ stato: s.value }).eq("id", s.dataset.pst); toast(error ? "Non sono riuscita a salvare" : "Stato del preventivo aggiornato"); });
+  app.querySelectorAll("[data-ppdf]").forEach((b) => b.onclick = () => scaricaPdf(prev.find((p) => p.id === b.dataset.ppdf), c));
+  app.querySelectorAll("[data-pst]").forEach((s) => s.onchange = async () => {
+    const pr = prev.find((x) => x.id === s.dataset.pst);
+    const { error } = await sb.from("crm_preventivi").update({ stato: s.value }).eq("id", s.dataset.pst);
+    if (error) return toast("Non sono riuscita a salvare"); pr.stato = s.value;
+    if (s.value === "accettato" && !pr.acquisto_id && confirm(`Preventivo accettato. Segno anche l'acquisto di ${euro(pr.imponibile)} nello storico del cliente?`)) {
+      const { data: ev1, error: e1 } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: "acquisto", data: oggi(), descrizione: `Ordine dal preventivo n. ${pr.numero}${pr.oggetto ? ": " + pr.oggetto : ""}`, importo: pr.imponibile, mandante_id: pr.mandante_id || null }).select("id").single();
+      if (e1) return toast("Stato aggiornato, ma non sono riuscita a segnare l'acquisto");
+      await sb.from("crm_preventivi").update({ acquisto_id: ev1.id }).eq("id", pr.id); await avanzaStato(c, "acquisto"); toast("Acquisto segnato nello storico"); return scheda(id);
+    }
+    toast("Stato del preventivo aggiornato");
+  });
   app.querySelectorAll("[data-pdel]").forEach((b) => b.onclick = async () => { if (!confirm("Eliminare questo preventivo? Non si può annullare.")) return; const { error } = await sb.from("crm_preventivi").delete().eq("id", b.dataset.pdel); if (error) return toast("Non sono riuscita a eliminare"); scheda(id); });
 }
 async function avanzaStato(c, tipo) {
@@ -384,7 +519,7 @@ async function avanzaStato(c, tipo) {
 async function leggiSet() {
   if (S.set) return S.set;
   const { data } = await sb.from("crm_impostazioni").select("*").maybeSingle();
-  S.set = data ?? { logo: null, titolo_doc: "", produttore: "", banca: "", intestazione: "", dati: "", iva: 22, validita_giorni: 30, note_finali: "", mail_giornaliera: true };
+  S.set = data ?? { provvigione: null, obiettivo_mese: null, dormienti_mesi: 6, logo: null, titolo_doc: "", produttore: "", banca: "", intestazione: "", dati: "", iva: 22, validita_giorni: 30, note_finali: "", mail_giornaliera: true };
   return S.set;
 }
 async function formPreventivo(c) {
@@ -393,6 +528,8 @@ async function formPreventivo(c) {
   box.innerHTML = `<form id="fPrev" style="margin-top:14px;border-top:1px solid var(--line);padding-top:6px">
     ${!set.intestazione ? `<p class="note">Nel preventivo manca la tua intestazione: la aggiungi una volta sola in “Impostazioni”.</p>` : ""}
     <label>Oggetto<input name="oggetto" placeholder="es. Fornitura e posa" maxlength="200"></label>
+    ${selMand("mandante_id", null)}
+    ${S.listino.length ? `<label>Aggiungi dal listino<select id="dalListino"><option value="">scegli una voce…</option>${S.listino.map((l) => `<option value="${l.id}">${esc(l.servizio)}${l.descrizione ? " · " + esc(l.descrizione.slice(0, 50)) : ""} (${esc(euro(l.prezzo))})</option>`).join("")}</select></label>` : ""}
     <label>Voci (una riga per servizio)</label><div id="voci">${rigaVoce()}</div><button type="button" class="btn sm" id="vPiu">+ Aggiungi voce</button>
     <div class="g2"><label>IVA %<input name="iva" inputmode="decimal" value="${esc(String(set.iva ?? 22).replace(".", ","))}"></label><label>Data<input name="data" type="date" value="${oggi()}" required></label></div>
     <label>Pagamento<select name="pagamento"><option value="">da definire</option><option value="rimessa">Rimessa diretta</option><option value="bonifico">Bonifico bancario</option><option value="riba">Ricevuta bancaria</option></select></label>
@@ -404,6 +541,10 @@ async function formPreventivo(c) {
   box.oninput = calcola;
   box.onclick = (e) => { if (e.target.closest("[data-vdel]")) { if (box.querySelectorAll(".voce").length > 1) e.target.closest(".voce").remove(); calcola(); } };
   $("vPiu").onclick = () => { $("voci").insertAdjacentHTML("beforeend", rigaVoce()); };
+  if ($("dalListino")) $("dalListino").onchange = (e) => { const l = S.listino.find((x) => x.id === e.target.value); e.target.value = ""; if (!l) return;
+    let r = [...box.querySelectorAll(".voce")].find((x) => !x.querySelector('[data-v="s"]').value && !x.querySelector('[data-v="d"]').value && !x.querySelector('[data-v="p"]').value);
+    if (!r) { $("voci").insertAdjacentHTML("beforeend", rigaVoce()); r = $("voci").lastElementChild; }
+    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = String(l.prezzo).replace(".", ","); calcola(); };
   $("pAnnulla").onclick = () => { box.innerHTML = ""; };
   $("fPrev").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), v = voci(), { imp, iva } = calcola();
@@ -411,13 +552,59 @@ async function formPreventivo(c) {
     if (v.some((x) => !Number.isFinite(x.quantita) || !Number.isFinite(x.prezzo)) || !Number.isFinite(iva)) return toast("Controlla importi e IVA: devono essere numeri");
     const anno = f.data.slice(0, 4);
     const { count } = await sb.from("crm_preventivi").select("id", { count: "exact", head: true }).gte("data", anno + "-01-01").lte("data", anno + "-12-31");
-    const riga = { contatto_id: c.id, numero: `${anno}/${String((count || 0) + 1).padStart(3, "0")}`, data: f.data, oggetto: f.oggetto.trim() || null, voci: v, iva, imponibile: Math.round(imp * 100) / 100, totale: Math.round(imp * (1 + iva / 100) * 100) / 100, note: f.note.trim() || null, pagamento: f.pagamento || null };
+    const riga = { contatto_id: c.id, numero: `${anno}/${String((count || 0) + 1).padStart(3, "0")}`, data: f.data, oggetto: f.oggetto.trim() || null, voci: v, iva, imponibile: Math.round(imp * 100) / 100, totale: Math.round(imp * (1 + iva / 100) * 100) / 100, note: f.note.trim() || null, pagamento: f.pagamento || null, mandante_id: f.mandante_id || null };
     const { data: p, error } = await sb.from("crm_preventivi").insert(riga).select().single();
     if (error) return toast("Non sono riuscita a salvare il preventivo");
-    await sb.from("crm_eventi").insert({ contatto_id: c.id, tipo: "proposta", data: f.data, descrizione: `Preventivo n. ${p.numero}${p.oggetto ? ": " + p.oggetto : ""}`, importo: p.imponibile });
+    await sb.from("crm_eventi").insert({ contatto_id: c.id, tipo: "proposta", data: f.data, descrizione: `Preventivo n. ${p.numero}${p.oggetto ? ": " + p.oggetto : ""}`, importo: p.imponibile, mandante_id: p.mandante_id || null });
     await avanzaStato(c, "proposta");
     await scaricaWord(p, c); scheda(c.id);
   };
+}
+const fiscali = (c) => { const df = String(c.dati_fiscali ?? ""), pesca = (re) => (df.match(re) || [])[1]?.trim() || ""; const sp = pesca(/(?:SDI|PEC)[^:\s]*[:\s]*([^\s·]+)/i), pec = /@/.test(sp) ? sp : "";
+  return { piva: pesca(/P\.?\s?IVA[:\s]*([A-Z]{0,2}\d{8,13})/i), cf: pesca(/C\.?\s?F\.?[:\s]*([A-Z0-9]{11,16})/i), pec, sdi: pec ? "" : sp }; };
+async function scaricaPdf(p, c) {
+  if (!p) return;
+  try { await carica_script("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"); await carica_script("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"); } catch (_) { return toast("Non riesco a preparare il PDF: controlla la connessione"); }
+  const set = await leggiSet(), d = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), fx = fiscali(c), L = 15, R = 195;
+  const soldi = (n) => Number(n || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const t = (s, x, y, o = {}) => { d.setFont("helvetica", o.b ? "bold" : "normal"); d.setFontSize(o.size ?? 10); d.setTextColor(o.grigio ? 90 : 20); d.text(Array.isArray(s) ? s : String(s ?? ""), x, y, { align: o.align, maxWidth: o.max }); };
+  let y = 22, conLogo = false;
+  if (set.logo) { try { const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = set.logo; }); const k = Math.min(45 / im.width, 24 / im.height); d.addImage(set.logo, "PNG", L, 12, im.width * k, im.height * k); conLogo = true; } catch (_) {} }
+  if (!conLogo) t(set.intestazione || "", L, y, { b: true, size: 15, max: 85 });
+  t("DATA", L, 46, { size: 7, grigio: true }); t(dataIt(p.data), L + 20, 46);
+  t("VENDITORE", L, 52, { size: 7, grigio: true }); t(set.produttore || "", L + 20, 52, { max: 65 });
+  t(`${(set.titolo_doc || "Preventivo").toUpperCase()} N. ${p.numero}`, L, 62, { b: true, size: 11, max: 88 });
+  if (p.oggetto) t("Oggetto: " + p.oggetto, L, 68, { size: 9, max: 88 });
+  d.setDrawColor(40); d.setLineWidth(0.25); d.rect(108, 12, R - 108, 62);
+  t("Spett.le", 111, 19, { b: true }); t(c.azienda || c.nome, 127, 19, { b: true, size: 11, max: 66 });
+  const rr = [["REF.", c.azienda && c.nome !== c.azienda ? c.nome : ""], ["", [c.indirizzo, c.citta].filter(Boolean).join(" - ")], ["TEL.", c.telefono], ["MAIL", c.email], ["PEC", fx.pec], ["P. IVA", fx.piva], ["C.F.", fx.cf], ["SDI", fx.sdi]];
+  rr.forEach(([e, v], i) => { const yy = 27 + i * 6; if (e) t(e, 111, yy, { size: 7, grigio: true }); t(v || "", e ? 124 : 111, yy, { size: 9, max: e ? 69 : 82 }); });
+  const voci = p.voci ?? [], vuote = Math.max(2, 8 - voci.length), ivaE = Number(p.totale) - Number(p.imponibile), perc = Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 });
+  d.autoTable({ startY: 80, margin: { left: L, right: 210 - R }, theme: "grid", styles: { font: "helvetica", fontSize: 10, textColor: 20, lineColor: 40, lineWidth: 0.25, cellPadding: 2.6, minCellHeight: 9 },
+    headStyles: { fillColor: [255, 255, 255], textColor: 20, fontStyle: "bold", halign: "center" }, columnStyles: { 0: { cellWidth: 40 }, 2: { cellWidth: 34, halign: "right" } },
+    head: [["SERVIZIO", "DESCRIZIONE", "IMPORTO (euro)"]],
+    body: [...voci.map((v) => [v.servizio || "", (v.descrizione || "") + (Number(v.quantita) > 1 ? ` (${Number(v.quantita).toLocaleString("it-IT")} x ${soldi(v.prezzo)})` : ""), soldi(Number(v.quantita || 1) * Number(v.prezzo || 0))]),
+      ...Array.from({ length: vuote }, () => ["", "", ""]),
+      ["", { content: "TOTALE IMPONIBILE", styles: { halign: "right" } }, soldi(p.imponibile)], ["", { content: `IVA ${perc}%`, styles: { halign: "right" } }, soldi(ivaE)],
+      ["", { content: "TOTALE", styles: { halign: "right", fontStyle: "bold" } }, { content: soldi(p.totale), styles: { fontStyle: "bold" } }]] });
+  y = d.lastAutoTable.finalY;
+  d.rect(L, y, R - L, 20);
+  [["rimessa", "RIMESSA DIRETTA"], ["bonifico", "BONIFICO BANCARIO" + (set.banca ? "   " + set.banca : "")], ["riba", "RICEVUTA BANCARIA   IBAN ______________________________"]].forEach(([k, e], i) => { const yy = y + 5.5 + i * 5.5; d.rect(L + 3, yy - 2.6, 3, 3); if (p.pagamento === k) { d.line(L + 3, yy - 2.6, L + 6, yy + 0.4); d.line(L + 6, yy - 2.6, L + 3, yy + 0.4); } t(e, L + 8, yy, { size: 8.5 }); });
+  y += 25;
+  const righe = (s) => String(s ?? "").split(/\r?\n/).filter((x) => x.trim());
+  d.setFont("helvetica", "normal");
+  [...righe(set.note_finali), `Valido fino al ${dataIt(piu(Number(set.validita_giorni || 30), p.data))}.`].forEach((r) => { d.setFontSize(7.5); const l = d.splitTextToSize(r, R - L); t(l, L, y, { size: 7.5, grigio: true }); y += l.length * 3.4; });
+  righe(p.note).forEach((r) => { d.setFontSize(10); const l = d.splitTextToSize(r, R - L); t(l, L, y + 3, { size: 10 }); y += l.length * 4.6 + 1; });
+  if (y > 250) { d.addPage(); y = 20; }
+  y = Math.max(y + 18, 240);
+  t(set.produttore || "", L + 42, y - 2, { align: "center", size: 11 }); d.line(L, y, L + 85, y); d.line(110, y, R, y);
+  t("IL VENDITORE", L + 2, y + 4, { size: 7, grigio: true }); t("IL CLIENTE", 112, y + 4, { size: 7, grigio: true });
+  const pie = righe(set.dati).join(" - "); if (pie) { const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFontSize(7); t(d.splitTextToSize(pie, R - L), 105, 287, { size: 7, grigio: true, align: "center" }); } }
+  const nomeFile = `${set.titolo_doc || "Preventivo"} ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}.pdf`;
+  const blob = d.output("blob"), file = typeof File === "function" ? new File([blob], nomeFile, { type: "application/pdf" }) : null;
+  if (file && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: nomeFile }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeFile; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("PDF scaricato: lo puoi allegare su WhatsApp o in una mail");
 }
 async function scaricaWord(p, c) {
   if (!p) return;
@@ -497,10 +684,21 @@ async function impostazioni(n) {
     <label>I tuoi dati, in fondo al foglio (uno per riga: indirizzo, partita IVA, telefono, email)<textarea name="dati">${esc(set.dati ?? "")}</textarea></label>
     <div class="g2"><label>IVA di partenza %<input name="iva" inputmode="decimal" value="${esc(String(set.iva ?? 22).replace(".", ","))}"></label><label>Validità del preventivo (giorni)<input name="validita_giorni" inputmode="numeric" value="${esc(set.validita_giorni ?? 30)}"></label></div>
     <label>Clausole sotto la tabella (condizioni, foro competente…)<textarea name="note_finali">${esc(set.note_finali ?? "")}</textarea></label>
+    <h2 style="margin-left:0">Provvigioni e obiettivo</h2>
+    <div class="g2"><label>La tua provvigione solita %<input name="provvigione" inputmode="decimal" value="${set.provvigione == null ? "" : esc(String(set.provvigione).replace(".", ","))}" placeholder="es. 10"></label>
+      <label>Obiettivo di fatturato al mese €<input name="obiettivo_mese" inputmode="decimal" value="${set.obiettivo_mese == null ? "" : esc(String(set.obiettivo_mese).replace(".", ","))}" placeholder="es. 15000"></label></div>
+    <label>Avvisami dei clienti che non sento da (mesi)<input name="dormienti_mesi" inputmode="numeric" value="${esc(set.dormienti_mesi ?? 6)}"></label>
     <h2 style="margin-left:0">Mail del mattino</h2>
     <label class="row" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" name="mail" ${set.mail_giornaliera !== false ? "checked" : ""}> Mandami ogni mattina una mail con le persone da richiamare</label>
     <p class="note">Arriva all'indirizzo con cui entri, solo nei giorni in cui hai qualcuno da richiamare.</p>
-    <div class="row" style="margin-top:12px"><button class="btn p">Salva</button></div></form></div>`;
+    <div class="row" style="margin-top:12px"><button class="btn p">Salva</button></div></form></div>
+    <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui: potrai dividere fatturato, preventivi e provvigioni per ognuna. Se ne hai una sola puoi lasciare vuoto.</p>
+      ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div>`).join("")}
+      <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>
+    <div class="card"><h1>Listino</h1><p class="note">Servizi e prodotti che proponi più spesso: nel preventivo li scegli da un elenco e il prezzo è già scritto.</p>
+      ${S.listino.map((l) => `<div class="lr"><b>${esc(l.servizio)}</b><span>${esc(l.descrizione || "")}</span><span>${esc(euro(l.prezzo))}</span><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
+      <form id="fList" style="margin-top:8px"><div class="g2"><label>Servizio o prodotto<input name="servizio" required maxlength="120"></label><label>Prezzo €<input name="prezzo" inputmode="decimal" required></label></div>
+        <label>Descrizione (facoltativa)<input name="descrizione" maxlength="400"></label>${selMand("mandante_id", null, "tutte")}<div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi al listino</button></div></form></div>`;
   attiva();
   $("logoFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) return toast("L'immagine è troppo grande (massimo 8 MB)");
@@ -509,12 +707,21 @@ async function impostazioni(n) {
       S.set.logo = cv.toDataURL("image/png"); $("logoBox").innerHTML = `<img src="${S.set.logo}" alt="Logo" style="max-height:56px;max-width:160px">`; toast("Logo pronto: premi Salva");
     } catch (_) { toast("Non riesco a leggere questa immagine: usa un PNG o un JPG"); }
   };
+  $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
+    const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
+  $("fList").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pr = num(f.prezzo); if (!Number.isFinite(pr)) return toast("Il prezzo deve essere un numero");
+    const { error } = await sb.from("crm_listino").insert({ servizio: f.servizio.trim(), descrizione: f.descrizione.trim() || null, prezzo: pr, mandante_id: f.mandante_id || null }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Aggiunto al listino"); };
+  app.querySelectorAll("[data-mdel]").forEach((b) => b.onclick = async () => { if (!confirm("Togliere questa azienda? Fatturato e preventivi restano, ma senza il suo nome.")) return; const { error } = await sb.from("crm_mandanti").delete().eq("id", b.dataset.mdel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
+  app.querySelectorAll("[data-ldel]").forEach((b) => b.onclick = async () => { const { error } = await sb.from("crm_listino").delete().eq("id", b.dataset.ldel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
   if ($("logoVia")) $("logoVia").onclick = () => { S.set.logo = null; $("logoBox").innerHTML = `<span class="note">Nessun logo</span>`; toast("Logo tolto: premi Salva"); };
   $("fSet").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const iva = num(f.iva) ?? 22, val = parseInt(f.validita_giorni, 10) || 30;
     if (!Number.isFinite(iva) || iva < 0 || iva > 100) return toast("L'IVA deve essere un numero tra 0 e 100");
+    const pvS = num(f.provvigione), obS = num(f.obiettivo_mese);
+    if (Number.isNaN(pvS) || pvS < 0 || pvS > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
+    if (Number.isNaN(obS) || obS < 0) return toast("L'obiettivo deve essere un numero");
     const { data: u } = await sb.auth.getUser();
-    const riga = { owner_id: u.user.id, intestazione: f.intestazione.trim() || null, dati: f.dati.trim() || null, iva, validita_giorni: Math.min(365, Math.max(1, val)), note_finali: f.note_finali.trim() || null, titolo_doc: f.titolo_doc.trim() || null, produttore: f.produttore.trim() || null, banca: f.banca.trim() || null, logo: S.set.logo ?? null, mail_giornaliera: e.target.elements.mail.checked, updated_at: new Date().toISOString() };
+    const riga = { owner_id: u.user.id, intestazione: f.intestazione.trim() || null, dati: f.dati.trim() || null, iva, validita_giorni: Math.min(365, Math.max(1, val)), note_finali: f.note_finali.trim() || null, provvigione: pvS, obiettivo_mese: obS, dormienti_mesi: Math.min(60, Math.max(1, parseInt(f.dormienti_mesi, 10) || 6)), titolo_doc: f.titolo_doc.trim() || null, produttore: f.produttore.trim() || null, banca: f.banca.trim() || null, logo: S.set.logo ?? null, mail_giornaliera: e.target.elements.mail.checked, updated_at: new Date().toISOString() };
     const { data, error } = await sb.from("crm_impostazioni").upsert(riga).select().single();
     if (error) return toast("Non sono riuscita a salvare"); S.set = data; toast("Impostazioni salvate");
   };
@@ -523,8 +730,8 @@ async function impostazioni(n) {
 // ---------- importazione da file ----------
 const CAMPI = [["nome", "Nome (o nome e cognome)"], ["cognome", "Cognome (se è in una colonna a parte)"], ["azienda", "Azienda / ragione sociale"], ["telefono", "Telefono"], ["email", "Email"], ["indirizzo", "Indirizzo"], ["citta", "Città"], ["piva", "Partita IVA"], ["cf", "Codice fiscale"], ["sdi", "Codice SDI / PEC"], ["esigenze", "Esigenze"], ["note", "Note"]];
 const INDIZI = { nome: /^(nome|nominativo|referente|contatto|nome e cognome|cliente)$/i, cognome: /cognome/i, azienda: /(ragione|azienda|societ|ditta|denominazione)/i, telefono: /(tel|cell|mobile|phone)/i, email: /(e-?mail|posta)/i, indirizzo: /(indirizzo|via|sede)/i, citta: /(citt|comune|localit)/i, piva: /(p\.? ?iva|partita)/i, cf: /(c\.? ?f\.?$|codice fiscale|cod\.? ?fisc)/i, sdi: /(sdi|pec|destinatario)/i, esigenze: /(esigenz|interess|bisogn)/i, note: /(note|annotaz|commento)/i };
-const CAMPI_F = [["azienda", "Cliente / ragione sociale"], ["piva", "Partita IVA"], ["email", "Email"], ["data", "Data"], ["anno", "Anno (se non c'è la data)"], ["importo", "Importo"], ["descrizione", "Descrizione"]];
-const INDIZI_F = { azienda: /(cliente|ragione|azienda|societ|ditta|denominazione|nominativo)/i, piva: /(p\.? ?iva|partita)/i, email: /(e-?mail|posta)/i, data: /^(data|giorno|date)/i, anno: /^(anno|esercizio|year)$/i, importo: /(importo|fatturato|totale|imponibile|venduto|valore|euro)/i, descrizione: /(descr|causale|oggetto|prodotto|articolo|note)/i };
+const CAMPI_F = [["azienda", "Cliente / ragione sociale"], ["piva", "Partita IVA"], ["email", "Email"], ["data", "Data"], ["anno", "Anno (se non c'è la data)"], ["importo", "Importo"], ["descrizione", "Descrizione"], ["mandante", "Azienda che rappresenti (se più di una)"]];
+const INDIZI_F = { azienda: /(cliente|ragione|azienda|societ|ditta|denominazione|nominativo)/i, piva: /(p\.? ?iva|partita)/i, email: /(e-?mail|posta)/i, data: /^(data|giorno|date)/i, anno: /^(anno|esercizio|year)$/i, importo: /(importo|fatturato|totale|imponibile|venduto|valore|euro)/i, descrizione: /(descr|causale|oggetto|prodotto|articolo|note)/i, mandante: /(mandante|casa|fornitore|marchio|brand)/i };
 const dataDa = (v) => {
   if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
   const t = String(v ?? "").trim(); let m;
@@ -538,7 +745,7 @@ function mappaF(r, map) {
   const g = (k) => map[k] === undefined ? "" : r[map[k]];
   const v = (k, max = 300) => { const t = String(g(k) ?? "").replace(/\s+/g, " ").trim(); return t ? t.slice(0, max) : null; };
   const imp = typeof g("importo") === "number" ? g("importo") : num(g("importo"));
-  return { azienda: v("azienda"), piva: v("piva", 40), email: v("email", 200), data: dataDa(g("data")) || dataDa(g("anno")), importo: Number.isFinite(imp) ? Math.round(imp * 100) / 100 : null, descrizione: v("descrizione") };
+  return { azienda: v("azienda"), piva: v("piva", 40), email: v("email", 200), data: dataDa(g("data")) || dataDa(g("anno")), importo: Number.isFinite(imp) ? Math.round(imp * 100) / 100 : null, descrizione: v("descrizione"), mandante: v("mandante", 200) };
 }
 function importa(n) {
   const I = S.imp, F = S.impTipo === "fatturato", campi = F ? CAMPI_F : CAMPI, indizi = F ? INDIZI_F : INDIZI;
@@ -591,10 +798,12 @@ function importa(n) {
     for (const x of buone) { if (trova(x)) continue; const k = cifre(x.piva).length >= 8 ? "p:" + cifre(x.piva) : x.email ? "e:" + norm(x.email) : "a:" + norm(x.azienda); if (!daCreare.has(k)) daCreare.set(k, { nome: (x.azienda || x.email || "Cliente " + x.piva).slice(0, 200), azienda: x.azienda, email: x.email, dati_fiscali: x.piva ? "P.IVA " + x.piva : null, stato: "cliente" }); }
     const nuovi = [...daCreare.values()]; let creati = 0;
     for (let i = 0; i < nuovi.length; i += 200) { const { data, error } = await sb.from("crm_contatti").insert(nuovi.slice(i, i + 200)).select("id,nome,azienda,email,dati_fiscali"); if (error) { toast("Non sono riuscita a creare i clienti nuovi: riprova"); $("iVai").disabled = false; $("iVai").textContent = "Carica il fatturato"; await carica(); return; } data.forEach(metti); creati += data.length; }
+    const mIdx = new Map(S.mandanti.map((m) => [norm(m.nome), m.id])), mNuovi = [...new Set(buone.map((x) => x.mandante).filter((m) => m && !mIdx.has(norm(m))).map((m) => m.trim()))].slice(0, 50);
+    if (mNuovi.length) { const { data: md } = await sb.from("crm_mandanti").insert(mNuovi.map((nome) => ({ nome }))).select("id,nome"); (md ?? []).forEach((m) => mIdx.set(norm(m.nome), m.id)); }
     const chiave = (id, d, imp, de) => id + "|" + d + "|" + Number(imp).toFixed(2) + "|" + norm(de);
     const gia = new Set(S.acquisti.map((e) => chiave(e.contatto_id, e.data, e.importo || 0, e.descrizione)));
     const righe = []; let doppie = 0; const toccati = new Set();
-    for (const x of buone) { const id = trova(x); if (!id) { scartate++; continue; } const de = x.descrizione || "Fatturato"; if (gia.has(chiave(id, x.data, x.importo, de))) { doppie++; continue; } righe.push({ contatto_id: id, tipo: "acquisto", descrizione: de, importo: x.importo, data: x.data }); toccati.add(id); }
+    for (const x of buone) { const id = trova(x); if (!id) { scartate++; continue; } const de = x.descrizione || "Fatturato"; if (gia.has(chiave(id, x.data, x.importo, de))) { doppie++; continue; } righe.push({ contatto_id: id, tipo: "acquisto", descrizione: de, importo: x.importo, data: x.data, mandante_id: (x.mandante && mIdx.get(norm(x.mandante))) || null }); toccati.add(id); }
     let fatte = 0;
     for (let i = 0; i < righe.length; i += 500) { const { error } = await sb.from("crm_eventi").insert(righe.slice(i, i + 500)); if (error) { toast(`Mi sono fermata a ${fatte} righe: ricarica lo stesso file, quelle già entrate non si duplicano`); break; } fatte += Math.min(500, righe.length - i); }
     S.imp = null; await carica(); S.tab = "home"; disegna();
