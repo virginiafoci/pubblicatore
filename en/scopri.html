@@ -50,7 +50,7 @@
   .faq details { border-bottom:1px solid var(--line); padding:14px 0; } .faq summary { font-weight:600; cursor:pointer; }
   .faq p { color:var(--muted); margin:10px 0 0; }
   .piano { display:flex; flex-direction:column; } .piano .tag { align-self:flex-start; font-size:12px; font-weight:600; color:var(--blu); background:#e8eefc; border-radius:999px; padding:4px 10px; }
-  .piano b { font-family:"Space Grotesk",sans-serif; font-size:22px; margin:12px 0 2px; } .piano .prezzo { font-family:"Space Grotesk",sans-serif; font-size:30px; font-weight:700; margin:4px 0 10px; } .piano .prezzo small { font-family:Inter,sans-serif; font-size:14px; font-weight:500; color:var(--muted); }
+  .piano b { font-family:"Space Grotesk",sans-serif; font-size:22px; margin:12px 0 2px; } .piano .prezzo { font-family:"Space Grotesk",sans-serif; font-size:30px; font-weight:700; margin:4px 0 10px; } .fond { display:inline-block; margin:0 0 22px; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:#fff; font-size:15px; } .piano .pf { display:block; font-size:13px; color:var(--muted); margin:-4px 0 10px; } .piano .scagl { margin:0 0 12px; padding:10px 12px; list-style:none; background:var(--soft); border-radius:10px; font-size:14px; } .piano .scagl li { display:flex; justify-content:space-between; padding:2px 0; } .diff .card b { display:block; margin-bottom:6px; } .piano .prezzo small { font-family:Inter,sans-serif; font-size:14px; font-weight:500; color:var(--muted); }
   .piano ul { margin:14px 0 20px; padding-left:18px; color:var(--navy); font-size:15px; flex:1; } .piano li { margin:5px 0; } .piano .btn { align-self:stretch; }
   .final { text-align:center; padding:60px 0 70px; }
   footer { border-top:1px solid var(--line); padding:24px 0; font-size:13px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
@@ -58,7 +58,7 @@
     .hero, .band { grid-template-columns:1fr; } .grid, .steps { grid-template-columns:1fr; } h1 { font-size:34px; } .band { padding:26px; }
   }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Aura","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS","url":"https://aura.socialmediare.it/en/scopri.html","inLanguage":"en","description":"Aura is the management tool by Socialmediare in three versions: Aura Social for people who publish on social media for several clients, Aura Commerciali for sales agents and sales teams, Aura Completa for the whole office.","offers":[{"@type":"Offer","name":"Aura Commerciali","price":"12.00","priceCurrency":"EUR","url":"https://aura.socialmediare.it/en/commerciali.html"},{"@type":"Offer","name":"Aura Social","price":"29.00","priceCurrency":"EUR","url":"https://aura.socialmediare.it/en/scopri.html"}],"publisher":{"@type":"Organization","name":"Socialmediare","url":"https://www.socialmediare.it/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Aura","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS","url":"https://aura.socialmediare.it/en/scopri.html","inLanguage":"en","description":"Aura is the management tool by Socialmediare in three versions: Aura Social for people who publish on social media for several clients, Aura Commerciali for sales agents and sales teams, Aura Completa for the whole office.","offers":[{"@type":"Offer","name":"Aura Commerciali","price":"12.00","priceCurrency":"EUR","url":"https://aura.socialmediare.it/en/commerciali.html"},{"@type":"Offer","name":"Aura Social","price":"12.00","priceCurrency":"EUR","url":"https://aura.socialmediare.it/en/scopri.html"}],"publisher":{"@type":"Organization","name":"Socialmediare","url":"https://www.socialmediare.it/"}}</script>
 </head>
 <body>
 <div class="wrap">
@@ -98,15 +98,30 @@
   </div>
 </section>
 
+<section class="diff" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>What Aura has, and other tools usually lack</h2>
+    <p class="sub">Publishing tools know nothing about your contracts. Management tools do not publish a post. Aura keeps the two together.</p>
+    <div class="grid">
+      <div class="card"><b>Approval happens on WhatsApp</b><p>The client gets the link where they already read their messages and approves from the phone, with no account to create. If they forget, Aura reminds them.</p></div>
+      <div class="card"><b>Posts are counted against the contract</b><p>For each client you see how many posts the agreement includes, how many have gone out and how many are left to prepare.</p></div>
+      <div class="card"><b>You pay per client, not per channel</b><p>Each client can have all the channels they need. The price changes only when the number of clients grows.</p></div>
+      <div class="card"><b>Deadlines and documents next to the posts</b><p>Renewals, quotes to be approved and call-backs sit in the same place as the calendar. Aura Completa adds accounts, hours and access for your accountant.</p></div>
+      <div class="card"><b>Built inside an Italian agency</b><p>It is used every day at Socialmediare, with real clients. When you write, the people who work with it reply.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="versioni">
   <div class="wrap">
     <h2>Choose your Aura</h2>
     <p class="sub">Five versions, depending on the work you do. You can start with one and move to the full one when you need it.</p>
+    <p class="fond">Founder price: the first 20 subscribers of each version pay 30% less for 12 months.</p>
     <div class="grid piani">
       <div class="card piano">
         <span class="tag">For people who work alone</span>
         <b>Aura Solo</b>
-        <div class="prezzo">12 €<small> per month, VAT excluded</small></div><span data-nota="solo" hidden></span>
+        <div class="prezzo">12 €<small> per month, VAT excluded</small></div><span class="pf">Founders: €8.40 a month for 12 months</span><span data-nota="solo" hidden></span>
         <p>Deadlines, clients and approvals for professionals and small businesses. 14-day free trial, no card.</p>
         <ul><li>Deadlines with WhatsApp reminders</li><li>Client records with notes, documents and call-backs</li><li>Clients loaded from your Excel file</li><li>Approval of quotes and documents by link or WhatsApp</li></ul>
         <a class="btn sec" href="../solo.html?registrati&l=en">Try it free</a>
@@ -114,7 +129,7 @@
       <div class="card piano">
         <span class="tag">For people who sell</span>
         <b>Aura Commerciali</b>
-        <div class="prezzo">12 €<small> per month</small></div>
+        <div class="prezzo">12 €<small> per month</small></div><span class="pf">Founders: €8.40 a month for 12 months</span>
         <p>The management tool for sales agents and sales teams: everything on your phone, ready in ten minutes.</p>
         <ul><li>Clients loaded from your Excel file</li><li>Call-backs in the calendar and a reminder every morning</li><li>Call, WhatsApp and directions with one tap</li><li>Quotes in Word and PDF with your logo</li><li>Revenue, history per client and commissions</li><li>App with notifications</li></ul>
         <a class="btn pri" href="https://wa.me/393921499285?text=Hi%20Virginia%2C%20I%20would%20like%20to%20try%20Aura%20Commerciali">Request access</a>
@@ -123,7 +138,7 @@
       <div class="card piano">
         <span class="tag">For sales teams</span>
         <b>Aura Commerciali + LinkedIn</b>
-        <div class="prezzo">24 €<small> per month, VAT excluded</small></div><span data-nota="commerciali_linkedin" hidden></span>
+        <div class="prezzo">24 €<small> per month, VAT excluded</small></div><span class="pf">Founders: €16.80 a month for 12 months</span><span data-nota="commerciali_linkedin" hidden></span>
         <p>Everything in Aura Commerciali, plus LinkedIn posts that start from your salespeople's ideas.</p>
         <ul><li>The salesperson writes or dictates an idea, Aura prepares the draft</li><li>Company tone with examples and words to avoid</li><li>Every post goes through the approver before it goes out</li><li>Publishing on the company LinkedIn page</li></ul>
         <a class="btn sec" href="https://wa.me/393921499285?text=Hi%20Virginia%2C%20I%20would%20like%20information%20about%20Aura%20Commerciali%20%2B%20LinkedIn">Let's talk</a>
@@ -131,9 +146,10 @@
       <div class="card piano">
         <span class="tag">For people who run social media</span>
         <b>Aura Social</b>
-        <div class="prezzo">29 €<small> per month, VAT excluded</small></div>
+        <div class="prezzo">from 12 €<small> per month, VAT excluded</small></div><span class="pf">Founders: from €8.40 a month for 12 months</span>
+        <ul class="scagl"><li><span>Up to 3 clients</span><span>12 €</span></li><li><span>Up to 10 clients</span><span>29 €</span></li><li><span>Up to 25 clients</span><span>49 €</span></li><li><span>Up to 50 clients</span><span>79 €</span></li></ul>
         <p>For social media managers and agencies that publish for several clients. 14-day free trial.</p>
-        <ul><li>Scheduling on Facebook, Instagram, LinkedIn, TikTok and other channels</li><li>Client approval by link or WhatsApp</li><li>Calendar and post count per contract</li><li>Client page with your brand</li><li>Materials and messages in one place</li></ul>
+        <ul><li>No limit on channels for each client</li><li>Scheduling on Facebook, Instagram, LinkedIn, TikTok and other channels</li><li>Client approval by link or WhatsApp</li><li>Calendar and post count per contract</li><li>Client page with your brand</li><li>Materials and messages in one place</li></ul>
         <a class="btn sec" href="../?registrati&l=en">Try it free</a>
       </div>
       <div class="card piano">
@@ -180,6 +196,8 @@
     <details><summary>Do I need a credit card to try it?</summary><p>No. You sign up with email and password and get 14 days with every feature.</p></details>
     <details><summary>Do clients have to install anything?</summary><p>No. They get a link and open it on their phone. If they want, they can save it as an app.</p></details>
     <details><summary>Can I use it on my own, without a team?</summary><p>Yes. It was made for people who run several clients' social media alone or with a few collaborators.</p></details>
+    <details><summary>How does the founder price work?</summary><p>The first 20 subscribers of each version pay 30% less for 12 months. The discount applies when you start the subscription, even after the trial.</p></details>
+    <details><summary>What counts as a client in Aura Social?</summary><p>A company or brand you look after, with all its channels. If you go over the number in your plan, you move to the next one.</p></details>
     <details><summary>What happens at the end of the trial?</summary><p>We write to you to activate the subscription. If you decide not to continue, your data is not used for anything else.</p></details>
   </div>
 </section>
