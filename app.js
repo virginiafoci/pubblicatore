@@ -120,7 +120,7 @@ function render() {
 
   $("clients").innerHTML = S.clients.map(c => {
     const bad = S.accounts.some(a => a.client_id === c.id && a.token_ok === false);
-    return `<div class="client ${c.id === S.client ? "active" : ""}" data-id="${c.id}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}${bad ? ' <span class="bad">⚠️</span>' : ""}</div>`;
+    return `<div class="client ${c.id === S.client ? "active" : ""}" data-id="${c.id}">${typeof logoHtml === "function" ? logoHtml(c, 26) : `<span class="dot" style="background:${esc(c.color)}"></span>`}<span class="cn">${esc(c.name)}</span>${bad ? ' <span class="bad">⚠️</span>' : ""}</div>`;
   }).join("") || `<p class="note">Nessun cliente.</p>`;
   document.querySelectorAll(".client").forEach(el => el.onclick = () => { S.client = el.dataset.id; S.checked.clear(); render(); });
 
@@ -647,7 +647,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261228c";
+const VERSIONE_MODULI = "20261228d";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",

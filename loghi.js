@@ -9,7 +9,8 @@
     .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
     .lg.mio img{object-fit:contain}
     .lg-row{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
-    .lg-row .n{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`;
+    .lg-row .n{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .client{display:flex !important;align-items:center;gap:9px}.client .cn{flex:1;min-width:0}.client .lg{box-shadow:0 0 0 1px rgba(127,127,127,.25)}`;
   document.head.appendChild(css);
 
   const iniziali = (nome) => String(nome || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(w => w.length > 1 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";

@@ -71,7 +71,7 @@
     const c = clientOf(S.client);
     const show = NEEDS_CLIENT.includes(v) || (v === "calendario" && !S.calAll);
     cbar.style.display = show ? "" : "none";
-    cbar.innerHTML = c ? `<span class="dot" style="background:${esc(c.color)}"></span><span class="nm">${esc(c.name)}</span><span class="ch">cambia ▾</span>` : `<span class="nm">Scegli un cliente</span>`;
+    cbar.innerHTML = c ? `${typeof logoHtml === "function" ? logoHtml(c, 26) : `<span class="dot" style="background:${esc(c.color)}"></span>`}<span class="nm">${esc(c.name)}</span><span class="ch">cambia ▾</span>` : `<span class="nm">Scegli un cliente</span>`;
     const nApp = S.posts.filter(p => p.status === "da_rivedere").length, nCmt = S.comments.length;
     bar.querySelector('[data-th="altro"] .th-n').innerHTML = nApp + nCmt ? `<span class="pill">${nApp + nCmt}</span>` : "";
     $("thApp").innerHTML = nApp ? `<span class="pill">${nApp}</span>` : "";
