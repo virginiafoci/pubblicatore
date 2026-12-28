@@ -22,7 +22,7 @@
   .ac-body { display:flex; gap:18px; align-items:flex-start; }
   .ac-cli { flex:1; min-width:0; }
   .ac-cli h2, .ac-side h2 { margin:0 0 12px; font-size:17px; }
-  .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:12px; }
+  .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:12px; }
   .ac-c { background:var(--card,#fff); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; gap:14px; align-items:center; cursor:pointer; text-align:left; font:inherit; color:inherit; }
   .ac-c:hover { border-color:#1d4fd8; }
   .ac-ring { width:64px; height:64px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; }
@@ -67,7 +67,9 @@
   .ac-sel select { flex:1; min-width:0; max-width:460px; height:46px; font-size:17px; font-weight:700; border-radius:12px; padding:0 12px; border:1px solid var(--line,#ddd); background:var(--bg,#fff); color:var(--ink,#111); cursor:pointer; }
   @media (max-width:760px){ .ac-sel { position:sticky; top:0; z-index:20; } .ac-sel select { max-width:none; font-size:16px; } }
   @media (max-width: 900px) {
-    .ac-act { grid-template-columns:1fr; } .ac-body { flex-direction:column; } .ac-side { width:auto; align-self:stretch; }
+    .ac-act { grid-template-columns:minmax(0,1fr); } .ac-body { flex-direction:column; align-items:stretch; } .ac-side { width:auto; align-self:stretch; }
+    .ac-wrap, .ac-body, .ac-cli, .ac-card { min-width:0; max-width:100%; } .ac-grid { grid-template-columns:minmax(0,1fr); }
+    #view { overflow-x:clip; }
     .ac-head h1 { font-size:22px; }
   }`;
   document.head.appendChild(css);
