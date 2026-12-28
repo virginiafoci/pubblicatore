@@ -2505,5 +2505,7 @@ window.AURA_EN = {"Chiudi":"Close",
 "in ritardo":"late",
 "Non assegnato":"Not assigned",
 "Carico il lavoro…":"Loading the work…",
-"Poi resti sul piano gratuito, con un cliente su Instagram e Facebook, oppure scegli un piano. Se scegli l'annuale durante la prova hai quattro mesi in regalo.":"After that you stay on the free plan, with one client on Instagram and Facebook, or you choose a plan. If you choose annual during the trial you get four months free."};
+"Poi resti sul piano gratuito, con un cliente su Instagram e Facebook, oppure scegli un piano. Se scegli l'annuale durante la prova hai quattro mesi in regalo.":"After that you stay on the free plan, with one client on Instagram and Facebook, or you choose a plan. If you choose annual during the trial you get four months free.",
+"Approva documenti":"Approve documents",
+"📄 Approva documenti":"📄 Approve documents"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);

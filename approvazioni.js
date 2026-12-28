@@ -62,7 +62,7 @@
   }
 
   function disegna() {
-    const view = $("view"); if (!view || S.view !== "approvazioni") return;
+    const view = $("view"); if (!view || S.view !== "approva-doc") return;
     const attesa = A.righe.filter(r => r.stato === "in_attesa"), chiuse = A.righe.filter(r => r.stato !== "in_attesa");
     const lista = A.vista === "attesa" ? attesa : chiuse;
     view.innerHTML = `<div class="card" id="apPage">
@@ -132,38 +132,38 @@
     const view = $("view"); if (!view) return;
     if (!A.righe.length) view.innerHTML = `<div class="card"><p class="note">Carico le richieste…</p></div>`;
     try { await carica(); } catch (e) { view.innerHTML = `<div class="card"><p class="note">Non riesco a leggere le approvazioni: ${esc(e.message)}</p></div>`; return; }
-    if (S.view === "approvazioni") disegna();
+    if (S.view === "approva-doc") disegna();
   }
 
   // ---------- aggancio al menu ----------
   const nav = $("nav");
-  const btn = document.createElement("button"); btn.dataset.v = "approvazioni"; btn.textContent = "Approvazioni"; btn.style.display = "none";
+  const btn = document.createElement("button"); btn.dataset.v = "approva-doc"; btn.textContent = "Approva documenti"; btn.style.display = "none";
   nav?.appendChild(btn);
-  btn.onclick = () => { S.view = "approvazioni"; render(); };
+  btn.onclick = () => { S.view = "approva-doc"; render(); };
   const sheet = document.querySelector(".th-sheet");
   let voce = null;
   if (sheet) {
-    voce = document.createElement("button"); voce.textContent = "✅ Approvazioni"; voce.style.display = "none";
-    voce.onclick = () => { document.querySelector(".th-shade")?.click(); S.view = "approvazioni"; render(); window.scrollTo({ top: 0 }); };
+    voce = document.createElement("button"); voce.textContent = "📄 Approva documenti"; voce.style.display = "none";
+    voce.onclick = () => { document.querySelector(".th-shade")?.click(); S.view = "approva-doc"; render(); window.scrollTo({ top: 0 }); };
     sheet.insertBefore(voce, sheet.children[3] ?? null);
   }
   const orig = render;
   render = function () {
     const ok = staff();
     btn.style.display = ok ? "" : "none"; if (voce) voce.style.display = ok ? "" : "none";
-    if (S.view === "approvazioni" && ok) {
+    if (S.view === "approva-doc" && ok) {
       document.body.classList.remove("hm-on");
-      document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "approvazioni"));
+      document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "approva-doc"));
       document.querySelectorAll(".th-bar button").forEach(b => b.classList.toggle("on", b.dataset.th === "altro"));
       pagina(); return;
     }
     orig();
   };
-  const vuole = new URLSearchParams(location.search).get("v") === "approvazioni";
+  const vuole = new URLSearchParams(location.search).get("v") === "approvazioni" || new URLSearchParams(location.search).get("v") === "approva-doc";
   let giri = 0;
   const pronto = setInterval(() => {
     giri++;
-    if (S.me && staff()) { clearInterval(pronto); btn.style.display = ""; if (voce) voce.style.display = ""; if (vuole) { const vai = () => { if (S.view === "approvazioni") return; if (S.view !== "home" && S.view !== undefined) return; S.view = "approvazioni"; render(); }; S.view = "approvazioni"; render(); setTimeout(vai, 900); setTimeout(vai, 2200); } }
+    if (S.me && staff()) { clearInterval(pronto); btn.style.display = ""; if (voce) voce.style.display = ""; if (vuole) { const vai = () => { if (S.view === "approva-doc") return; if (S.view !== "home" && S.view !== undefined) return; S.view = "approva-doc"; render(); }; S.view = "approva-doc"; render(); setTimeout(vai, 900); setTimeout(vai, 2200); } }
     if (giri > 60) clearInterval(pronto);
   }, 500);
 })();

@@ -65,6 +65,11 @@
   .ac-sel { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:10px 12px; border-radius:16px; background:var(--card,#fff); border:1px solid var(--line,#e5e5e5); }
   .ac-sel label { font-size:13px; color:var(--muted,#666); font-weight:600; }
   .ac-sel select { flex:1; min-width:0; max-width:460px; height:46px; font-size:17px; font-weight:700; border-radius:12px; padding:0 12px; border:1px solid var(--line,#ddd); background:var(--bg,#fff); color:var(--ink,#111); cursor:pointer; }
+  .ac-logos { display:flex; gap:6px; overflow-x:auto; padding:2px 2px 10px; margin:-4px 0 6px; scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
+  .ac-logos button { flex:none; width:72px; display:flex; flex-direction:column; align-items:center; gap:5px; padding:6px 2px; border:0; background:none; cursor:pointer; font:inherit; color:inherit; border-radius:12px; }
+  .ac-logos button:hover { background:rgba(127,127,127,.12); }
+  .ac-logos button span { font-size:11px; line-height:1.2; max-width:70px; text-align:center; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #view .ac-logos button { background:none !important; border:0 !important; box-shadow:none !important; padding:6px 2px !important; color:inherit !important; height:auto !important; }
   @media (max-width:760px){ .ac-sel { position:sticky; top:0; z-index:20; } .ac-sel select { max-width:none; font-size:16px; } }
   @media (max-width: 900px) {
     .ac-act { grid-template-columns:minmax(0,1fr); } .ac-body { flex-direction:column; align-items:stretch; } .ac-side { width:auto; align-self:stretch; }
@@ -182,6 +187,7 @@
     const h = `<div class="ac-wrap">
       <div class="ac-sel"><label for="acSel">Cliente</label>
         <select id="acSel"><option value="">Scegli un cliente…</option>${S.clients.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></div>
+      <div class="ac-logos" aria-label="Clienti">${S.clients.filter(x => !x.archived).map(x => `<button type="button" data-acc="${x.id}" title="${esc(x.name)}">${typeof logoHtml === "function" ? logoHtml(x, 46) : ""}<span>${esc(x.name)}</span></button>`).join("")}</div>
       <div class="ac-head"><div><div class="d">${esc(dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1))}</div><h1>${saluto}, ${cosa}</h1></div>
         <button class="ac-new" data-ac="nuovo">+ Nuovo post</button></div>
       <div class="ac-act">
