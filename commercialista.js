@@ -12,11 +12,11 @@
     filtro ??= { da:`${y}-01-01`, a:oggi, tipo:"tutti" };
     const [r1, r2] = await Promise.all([
       sb.from("documenti_fiscali").select("*").gte("data", filtro.da).lte("data", filtro.a).order("data"),
-      sb.from("invoices").select("id,mese,cliente,descrizione,imponibile,stato,numero,incassata_il").in("stato", ["emessa", "incassata"]).gte("mese", "2027-01"),
+      sb.from("invoices").select("id,mese,cliente,descrizione,imponibile,stato,numero,incassata_il,emessa_il").in("stato", ["emessa", "incassata"]).or("mese.gte.2027-01,fic_doc_id.not.is.null"),
     ]);
     if (r1.error) return toast(r1.error.message);
-    let docs = r1.data.concat((r2.data ?? []).filter(f => `${f.mese}-01` >= filtro.da && `${f.mese}-01` <= filtro.a).map(f => ({
-      tipo:"fattura", numero:f.numero, data:`${f.mese}-01`, cliente:f.cliente, importo:f.imponibile, rimborsi:0, incassata_il:f.incassata_il,
+    let docs = r1.data.concat((r2.data ?? []).map(f => ({ ...f, data: f.emessa_il || `${f.mese}-01` })).filter(f => f.data >= filtro.da && f.data <= filtro.a).map(f => ({
+      tipo:"fattura", numero:f.numero, data:f.data, cliente:f.cliente, importo:f.imponibile, rimborsi:0, incassata_il:f.incassata_il,
       stato: f.stato === "incassata" ? "INCASSATA" : "DA_INCASSARE" })));
     if (filtro.tipo !== "tutti") docs = docs.filter(d => filtro.tipo === "nc" ? d.tipo === "nota_credito" : filtro.tipo === "incassate" ? d.stato === "INCASSATA" : d.stato === "DA_INCASSARE");
     const tot = docs.filter(d => d.tipo === "fattura" && d.stato !== "STORNATA").reduce((s, d) => s + Number(d.importo || 0) - Number(d.rimborsi || 0), 0);

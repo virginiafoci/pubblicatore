@@ -55,7 +55,7 @@
       netto: +d.importo - +(d.rimborsi || 0), incassata_il: d.incassata_il, aperta: d.stato === "DA_INCASSARE", sollecitato_il: d.sollecitato_il,
     }));
     const b = D.inv.filter(i => ["emessa", "incassata"].includes(i.stato)).map(i => ({
-      fonte: "inv", id: i.id, numero: i.numero, data: (i.mese || "") + "-01", cliente: i.cliente, totale: +i.imponibile + (+i.imponibile > 77.47 ? 2 : 0),
+      fonte: "inv", id: i.id, numero: i.numero, data: i.emessa_il || (i.mese || "") + "-01", cliente: i.cliente, totale: +i.imponibile + (+i.imponibile > 77.47 ? 2 : 0),
       netto: +i.imponibile, incassata_il: i.incassata_il, aperta: i.stato === "emessa", sollecitato_il: i.sollecitato_il,
     }));
     return [...a, ...b];

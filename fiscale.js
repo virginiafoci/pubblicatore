@@ -89,6 +89,19 @@
       <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Incassi mese per mese, ${y} e ${y - 1}">${g}</svg>`, a, b };
   }
 
+  // ultima lettura delle fatture: in rosso se manca da più di due giorni
+  function aggiornato(righe) {
+    const NOMI = { fiscozen:"Fiscozen", fic:"Fatture in Cloud" };
+    const pezzi = righe.filter(r => NOMI[r.nome]).map(r => {
+      const t = r.ultimo_ok ? new Date(r.ultimo_ok) : null, vecchio = !t || Date.now() - t > 2 * 86400000;
+      const quando = t ? t.toLocaleString("it-IT", { timeZone:"Europe/Rome", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }) : "mai";
+      return `<span class="${vecchio ? "fs-late" : ""}">${NOMI[r.nome]}: ${quando}</span>`;
+    });
+    if (!pezzi.length) return "";
+    const cloud = isAgency() && righe.some(r => r.nome === "fic");
+    return `<p class="fs-sub" style="margin:4px 0 0">Fatture e incassi aggiornati, ${pezzi.join(" · ")}${cloud ? ` <button type="button" class="sm" id="fsSync">Aggiorna adesso</button>` : ""}</p>`;
+  }
+
   async function draw() {
     const qui = () => (S.view === "home" && isAgency()) || (S.view === "fisco" && S.me?.role === "commercialista");
     if (!qui() || busy) return;
@@ -97,15 +110,16 @@
     if (!anchor() || view.querySelector("#fsCard")) return;
     busy = true;
     try {
-      const [r1, r2, r3] = await Promise.all([
+      const [r1, r2, r3, r4] = await Promise.all([
         sb.from("documenti_fiscali").select("chiave,tipo,numero,data,cliente,importo,rimborsi,incassata_il,stato,bollo").order("data"),
         sb.from("fisco_parametri").select("*"),
-        sb.from("invoices").select("id,mese,cliente,descrizione,imponibile,stato,numero,incassata_il").in("stato", ["emessa", "incassata"]).gte("mese", "2027-01"),
+        sb.from("invoices").select("id,mese,cliente,descrizione,imponibile,stato,numero,incassata_il,emessa_il").in("stato", ["emessa", "incassata"]).or("mese.gte.2027-01,fic_doc_id.not.is.null"),
+        sb.from("sincronizzazioni").select("*"),
       ]);
       if (r1.error) throw r1.error;
       if (!qui() || !anchor() || view.querySelector("#fsCard")) return;
       // fatture emesse con Aura dal 2027
-      const docs = (r1.data ?? []).concat((r3.data ?? []).map(f => ({ chiave:"aura-" + f.id, tipo:"fattura", numero:f.numero, data:`${f.mese}-01`, cliente:f.cliente,
+      const docs = (r1.data ?? []).concat((r3.data ?? []).map(f => ({ chiave:"aura-" + f.id, tipo:"fattura", numero:f.numero, data:f.emessa_il || `${f.mese}-01`, cliente:f.cliente,
         importo:f.imponibile, rimborsi:0, incassata_il:f.incassata_il, stato: f.stato === "incassata" ? "INCASSATA" : "DA_INCASSARE", bollo: Number(f.imponibile) > 77.47 })));
       const params = Object.fromEntries((r2.data ?? []).map(r => [r.anno, { ...DEF, ...r.dati }]));
       const oggi = romeDay(new Date().toISOString()), y0 = Number(oggi.slice(0, 4));
@@ -129,6 +143,7 @@
       card.innerHTML = `<div class="fs-head"><h3 style="margin:0">Fisco ${anno}</h3>
           <select id="fsAnno" style="width:auto">${anni.map(a => `<option ${a === anno ? "selected" : ""}>${a}</option>`).join("")}</select></div>
         <p class="fs-sub" style="margin:4px 0 0">Regime forfettario, ${esc(p.gestione)}, coefficiente ${p.coefficiente}%, imposta ${p.imposta}%. Sono stime: importi e F24 definitivi li conferma il commercialista.</p>
+        ${aggiornato(r4?.data ?? [])}
         <div class="fs-tiles">
           <div class="fs-tile" style="grid-column:span 2"><span>Incassato nel ${anno}</span><b>${eur(incassato)} <span>/ ${eur(p.limite)}</span></b>
             <div class="fs-bar ${cls}"><i style="width:${perc.toFixed(1)}%"></i></div>
@@ -174,6 +189,13 @@
         const { error } = await sb.from("fisco_parametri").upsert({ anno, dati });
         if (error) return toast(error.message);
         toast("Parametri salvati"); redraw();
+      };
+      const ora = card.querySelector("#fsSync");
+      if (ora) ora.onclick = async () => {
+        ora.disabled = true; ora.textContent = "Aggiorno…";
+        try { const r = await fn("fic", { azione: "sincronizza" }); toast(r.modificati ? `${r.modificati} fatture aggiornate` : "Era già tutto aggiornato"); }
+        catch (e) { toast(e.message); }
+        redraw();
       };
       const tip = card.querySelector(".fs-tip");
       card.querySelectorAll("[data-m]").forEach(r => {
