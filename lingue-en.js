@@ -2520,5 +2520,7 @@ window.AURA_EN = {"Chiudi":"Close",
 "X fa pagare ogni post pubblicato. Il cliente apre il suo account sviluppatore, compra i suoi crediti e crea la sua app: qui inserisci le quattro chiavi.":"X charges for every published post. The client opens their own developer account, buys their own credits and creates their own app: enter the four keys here.",
 "L'app su X deve avere il permesso \"Read and write\". Le chiavi restano sul server e non si possono più rileggere.":"The X app must have the \"Read and write\" permission. The keys stay on the server and can't be read again.",
 "Esce su X qualche minuto dopo gli altri canali, con al massimo 4 immagini. Un post con un link costa di più al cliente.":"It goes out on X a few minutes after the other channels, with up to 4 images. A post with a link costs the client more.",
-"Testo per X (se lo lasci vuoto uso il testo del post, tagliato a 280 caratteri)":"Text for X (if left empty, the post text is used, cut to 280 characters)"};
+"Testo per X (se lo lasci vuoto uso il testo del post, tagliato a 280 caratteri)":"Text for X (if left empty, the post text is used, cut to 280 characters)",
+"Modifica richiesta":"Change requested",
+"Apri il post per modificarlo":"Open the post to edit it"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
