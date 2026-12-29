@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Come chiedere l'eliminazione del tuo account Aura e dei tuoi dati, anche senza l'app.">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Elimina il tuo account Aura</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto;padding:40px 20px;color:#17203a;line-height:1.6;background:#fff}
+  h1{font-size:26px;line-height:1.25} h2{font-size:18px;margin-top:28px} a{color:#1d4e89}
+  form,.box{border:1px solid #d8deea;border-radius:16px;padding:18px;margin:16px 0} label{display:block;margin:0 0 12px} input[type=email],input[type=password]{display:block;width:100%;box-sizing:border-box;font:inherit;padding:11px 12px;border:1px solid #b9c3d6;border-radius:10px;margin-top:4px}
+  button{font:inherit;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid #17203a;background:#17203a;color:#fff;cursor:pointer} [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Elimina il tuo account Aura</h1>
+<p>Da qui puoi chiedere l'eliminazione dell'account e dei dati di Aura, l'app di Socialmediare, anche se non hai più l'app sul telefono.</p>
+
+<h2>Chiedi l'eliminazione</h2>
+<form id="entra">
+<label>Email<input id="em" type="email" autocomplete="username" required></label>
+<label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+<p id="msg" role="alert"></p>
+<button id="vai">Entra e continua</button>
+</form>
+<div class="box" id="dentro" hidden><p>Sei nel tuo account.</p><button type="button" id="apri">Continua con l'eliminazione</button> <button type="button" id="esci">Esci</button></div>
+<p>Non riesci a entrare? Scrivi a <a href="mailto:virginia.foci@socialmediare.it?subject=Eliminazione%20account%20Aura">virginia.foci@socialmediare.it</a> dall'indirizzo con cui usi Aura.</p>
+
+<h2>Dall'app</h2>
+<p>Apri "Account", poi "Elimina account".</p>
+
+<h2>Cosa viene cancellato</h2>
+<ul>
+<li>L'accesso e i dati personali: email, nome, numero di telefono, dispositivi collegati.</li>
+<li>Se lo spazio è tuo: clienti, post, immagini, video, documenti, statistiche e collegamenti ai social.</li>
+</ul>
+<p>Se lavori nello spazio di un'altra agenzia, i contenuti restano all'agenzia.</p>
+
+<h2>Cosa resta</h2>
+<ul>
+<li>I post già usciti sui social: puoi eliminarli dalle singole piattaforme.</li>
+<li>I documenti che la legge ci obbliga a conservare, come le fatture, per il tempo previsto.</li>
+</ul>
+
+<h2>Tempi</h2>
+<p>Completiamo l'eliminazione entro 30 giorni dalla richiesta. Fino ad allora puoi annullarla da questa pagina o dall'app. Dopo, i dati non si possono recuperare.</p>
+<p><a href="privacy.html">Informativa privacy</a></p>
+
+<script src="lingue.js?v=20261229a"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+async function stato() { const { data: { session } } = await sb.auth.getSession(); $("entra").hidden = !!session; $("dentro").hidden = !session; return !!session; }
+$("entra").onsubmit = async (e) => {
+  e.preventDefault(); $("msg").textContent = ""; $("vai").disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+  $("vai").disabled = false; $("pw").value = "";
+  if (error) { $("msg").textContent = "Email o password non corrette."; return; }
+  if (await stato()) AuraAccount.apri();
+};
+$("apri").onclick = () => AuraAccount.apri();
+$("esci").onclick = async () => { await sb.auth.signOut(); stato(); };
+stato();
+</script>
+<script>window.AURA_ACCOUNT_SENZA_PULSANTE = true;</script>
+<script src="account.js?v=20261229a"></script>
+</body>
+</html>

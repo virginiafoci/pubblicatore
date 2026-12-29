@@ -3,6 +3,7 @@ Allow: /scopri.html
 Allow: /commerciali.html
 Allow: /privacy.html
 Allow: /termini.html
+Allow: /elimina-account.html
 Disallow: /approva.html
 Disallow: /sistema.html
 Disallow: /scarica.html

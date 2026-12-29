@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#17203a">
-<script src="lingue.js?v=20261227g"></script>
+<script src="lingue.js?v=20261229a"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -437,7 +437,7 @@ function impostazioni() {
       <label>Il tuo numero<input id="iNum" inputmode="tel" maxlength="20" value="${esc(S.me.whatsapp_avvisi ? "+" + S.me.whatsapp_avvisi : "")}" placeholder="es. 333 1234567"></label>
       <div class="row" style="margin-top:12px"><button class="btn p sm" id="iSalva">Salva numero</button></div></div>
     <div class="card"><h1 style="font-size:20px">Il tuo piano</h1><p class="note">Aura Solo${S.provaGiorni !== null ? `, in prova gratuita ancora per ${S.provaGiorni} ${S.provaGiorni === 1 ? "giorno" : "giorni"}` : ""}. Accesso: ${esc(S.me.email)}.</p>
-      <p class="note">Per domande o per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.</p></div>`;
+      <p class="note">${window.Capacitor?.isNativePlatform?.() ? "Per domande" : "Per domande o per continuare dopo la prova"} scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.</p></div>`;
   attivaBarra();
   $("iSalva").onclick = async () => { if (await salvaNumero($("iNum").value)) disegna(); };
 }
@@ -451,5 +451,6 @@ function disegna() {
 }
 avvia();
 </script>
+<script src="account.js?v=20261229a"></script>
 </body>
 </html>

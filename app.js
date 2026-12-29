@@ -592,7 +592,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
       <label>Email</label><input id="regEm" type="email" autocomplete="email">
       <label>Password (almeno 8 caratteri)</label><input id="regPw" type="password" autocomplete="new-password">
       <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:10px"><input id="regOk" type="checkbox" style="width:auto;margin-top:3px">
-        <span>Accetto i <a href="https://www.socialmediare.it/terms-and-conditions" target="_blank" rel="noopener">termini di servizio</a> e ho letto l'<a href="https://www.socialmediare.it/privacy-policy" target="_blank" rel="noopener">informativa sulla privacy</a></span></label>
+        <span>Accetto i <a href="termini.html" target="_blank" rel="noopener">termini di servizio</a> e ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa sulla privacy</a></span></label>
       <p><button class="primary" id="btnReg">Inizia la prova gratuita</button></p>
     </div>`;
   box.appendChild(reg);
@@ -625,12 +625,16 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
     const giorni = Math.ceil((fine - Date.now()) / 864e5);
     // Aura Social: finita la prova si resta sul piano gratuito (1 cliente, Instagram e Facebook). I limiti li applica il database.
     const social = !S.me.versione || S.me.versione === "social";
+    // dentro l'app scaricata niente inviti a scegliere un piano: App Store e Google Play non li ammettono fuori dai loro pagamenti
+    const nellApp = !!window.Capacitor?.isNativePlatform?.();
     const bar = document.createElement("div");
     bar.style.cssText = "background:#eef3fb;color:#14284b;padding:8px 14px;font-size:13px;text-align:center";
-    if (giorni > 0) bar.innerHTML = `Prova gratuita: ancora ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. ${social ? "Poi resti sul piano gratuito, con un cliente su Instagram e Facebook, oppure scegli un piano. Se scegli l'annuale durante la prova hai quattro mesi in regalo." : `Per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`}`;
+    if (nellApp && (giorni > 0 || social)) bar.textContent = giorni > 0 ? `Prova gratuita: ancora ${giorni} ${giorni === 1 ? "giorno" : "giorni"}.` : "Piano gratuito: un cliente, Instagram e Facebook.";
+    else if (giorni > 0) bar.innerHTML = `Prova gratuita: ancora ${giorni} ${giorni === 1 ? "giorno" : "giorni"}. ${social ? "Poi resti sul piano gratuito, con un cliente su Instagram e Facebook, oppure scegli un piano. Se scegli l'annuale durante la prova hai quattro mesi in regalo." : `Per continuare dopo la prova scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`}`;
     else if (social) bar.innerHTML = `Piano gratuito: un cliente, Instagram e Facebook. Per più clienti o altri canali scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
     else {
-      bar.innerHTML = `La prova gratuita è finita. Per continuare a usare Aura scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
+      if (nellApp) bar.textContent = "La prova gratuita è finita.";
+      else bar.innerHTML = `La prova gratuita è finita. Per continuare a usare Aura scrivi a <a href="mailto:virginiafoci@socialmediare.it">virginiafoci@socialmediare.it</a>.`;
       bar.style.background = "#fdecec"; bar.style.color = "#7a1c1c";
       $("view") && ($("view").style.pointerEvents = "none", $("view").style.opacity = ".45");
     }
@@ -647,7 +651,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261228h";
+const VERSIONE_MODULI = "20261229a";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
@@ -656,7 +660,7 @@ const MODULI = [
   "accessi.js", "veloce.js", "messaggi.js", "materiali.js", "apri.js",
   "pallino.js", "notifiche.js", "reel-prova.js", "colori.js", "video-play.js",
   "rimanda.js", "loghi.js", "social.js", "annuale.js", "tendina.js", "home-ac.js", "scheda.js", "agenzia.js", "resoconto.js",
-  "logo.js", "automatico.js", "scadenzario.js", "approvazioni.js", "checklist.js", "lingua-cliente.js", "completa.js", "permessi.js", "elimina.js", "lavoro.js", "google.js", "x.js",
+  "logo.js", "automatico.js", "scadenzario.js", "approvazioni.js", "checklist.js", "lingua-cliente.js", "completa.js", "permessi.js", "elimina.js", "lavoro.js", "google.js", "x.js", "account.js",
 ];
 
 window.AuraBase = (() => {
