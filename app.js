@@ -277,10 +277,37 @@ function vApprovals() {
 }
 
 // --- LIBRERIA ---
+// file grandi (30/12/2026): caricamento a pezzi da 6 MB (protocollo TUS dell'archivio), con percentuale e ripresa se cade la rete.
+// Il peso massimo lo decide l'archivio (piano Supabase), non Aura: se lo supera arriva un messaggio chiaro.
+const PEZZO = 6 * 1024 * 1024;
+async function caricaPezzi(path, file) {
+  const base = `${window.CONFIG.SUPABASE_URL}/storage/v1/upload/resumable`, mb = Math.round(file.size / 1048576);
+  const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const testa = async () => ({ Authorization: `Bearer ${(await sb.auth.getSession()).data.session?.access_token}`, apikey: window.CONFIG.SUPABASE_ANON_KEY, "Tus-Resumable": "1.0.0" });
+  const via = await fetch(base, { method: "POST", headers: { ...await testa(), "Upload-Length": String(file.size), "x-upsert": "false",
+    "Upload-Metadata": `bucketName ${b64("media")},objectName ${b64(path)},contentType ${b64(file.type || "application/octet-stream")},cacheControl ${b64("3600")}` } });
+  if (via.status === 413) throw new Error(`il file pesa ${mb} MB, più di quanto accetta oggi l'archivio di Aura`);
+  if (!via.ok || !via.headers.get("Location")) throw new Error(`caricamento non partito (${via.status})`);
+  const dove = new URL(via.headers.get("Location"), base).href;
+  let da = 0, cadute = 0;
+  while (da < file.size) {
+    try {
+      const r = await fetch(dove, { method: "PATCH", headers: { ...await testa(), "Upload-Offset": String(da), "Content-Type": "application/offset+octet-stream" }, body: file.slice(da, da + PEZZO) });
+      if (!r.ok) throw new Error(`errore ${r.status}`);
+      da = Number(r.headers.get("Upload-Offset")); cadute = 0;
+      toast(`Carico ${mb} MB: ${Math.round(da / file.size * 100)}%`);
+    } catch (e) {
+      if (++cadute > 5) throw new Error("connessione interrotta, riprova");
+      await new Promise(ok => setTimeout(ok, 1500 * cadute));
+      const h = await fetch(dove, { method: "HEAD", headers: await testa() }).catch(() => null); // riparte da dove era arrivato
+      if (h?.ok) da = Number(h.headers.get("Upload-Offset"));
+    }
+  }
+}
 async function uploadFile(file, clientId) {
   const path = `${clientId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${file.name.replace(/[^\w.-]/g, "_")}`;
-  const { error } = await sb.storage.from("media").upload(path, file, { contentType:file.type });
-  if (error) throw error;
+  if (file.size > PEZZO) await caricaPezzi(path, file);
+  else { const { error } = await sb.storage.from("media").upload(path, file, { contentType:file.type }); if (error) throw error; }
   await sb.from("media_assets").insert({ client_id:clientId, path, kind: file.type.startsWith("video") ? "video" : "immagine" });
   return path;
 }
@@ -651,7 +678,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261230a";
+const VERSIONE_MODULI = "20261230b";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",
