@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20261230c"></script>
+<script src="lingue.js?v=20261231a"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -185,7 +185,8 @@ function attivazione() {
     <p class="note">Due giorni prima ti mandiamo una mail per ricordartelo. Se disdici entro quella data non paghi nulla: lo fai da Impostazioni, con un tasto.</p>` : `<p>${esc(P.prezzo)} al mese, con rinnovo automatico. Puoi disdire quando vuoi. I tuoi dati sono ancora qui.</p>`}
     <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:12px 0"><input type="checkbox" id="abOk" style="width:auto;margin-top:3px"><span>Accetto le <a href="termini.html" target="_blank" rel="noopener">condizioni d'uso</a> e il rinnovo automatico a ${esc(P.prezzo)} al mese${prova ? " dopo la prova" : ""}</span></label>
     <button class="btn p" id="abVai">${prova ? "Registra la carta e inizia" : "Vai al pagamento"}</button>
-    <p class="note" style="margin:12px 0 0">La carta la inserisci sulla pagina sicura di Stripe. Aura non vede e non conserva il numero.</p></div>`;
+    <p class="note" style="margin:12px 0 0">La carta la inserisci sulla pagina sicura di Stripe. Aura non vede e non conserva il numero.</p>
+    <p class="note" style="margin:8px 0 0">Vuoi la fattura? Dopo l'iscrizione la chiedi da Impostazioni, nel riquadro Abbonamento.</p></div>`;
   $("abVai").onclick = async () => { if (!$("abOk").checked) return toast("Per continuare accetta le condizioni"); $("abVai").disabled = true; const r = await abb("inizia", { condizioni: true }); if (r.url && r.url.startsWith("https://checkout.stripe.com/")) { location.href = r.url; return; } $("abVai").disabled = false; toast(r.error || "Riprova tra poco"); };
 }
 function cartaAbbonamento() {
@@ -193,11 +194,20 @@ function cartaAbbonamento() {
   const riga = a.stato === "past_due" ? `<b>L'ultimo pagamento non è riuscito.</b> Aggiorna la carta per non perdere l'accesso.`
     : a.disdetto ? `Hai disdetto. Puoi usare Aura fino al <b>${esc(dataAbb(a.periodo_fine))}</b>, poi non paghi altro.`
     : a.stato === "trialing" ? `Sei in prova a 0 € fino al <b>${esc(dataAbb(a.prova_fine))}</b>. Poi ${esc(a.prezzo)} al mese, in automatico.` : `Attivo a ${esc(a.prezzo)} al mese. Prossimo rinnovo: <b>${esc(dataAbb(a.periodo_fine))}</b>.`;
-  return `<div class="card" id="cAbb"><h1>Abbonamento</h1><p>${riga}</p><div class="row"><button class="btn sm" id="abCarta">Carta e ricevute</button><button class="btn sm" id="abDis">${a.disdetto ? "Riprendi l'abbonamento" : "Disdici"}</button></div></div>`;
+  return `<div class="card" id="cAbb"><h1>Abbonamento</h1><p>${riga}</p><div class="row"><button class="btn sm" id="abCarta">Carta e ricevute</button><button class="btn sm" id="abDis">${a.disdetto ? "Riprendi l'abbonamento" : "Disdici"}</button><button class="btn sm" id="abFat">${a.fattura?.richiesta ? "Dati per la fattura" : "Richiedi la fattura"}</button></div>
+    <form id="fFat" class="hidden" style="margin-top:14px"><p class="note">${a.fattura?.richiesta ? "Hai chiesto la fattura: la ricevi per ogni mese pagato. Qui puoi correggere i dati." : "Scrivi i tuoi dati una volta sola: ricevi la fattura di ogni mese pagato."}</p>
+      <div class="g2"><label>Nome e cognome o ragione sociale<input name="nome" required maxlength="150" value="${esc(a.fattura?.nome ?? "")}"></label><label>Partita IVA<input name="piva" maxlength="20" value="${esc(a.fattura?.piva ?? "")}"></label>
+      <label>Codice fiscale<input name="cf" maxlength="20" value="${esc(a.fattura?.cf ?? "")}"></label><label>Codice SDI o PEC<input name="sdi" maxlength="100" value="${esc(a.fattura?.sdi ?? "")}"></label></div>
+      <label>Indirizzo completo (via, CAP, comune, provincia)<input name="indirizzo" required maxlength="250" value="${esc(a.fattura?.indirizzo ?? "")}"></label>
+      <button class="btn p sm" style="margin-top:12px">${a.fattura?.richiesta ? "Salva i dati" : "Invia la richiesta"}</button></form></div>`;
 }
 function attivaAbbonamento() {
   if (!$("cAbb")) return;
   $("abCarta").onclick = async () => { const r = await abb("carta"); if (r.url && r.url.startsWith("https://billing.stripe.com/")) location.href = r.url; else toast(r.error || "Riprova tra poco"); };
+  $("abFat").onclick = () => $("fFat").classList.toggle("hidden");
+  $("fFat").onsubmit = async (e) => { e.preventDefault(); const t = e.target.querySelector("button"); t.disabled = true; // i controlli veri li fa la funzione
+    const r = await abb("fattura", { dati: Object.fromEntries(new FormData(e.target)) }); t.disabled = false;
+    if (r.error) return toast(r.error); S.abb = r.abbonamento; toast("Dati per la fattura salvati"); disegna(); };
   $("abDis").onclick = async () => { const via = !S.abb.disdetto; if (via && !confirm(`Disdici l'abbonamento? Puoi usare Aura fino al ${dataAbb(S.abb.periodo_fine)}, poi non paghi altro.`)) return;
     const r = await abb(via ? "disdici" : "riprendi"); if (r.error) return toast(r.error); S.abb = r.abbonamento; toast(via ? "Abbonamento disdetto" : "Abbonamento ripreso"); disegna(); };
 }
