@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20261231a"></script>
+<script src="lingue.js?v=20261231b"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -21,6 +21,7 @@
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); -webkit-text-size-adjust:100%; }
   header { background:var(--navy); color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:10; }
   header img { height:28px; } header .t { font-weight:600; opacity:.85; font-size:15px; flex:1; }
+  @media (max-width:560px) { header { gap:6px; padding-left:12px; padding-right:12px; flex-wrap:wrap; } header img { height:24px; } header .t { display:none; } header button { padding:8px 11px !important; font-size:13px !important; } }
   header button { background:rgba(255,255,255,.14); color:#fff; border:0; border-radius:999px; padding:8px 14px; font-size:14px; }
   main { max-width:820px; margin:0 auto; padding:14px 14px 110px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:12px; }
@@ -179,23 +180,28 @@ function attivazione() {
   $("nuovo").classList.add("hidden");
   const P = S.piano ?? {}, a = S.abb, prova = !a?.prova_usata;
   if (!P.pronto || nellApp()) { app.innerHTML = `<div class="card"><h1>Accesso da attivare</h1><p class="note">Questo account non ha ancora Aura Commerciali. Per attivarlo scrivi a <a href="mailto:virginia.foci@socialmediare.it">virginia.foci@socialmediare.it</a>.</p></div>`; return; }
-  const dal = dataAbb(Date.now() + P.giorni * 864e5);
+  const dal = dataAbb(Date.now() + P.giorni * 864e5), scelta = (v, t, d) => `<label class="ab" style="cursor:pointer;gap:12px;align-items:center;margin:8px 0"><input type="radio" name="periodo" value="${v}" ${v === "mese" ? "checked" : ""} style="width:auto;flex:none"><span style="flex:1"><b>${t}</b><small>${d}</small></span></label>`;
   app.innerHTML = `<div class="card"><h1>${prova ? "Inizia i tuoi 14 giorni a 0 €" : "Riattiva Aura Commerciali"}</h1>
-    ${prova ? `<p><b>Oggi paghi 0 €.</b> Per iniziare serve una carta. Dal ${esc(dal)} l'abbonamento parte in automatico a ${esc(P.prezzo)} al mese.</p>
-    <p class="note">Due giorni prima ti mandiamo una mail per ricordartelo. Se disdici entro quella data non paghi nulla: lo fai da Impostazioni, con un tasto.</p>` : `<p>${esc(P.prezzo)} al mese, con rinnovo automatico. Puoi disdire quando vuoi. I tuoi dati sono ancora qui.</p>`}
-    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:12px 0"><input type="checkbox" id="abOk" style="width:auto;margin-top:3px"><span>Accetto le <a href="termini.html" target="_blank" rel="noopener">condizioni d'uso</a> e il rinnovo automatico a ${esc(P.prezzo)} al mese${prova ? " dopo la prova" : ""}</span></label>
+    ${prova ? `<p><b>Oggi paghi 0 €.</b> Per iniziare serve una carta. Dal ${esc(dal)} l'abbonamento parte in automatico.</p>
+    <p class="note">Due giorni prima ti mandiamo una mail per ricordartelo. Se disdici entro quella data non paghi nulla: lo fai da Impostazioni, con un tasto.</p>` : `<p>Il rinnovo è automatico e puoi disdire quando vuoi. I tuoi dati sono ancora qui.</p>`}
+    <p style="margin:16px 0 4px"><b>Come vuoi pagare?</b></p>
+    ${scelta("mese", `${esc(P.prezzo)} al mese`, "Paghi mese per mese.")}
+    ${scelta("anno", prova ? `${esc(P.primo)} per il primo anno` : `${esc(P.anno)} all'anno`, prova ? `Invece di ${esc(P.anno)}. Dal secondo anno ${esc(P.anno)} all'anno.` : "Un solo pagamento: costa come dieci mesi.")}
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:12px 0"><input type="checkbox" id="abOk" style="width:auto;margin-top:3px"><span>Accetto le <a href="termini.html" target="_blank" rel="noopener">condizioni d'uso</a> e il rinnovo automatico <span id="abRin"></span></span></label>
     <button class="btn p" id="abVai">${prova ? "Registra la carta e inizia" : "Vai al pagamento"}</button>
     <p class="note" style="margin:12px 0 0">La carta la inserisci sulla pagina sicura di Stripe. Aura non vede e non conserva il numero.</p>
     <p class="note" style="margin:8px 0 0">Vuoi la fattura? Dopo l'iscrizione la chiedi da Impostazioni, nel riquadro Abbonamento.</p></div>`;
-  $("abVai").onclick = async () => { if (!$("abOk").checked) return toast("Per continuare accetta le condizioni"); $("abVai").disabled = true; const r = await abb("inizia", { condizioni: true }); if (r.url && r.url.startsWith("https://checkout.stripe.com/")) { location.href = r.url; return; } $("abVai").disabled = false; toast(r.error || "Riprova tra poco"); };
+  const per = () => document.querySelector("[name=periodo]:checked").value, rin = () => { $("abRin").textContent = per() === "anno" ? (prova ? `a ${P.primo} dopo la prova, poi ${P.anno} ogni anno` : `a ${P.anno} all'anno`) : `a ${P.prezzo} al mese${prova ? " dopo la prova" : ""}`; };
+  document.querySelectorAll("[name=periodo]").forEach((x) => { x.onchange = () => { $("abOk").checked = false; rin(); }; }); rin();
+  $("abVai").onclick = async () => { if (!$("abOk").checked) return toast("Per continuare accetta le condizioni"); $("abVai").disabled = true; const r = await abb("inizia", { condizioni: true, periodo: per() }); if (r.url && r.url.startsWith("https://checkout.stripe.com/")) { location.href = r.url; return; } $("abVai").disabled = false; toast(r.error || "Riprova tra poco"); };
 }
 function cartaAbbonamento() {
   const a = S.abb; if (!a?.attivo) return "";
   const riga = a.stato === "past_due" ? `<b>L'ultimo pagamento non è riuscito.</b> Aggiorna la carta per non perdere l'accesso.`
     : a.disdetto ? `Hai disdetto. Puoi usare Aura fino al <b>${esc(dataAbb(a.periodo_fine))}</b>, poi non paghi altro.`
-    : a.stato === "trialing" ? `Sei in prova a 0 € fino al <b>${esc(dataAbb(a.prova_fine))}</b>. Poi ${esc(a.prezzo)} al mese, in automatico.` : `Attivo a ${esc(a.prezzo)} al mese. Prossimo rinnovo: <b>${esc(dataAbb(a.periodo_fine))}</b>.`;
+    : a.stato === "trialing" ? `Sei in prova a 0 € fino al <b>${esc(dataAbb(a.prova_fine))}</b>. Poi ${a.primo ? `${esc(a.primo)} per il primo anno e ${esc(a.prezzo)} all'anno dal secondo` : esc(a.prezzo) + (a.periodo === "anno" ? " all'anno" : " al mese")}, in automatico.` : `Attivo a ${esc(a.prezzo)} ${a.periodo === "anno" ? "all'anno" : "al mese"}. Prossimo rinnovo: <b>${esc(dataAbb(a.periodo_fine))}</b>.`;
   return `<div class="card" id="cAbb"><h1>Abbonamento</h1><p>${riga}</p><div class="row"><button class="btn sm" id="abCarta">Carta e ricevute</button><button class="btn sm" id="abDis">${a.disdetto ? "Riprendi l'abbonamento" : "Disdici"}</button><button class="btn sm" id="abFat">${a.fattura?.richiesta ? "Dati per la fattura" : "Richiedi la fattura"}</button></div>
-    <form id="fFat" class="hidden" style="margin-top:14px"><p class="note">${a.fattura?.richiesta ? "Hai chiesto la fattura: la ricevi per ogni mese pagato. Qui puoi correggere i dati." : "Scrivi i tuoi dati una volta sola: ricevi la fattura di ogni mese pagato."}</p>
+    <form id="fFat" class="hidden" style="margin-top:14px"><p class="note">${a.fattura?.richiesta ? "Hai chiesto la fattura: la ricevi per ogni pagamento. Qui puoi correggere i dati." : "Scrivi i tuoi dati una volta sola: ricevi la fattura per ogni pagamento."}</p>
       <div class="g2"><label>Nome e cognome o ragione sociale<input name="nome" required maxlength="150" value="${esc(a.fattura?.nome ?? "")}"></label><label>Partita IVA<input name="piva" maxlength="20" value="${esc(a.fattura?.piva ?? "")}"></label>
       <label>Codice fiscale<input name="cf" maxlength="20" value="${esc(a.fattura?.cf ?? "")}"></label><label>Codice SDI o PEC<input name="sdi" maxlength="100" value="${esc(a.fattura?.sdi ?? "")}"></label></div>
       <label>Indirizzo completo (via, CAP, comune, provincia)<input name="indirizzo" required maxlength="250" value="${esc(a.fattura?.indirizzo ?? "")}"></label>

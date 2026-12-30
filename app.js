@@ -612,7 +612,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
   const box = $("login"); if (!box || $("regBox")) return;
   // Aura Social non è ancora aperta (decisione di Virginia del 30/12/2026): Meta e TikTok devono completare le verifiche. Per riaprire: true.
   const REGISTRAZIONE_APERTA = false;
-  if (!REGISTRAZIONE_APERTA) { const p = document.createElement("div"); p.id = "regBox"; p.innerHTML = `<hr style="margin:18px 0;border:0;border-top:1px solid rgba(0,0,0,.12)"><p style="margin:0 0 8px"><strong>Non hai un account?</strong> Aura Social è in arrivo.</p><p style="margin:0"><a href="scopri.html">Scopri le versioni disponibili</a></p>`; box.appendChild(p); return; }
+  if (!REGISTRAZIONE_APERTA) { const p = document.createElement("div"); p.id = "regBox"; p.innerHTML = `<hr style="margin:18px 0;border:0;border-top:1px solid rgba(0,0,0,.12)"><p style="margin:0 0 8px"><strong>Usi Aura Commerciali?</strong> <a href="contatti.html">Entra da qui</a></p><p style="margin:0"><a href="commerciali.html">Cos'è Aura Commerciali</a></p>`; box.appendChild(p); return; }
   const reg = document.createElement("div");
   reg.id = "regBox";
   reg.innerHTML = `<hr style="margin:18px 0;border:0;border-top:1px solid rgba(0,0,0,.12)">
@@ -681,7 +681,7 @@ boot().then(async () => { if (NEEDS_PW && (await sb.auth.getSession()).data.sess
 // 2) AuraBase.dopo("nome", funzione, ritardi...) fa eseguire qualcosa a ogni ridisegno della
 //    schermata, senza riscrivere render(). Se un modulo va in errore, gli altri continuano.
 // ---------------------------------------------------------------------------------------------
-const VERSIONE_MODULI = "20261231a";
+const VERSIONE_MODULI = "20261231b";
 const MODULI = [
   "extra.js", "dashboard.js", "plus.js", "theme.js", "stile.js", "tiktok.js",
   "formato.js", "canali.js", "date.js", "testo.js", "agenda.js", "conferma.js",

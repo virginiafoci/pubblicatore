@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://aura.socialmediare.it/scopri.html</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://aura.socialmediare.it/en/scopri.html</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://aura.socialmediare.it/commerciali.html</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://aura.socialmediare.it/en/commerciali.html</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://aura.socialmediare.it/privacy.html</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://aura.socialmediare.it/termini.html</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://aura.socialmediare.it/elimina-account.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://aura.socialmediare.it/commerciali.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://aura.socialmediare.it/en/commerciali.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://aura.socialmediare.it/privacy.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://aura.socialmediare.it/termini.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://aura.socialmediare.it/elimina-account.html</loc><lastmod>2026-12-31</lastmod></url>
 </urlset>
