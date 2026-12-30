@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aura Contatti</title>
-<meta name="description" content="Aura Contatti: clienti, richiami, proposte e preventivi per chi vende.">
+<title>Aura Commerciali</title>
+<meta name="description" content="Aura Commerciali: clienti, richiami, proposte e preventivi per chi vende.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="manifest" href="contatti.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Aura Contatti">
-<script src="lingue.js?v=20261229a"></script>
+<meta name="apple-mobile-web-app-title" content="Aura Commerciali">
+<script src="lingue.js?v=20261230c"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -55,7 +55,7 @@
   .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
   .ciao { margin:4px 6px 12px; font-size:15px; color:var(--muted); } .ciao::first-letter { text-transform:uppercase; }
   @media (min-width:700px) { .card .cal button { aspect-ratio:auto; min-height:56px; } }
-  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
+  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button:last-child { grid-column:1 / -1; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
   .kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:6px; }
   .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
   .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
@@ -90,13 +90,14 @@
 </style>
 </head>
 <body>
-<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Contatti</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
+<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
-// - Entra solo chi è nell'elenco delle persone ammesse (tabella crm_accessi, gestita da Virginia). Nessuna registrazione libera.
+// - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
+// - Ognuno parte vuoto e imposta le sue voci (prodotti, servizi, prezzi, percentuali). Il modello "affissioni" resta solo a chi ce l'ha già.
 // - Ognuno vede solo i propri contatti, preventivi e impostazioni (regole sul database: owner_id = utente e utente ammesso).
 // - Tutto il testo scritto o importato viene mostrato come testo semplice (esc), mai come codice.
 const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
@@ -115,7 +116,7 @@ const STATI = { nuovo: "Nuovo", in_trattativa: "In trattativa", cliente: "Client
 const TIPI = { proposta: "Proposta", acquisto: "Acquisto", chiamata: "Chiamata", visita: "Visita", nota: "Nota" };
 const ESITI = [["Sentito", "chiamata", "Chiamata: sentito", null], ["Non risponde", "chiamata", "Chiamata: non risponde", 1], ["Interessato", "chiamata", "Chiamata: interessato", 7], ["Non interessato", "chiamata", "Chiamata: non interessato", "togli"], ["Visita fatta", "visita", "Visita fatta", null]];
 const mandante = (id) => S.mandanti.find((m) => m.id === id);
-const percDi = (e) => { const c = S.contatti.find((x) => x.id === e.contatto_id); return Number(c?.provvigione ?? mandante(e.mandante_id)?.provvigione ?? S.set?.provvigione ?? 0) || 0; };
+const percDi = (e) => { if (e.provvigione != null) return Number(e.provvigione) || 0; const c = S.contatti.find((x) => x.id === e.contatto_id); return Number(c?.provvigione ?? mandante(e.mandante_id)?.provvigione ?? S.set?.provvigione ?? 0) || 0; };
 const provv = (lista) => lista.reduce((s, e) => s + Number(e.importo || 0) * percDi(e) / 100, 0);
 const mapsVai = (c) => { const a = [c.indirizzo, c.citta].filter(Boolean).join(", "); return a ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a) : ""; };
 const mapsGiro = (lista) => { const a = lista.map((c) => [c.indirizzo, c.citta].filter(Boolean).join(", ")).filter(Boolean).slice(0, 10); if (a.length < 2) return ""; return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a[a.length - 1]) + "&waypoints=" + a.slice(0, -1).map(encodeURIComponent).join("%7C"); };
@@ -132,39 +133,98 @@ function scadenze() {
   return out.sort((x, y) => x.il.localeCompare(y.il));
 }
 const STATI_P = { bozza: "Bozza", inviato: "Inviato", accettato: "Accettato", rifiutato: "Rifiutato" };
+const affissioni = () => S.set?.modello === "affissioni"; // modello di preventivo fatto su misura, non proposto ai nuovi
+const vocaboli = () => affissioni() ? { voce: "Titolo (es. Affissioni Reggio Emilia)", ogg: "es. Affissioni su Reggio Emilia", pag: "es. Rb 30 gg fm sul consumato" } : { voce: "Prodotto o servizio", ogg: "es. Fornitura e installazione", pag: "es. Bonifico a 30 giorni" };
 const S = { tab: "home", acquisti: [], eventi: [], mandanti: [], listino: [], prev: [], filtro: null, mandF: "", impTipo: "clienti", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
 
+sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") setTimeout(nuovaPassword, 0); });
+function nuovaPassword() {
+  S.recupero = true;
+  app.innerHTML = `<div class="card"><h1>Scegli una nuova password</h1><form id="fNp"><label>Nuova password (almeno 8 caratteri)<input name="p" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn p" style="margin-top:14px">Salva</button></form></div>`;
+  $("fNp").onsubmit = async (e) => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: e.target.elements.p.value }); if (error) return toast("Non sono riuscita a salvare la password"); location.replace(location.pathname); };
+}
 async function avvia() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return accesso();
+  if (S.recupero) return;
   $("esci").classList.remove("hidden");
   sb.from("profiles").select("lingua, role, azienda_id").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => { window.AuraLingua?.profilo(p?.lingua ?? null); // lingua scelta nel profilo (27/12/2026)
     // Aura Commerciali + LinkedIn: chi fa parte di un'azienda (o ne è il titolare) ha anche la pagina per proporre i post
     if (p && (p.azienda_id || ["titolare", "admin"].includes(p.role)) && !$("vaiLi")) { const b = document.createElement("button"); b.id = "vaiLi"; b.textContent = "LinkedIn"; b.onclick = () => { location.href = "linkedin.html"; }; $("esci").before(b); } }, () => null);
+  await tornaDalPagamento();
   const { data: ok, error } = await sb.rpc("crm_ammesso");
-  if (error || ok !== true) { app.innerHTML = `<div class="card"><h1>Accesso non abilitato</h1><p class="note">Aura Contatti è in prova e si apre solo alle persone abilitate. Per chiedere l'accesso scrivi a Virginia.</p></div>`; return; }
+  const st = await abb("stato"); S.abb = st.abbonamento ?? null; S.piano = st;
+  if (error || ok !== true) return attivazione();
+  if (new URLSearchParams(location.search).has("abbonamento")) { S.tab = "impostazioni"; history.replaceState(null, "", location.pathname); }
   await carica(); disegna();
   pushStato().then(() => { if (!S.aperto && (S.tab === "home" || S.tab === "impostazioni")) disegna(); });
 }
+// ---------- abbonamento: carta sulla pagina di Stripe, qui solo lo stato ----------
+const nellApp = () => !!window.Capacitor?.isNativePlatform?.(); // nell'app degli store niente acquisti
+async function abb(azione, altro = {}) {
+  try { const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(window.CONFIG.SUPABASE_URL + "/functions/v1/abbonamento", { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY, Authorization: "Bearer " + (session?.access_token ?? window.CONFIG.SUPABASE_ANON_KEY) }, body: JSON.stringify({ azione, ...altro }) });
+    return await r.json(); } catch (_) { return { error: "Connessione assente: riprova" }; }
+}
+async function tornaDalPagamento() {
+  const q = new URLSearchParams(location.search), id = q.get("abbonato"); if (!id && !q.has("annullato")) return;
+  history.replaceState(null, "", location.pathname);
+  if (!id) return toast("Non hai registrato la carta: non è stato addebitato nulla");
+  app.innerHTML = `<div class="card"><p class="note">Attivo il tuo spazio…</p></div>`;
+  for (let i = 0; i < 4; i++) { const r = await abb("conferma", { sessione: id }); if (r.abbonamento?.attivo) return toast("Tutto pronto: benvenuto in Aura Commerciali"); await new Promise((ok) => setTimeout(ok, 1500)); }
+  toast("La conferma sta arrivando: ricarica tra un minuto");
+}
+const dataAbb = (d) => new Date(d).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+function attivazione() {
+  $("nuovo").classList.add("hidden");
+  const P = S.piano ?? {}, a = S.abb, prova = !a?.prova_usata;
+  if (!P.pronto || nellApp()) { app.innerHTML = `<div class="card"><h1>Accesso da attivare</h1><p class="note">Questo account non ha ancora Aura Commerciali. Per attivarlo scrivi a <a href="mailto:virginia.foci@socialmediare.it">virginia.foci@socialmediare.it</a>.</p></div>`; return; }
+  const dal = dataAbb(Date.now() + P.giorni * 864e5);
+  app.innerHTML = `<div class="card"><h1>${prova ? "Inizia i tuoi 14 giorni a 0 €" : "Riattiva Aura Commerciali"}</h1>
+    ${prova ? `<p><b>Oggi paghi 0 €.</b> Per iniziare serve una carta. Dal ${esc(dal)} l'abbonamento parte in automatico a ${esc(P.prezzo)} al mese.</p>
+    <p class="note">Due giorni prima ti mandiamo una mail per ricordartelo. Se disdici entro quella data non paghi nulla: lo fai da Impostazioni, con un tasto.</p>` : `<p>${esc(P.prezzo)} al mese, con rinnovo automatico. Puoi disdire quando vuoi. I tuoi dati sono ancora qui.</p>`}
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:12px 0"><input type="checkbox" id="abOk" style="width:auto;margin-top:3px"><span>Accetto le <a href="termini.html" target="_blank" rel="noopener">condizioni d'uso</a> e il rinnovo automatico a ${esc(P.prezzo)} al mese${prova ? " dopo la prova" : ""}</span></label>
+    <button class="btn p" id="abVai">${prova ? "Registra la carta e inizia" : "Vai al pagamento"}</button>
+    <p class="note" style="margin:12px 0 0">La carta la inserisci sulla pagina sicura di Stripe. Aura non vede e non conserva il numero.</p></div>`;
+  $("abVai").onclick = async () => { if (!$("abOk").checked) return toast("Per continuare accetta le condizioni"); $("abVai").disabled = true; const r = await abb("inizia", { condizioni: true }); if (r.url && r.url.startsWith("https://checkout.stripe.com/")) { location.href = r.url; return; } $("abVai").disabled = false; toast(r.error || "Riprova tra poco"); };
+}
+function cartaAbbonamento() {
+  const a = S.abb; if (!a?.attivo) return "";
+  const riga = a.stato === "past_due" ? `<b>L'ultimo pagamento non è riuscito.</b> Aggiorna la carta per non perdere l'accesso.`
+    : a.disdetto ? `Hai disdetto. Puoi usare Aura fino al <b>${esc(dataAbb(a.periodo_fine))}</b>, poi non paghi altro.`
+    : a.stato === "trialing" ? `Sei in prova a 0 € fino al <b>${esc(dataAbb(a.prova_fine))}</b>. Poi ${esc(a.prezzo)} al mese, in automatico.` : `Attivo a ${esc(a.prezzo)} al mese. Prossimo rinnovo: <b>${esc(dataAbb(a.periodo_fine))}</b>.`;
+  return `<div class="card" id="cAbb"><h1>Abbonamento</h1><p>${riga}</p><div class="row"><button class="btn sm" id="abCarta">Carta e ricevute</button><button class="btn sm" id="abDis">${a.disdetto ? "Riprendi l'abbonamento" : "Disdici"}</button></div></div>`;
+}
+function attivaAbbonamento() {
+  if (!$("cAbb")) return;
+  $("abCarta").onclick = async () => { const r = await abb("carta"); if (r.url && r.url.startsWith("https://billing.stripe.com/")) location.href = r.url; else toast(r.error || "Riprova tra poco"); };
+  $("abDis").onclick = async () => { const via = !S.abb.disdetto; if (via && !confirm(`Disdici l'abbonamento? Puoi usare Aura fino al ${dataAbb(S.abb.periodo_fine)}, poi non paghi altro.`)) return;
+    const r = await abb(via ? "disdici" : "riprendi"); if (r.error) return toast(r.error); S.abb = r.abbonamento; toast(via ? "Abbonamento disdetto" : "Abbonamento ripreso"); disegna(); };
+}
 $("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
-function accesso(registra = false) {
+async function accesso(registra = new URLSearchParams(location.search).has("registrati")) {
   $("nuovo").classList.add("hidden");
-  app.innerHTML = `<div class="card"><h1>${registra ? "Crea il tuo accesso" : "Accedi"}</h1>
-    <p class="note">${registra ? "Usa l'indirizzo email con cui sei stata abilitata. Aura Contatti è in prova: l'accesso è personale e non si può cedere." : "Clienti, richiami, proposte e preventivi. Li vedi solo tu."}</p>
+  const P = registra ? await abb("pronto") : {}, libero = !!P.pronto && !nellApp();
+  app.innerHTML = `<div class="card"><h1>${registra ? "Crea il tuo account" : "Accedi"}</h1>
+    <p class="note">${registra ? (libero ? `14 giorni a 0 €, poi ${esc(P.prezzo)} al mese. Dopo l'account ti chiediamo la carta; due giorni prima dell'addebito ti avvisiamo per mail.` : "Usa l'indirizzo email che è stato abilitato.") : "Clienti, richiami, proposte e preventivi. Li vedi solo tu."}</p>
     <form id="fAcc"><label>Email<input name="email" type="email" autocomplete="username" required></label>
-    <label>Password<input name="password" type="password" autocomplete="${registra ? "new-password" : "current-password"}" minlength="8" required></label>
-    <div class="row" style="margin-top:14px"><button class="btn p">${registra ? "Crea accesso" : "Entra"}</button>
-    <button type="button" class="btn" id="cambia">${registra ? "Ho già un accesso" : "È la prima volta"}</button></div></form></div>`;
+    <label>Password${registra ? " (almeno 8 caratteri)" : ""}<input name="password" type="password" autocomplete="${registra ? "new-password" : "current-password"}" ${registra ? 'minlength="8"' : ""} required></label>
+    ${registra ? `<p class="note" style="margin:10px 0 0">Creando l'account accetti le <a href="termini.html" target="_blank" rel="noopener">condizioni d'uso</a> e dichiari di aver letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a>.</p>` : ""}
+    <div class="row" style="margin-top:14px"><button class="btn p">${registra ? "Crea account" : "Entra"}</button>
+    <button type="button" class="btn" id="cambia">${registra ? "Ho già un account" : "È la prima volta"}</button></div>${registra ? "" : `<p style="margin:14px 0 0"><button type="button" id="persa" style="border:0;background:none;padding:0;color:var(--blu);font:inherit;cursor:pointer">Password dimenticata?</button></p>`}</form></div>`;
+  if ($("persa")) $("persa").onclick = async () => { const em = $("fAcc").elements.email.value.trim(); if (!em) return toast("Scrivi prima la tua email"); await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); toast("Se l'indirizzo è registrato, ti arriva una mail per cambiare password"); };
   $("cambia").onclick = () => accesso(!registra);
   $("fAcc").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const email = f.email.trim().toLowerCase();
-    if (registra) {
+    if (registra && !libero) {
       const { data: puo } = await sb.rpc("crm_puo_registrarsi", { p_email: email });
-      if (puo !== true) return toast("Questa email non è abilitata. Chiedi l'accesso a Virginia.");
+      if (puo !== true) return toast("Questa email non è ancora abilitata");
     }
-    const r = registra ? await sb.auth.signUp({ email, password: f.password, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password: f.password });
+    const r = registra ? await sb.auth.signUp({ email, password: f.password, options: { data: { registrazione: "pubblica", versione: "commerciali" }, emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email, password: f.password });
     if (r.error) return toast(registra ? "Non sono riuscita a creare l'accesso: controlla email e password" : "Email o password non corrette");
+    if (registra && !r.data.session && r.data.user && !r.data.user.identities?.length) return toast("Questa email ha già un account: premi “Ho già un account”");
+    if (registra && r.data.session) history.replaceState(null, "", location.pathname);
     if (!r.data.session) return toast("Ti ho mandato una mail: conferma l'indirizzo e poi entra");
     location.reload();
   };
@@ -180,7 +240,7 @@ async function carica() {
   S.contatti = tutti;
   let ev = [];
   for (let da = 0; da < 60000; da += 1000) {
-    const { data, error } = await sb.from("crm_eventi").select("contatto_id,data,importo,descrizione,tipo,mandante_id").order("data").range(da, da + 999);
+    const { data, error } = await sb.from("crm_eventi").select("contatto_id,data,importo,descrizione,tipo,mandante_id,provvigione").order("data").range(da, da + 999);
     if (error) break; ev = ev.concat(data ?? []); if (!data || data.length < 1000) break;
   }
   S.eventi = ev; S.acquisti = ev.filter((e) => e.tipo === "acquisto");
@@ -216,11 +276,12 @@ const riga = (c, conStato, pill) => `<div class="it"><button class="apri" data-i
   ${pill ?? (c._app ? pillApp(c) : conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c))}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
 
 function barra(n) {
-  const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
+  const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["listino", "Listino"], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
   return `<div class="tabs">${t.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
 }
 function attiva() {
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; S.nuovoForm = false; S.perPrev = false; disegna(); });
+  app.querySelectorAll("[data-passo]").forEach((b) => b.onclick = () => { S.tab = b.dataset.passo; disegna(); scrollTo(0, 0); });
   app.querySelectorAll(".apri[data-id]").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
 }
 
@@ -233,6 +294,7 @@ function disegna() {
   if (S.nuovoForm) return formNuovo(ora.length);
   if (S.tab === "home") return home(ora, rich);
   if (S.tab === "calendario") return calendario(ora.length, rich);
+  if (S.tab === "listino") return listino(ora.length);
   if (S.tab === "importa") return importa(ora.length);
   if (S.tab === "impostazioni") return impostazioni(ora.length);
   if (S.tab === "richiami") {
@@ -354,7 +416,8 @@ function home(ora, rich) {
   const cal = celleMese(rich);
   app.innerHTML = barra(ora.length) + `
     <p class="ciao">${esc(dataLunga(o))}</p>
-    ${appBox(false)}
+    ${S.abb?.stato === "past_due" ? `<div class="card" style="margin-bottom:12px"><b>L'ultimo pagamento non è riuscito.</b><p class="note" style="margin:4px 0 8px">Aggiorna la carta per non perdere l'accesso.</p><button class="btn sm p" data-passo="impostazioni">Aggiorna</button></div>` : ""}
+    ${primiPassi()}${appBox(false)}
     <div class="row" style="margin:0 0 12px"><button class="btn p" id="hPrev" style="flex:1">+ Crea un preventivo</button></div>
     ${(() => { const ap = S.contatti.filter((c) => c.app_il && c.app_il >= o).sort((a, b) => (a.app_il + (a.app_ora || "")).localeCompare(b.app_il + (b.app_ora || ""))).slice(0, 6); return ap.length ? `<h2>Prossimi appuntamenti</h2>${ap.map((c) => riga({ ...c, _app: true })).join("")}` : ""; })()}
     <div class="kpi">
@@ -470,6 +533,7 @@ async function scheda(id) {
       <form id="fEv"><div class="g2"><label>Cosa<select name="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
         <label>Data<input name="data" type="date" value="${oggi()}" required></label></div>
         ${selMand("mandante_id", null)}
+        ${S.listino.length ? `<label>Dal listino (facoltativo)<select id="evList"><option value="">scegli una voce…</option>${optListino()}</select></label>` : ""}
         <label>Descrizione<textarea name="descrizione" required placeholder="Cosa hai proposto, cosa ha comprato, cosa vi siete detti…"></textarea></label>
         <label>Importo in euro (facoltativo)<input name="importo" inputmode="decimal" placeholder="es. 1200"></label>
         <div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi</button></div></form>
@@ -508,10 +572,11 @@ async function scheda(id) {
     if (Object.keys(campi).length) return salva(campi, msg);
     toast(msg); scheda(id);
   });
+  if ($("evList")) $("evList").onchange = (e) => { const l = S.listino.find((x) => x.id === e.target.value), F = $("fEv").elements; if (!l) return; F.descrizione.value = l.servizio; if (Number(l.prezzo) > 0) F.importo.value = String(l.prezzo).replace(".", ","); if (F.mandante_id && l.mandante_id) F.mandante_id.value = l.mandante_id; };
   $("fEv").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const imp = num(f.importo);
     if (Number.isNaN(imp)) return toast("L'importo non è un numero");
-    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: f.tipo, data: f.data, descrizione: f.descrizione.trim().slice(0, 4000), importo: imp, mandante_id: f.mandante_id || null });
+    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: f.tipo, data: f.data, descrizione: f.descrizione.trim().slice(0, 4000), importo: imp, mandante_id: f.mandante_id || null, provvigione: S.listino.find((x) => x.id === $("evList")?.value)?.provvigione ?? null });
     if (error) return toast("Non sono riuscita ad aggiungere");
     await avanzaStato(c, f.tipo); toast("Aggiunto"); scheda(id);
   };
@@ -531,7 +596,7 @@ async function scheda(id) {
     const { error } = await sb.from("crm_preventivi").update({ stato: s.value }).eq("id", s.dataset.pst);
     if (error) return toast("Non sono riuscita a salvare"); pr.stato = s.value;
     if (s.value === "accettato" && !pr.acquisto_id && confirm(`Preventivo accettato. Segno anche l'acquisto di ${euro(pr.imponibile)} nello storico del cliente?`)) {
-      const { data: ev1, error: e1 } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: "acquisto", data: oggi(), descrizione: `Ordine dal preventivo n. ${pr.numero}${pr.oggetto ? ": " + pr.oggetto : ""}`, importo: pr.imponibile, mandante_id: pr.mandante_id || null }).select("id").single();
+      const { data: ev1, error: e1 } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: "acquisto", data: oggi(), descrizione: `Ordine dal preventivo n. ${pr.numero}${pr.oggetto ? ": " + pr.oggetto : ""}`, importo: pr.imponibile, mandante_id: pr.mandante_id || null, provvigione: provvVoci(pr, c) }).select("id").single();
       if (e1) return toast("Stato aggiornato, ma non sono riuscita a segnare l'acquisto");
       await sb.from("crm_preventivi").update({ acquisto_id: ev1.id }).eq("id", pr.id); await avanzaStato(c, "acquisto"); toast("Acquisto segnato nello storico"); return scheda(id);
     }
@@ -545,6 +610,8 @@ async function avanzaStato(c, tipo) {
 }
 
 // ---------- preventivi ----------
+const optListino = () => { const op = (l) => `<option value="${l.id}">${esc(l.servizio)}${l.descrizione && affissioni() ? " · " + esc(l.descrizione.replace(/\s+/g, " ").slice(0, 60)) : ""}${Number(l.prezzo) > 0 ? " (" + esc(euro(l.prezzo) + (l.unita ? " / " + l.unita : "")) + ")" : ""}</option>`, cat = [...new Set(S.listino.map((l) => l.categoria).filter(Boolean))].sort();
+  return cat.map((c) => `<optgroup label="${esc(c)}">${S.listino.filter((l) => l.categoria === c).map(op).join("")}</optgroup>`).join("") + S.listino.filter((l) => !l.categoria).map(op).join(""); };
 async function leggiSet() {
   if (S.set) return S.set;
   const { data } = await sb.from("crm_impostazioni").select("*").maybeSingle();
@@ -554,21 +621,21 @@ async function leggiSet() {
 async function formPreventivo(c) {
   const set = await leggiSet(), box = $("pForm");
   const { data: ult } = await sb.from("crm_preventivi").select("pagamento").order("created_at", { ascending: false }).limit(1); const ultPag = PAG[ult?.[0]?.pagamento] ?? ult?.[0]?.pagamento ?? "";
-  const rigaVoce = () => `<div class="voce"><input placeholder="Titolo (es. Affissioni Reggio Emilia)" data-v="s" maxlength="120"><textarea placeholder="Descrizione come la scrivi al cliente, prezzo compreso" data-v="d" maxlength="3000"></textarea><input placeholder="Importo € per il totale (facoltativo)" inputmode="decimal" data-v="p"><button type="button" class="del" data-vdel title="Togli riga" aria-label="Togli riga">✕</button></div>`;
+  const rigaVoce = () => `<div class="voce"><input placeholder="${esc(vocaboli().voce)}" data-v="s" maxlength="120"><textarea placeholder="${affissioni() ? "Descrizione come la scrivi al cliente, prezzo compreso" : "Descrizione (facoltativa)"}" data-v="d" maxlength="3000"></textarea>${affissioni() ? "" : `<input placeholder="Quantità" inputmode="decimal" data-v="q" value="1" aria-label="Quantità" style="grid-column:1 / -1">`}<input placeholder="${affissioni() ? "Importo € per il totale (facoltativo)" : "Prezzo unitario €"}" inputmode="decimal" data-v="p"><button type="button" class="del" data-vdel title="Togli riga" aria-label="Togli riga">✕</button></div>`;
   box.innerHTML = `<form id="fPrev" style="margin-top:14px;border-top:1px solid var(--line);padding-top:6px">
     ${!set.intestazione ? `<p class="note">Nel preventivo manca la tua intestazione: la aggiungi una volta sola in “Impostazioni”.</p>` : ""}
-    <label>Titolo del preventivo<input name="oggetto" placeholder="es. Affissioni su Reggio Emilia" maxlength="200"></label>
-    <label>Arco temporale<input name="arco" placeholder="es. Anno ${oggi().slice(0, 4)}, oppure dal 1 al 15 marzo" maxlength="200"></label>
+    <label>Titolo del preventivo<input name="oggetto" placeholder="${esc(vocaboli().ogg)}" maxlength="200"></label>
+    <label>${affissioni() ? "Arco temporale" : "Periodo o consegna (facoltativo)"}<input name="arco" placeholder="es. Anno ${oggi().slice(0, 4)}, oppure dal 1 al 15 marzo" maxlength="200"></label>
     ${selMand("mandante_id", null)}
-    ${S.listino.length ? `<label>Aggiungi dal listino<select id="dalListino"><option value="">scegli una voce…</option>${S.listino.map((l) => `<option value="${l.id}">${esc(l.servizio)}${l.descrizione ? " · " + esc(l.descrizione.replace(/\s+/g, " ").slice(0, 60)) : ""}${Number(l.prezzo) > 0 ? " (" + esc(euro(l.prezzo)) + ")" : ""}</option>`).join("")}</select></label>` : ""}
+    ${S.listino.length ? `<label>Aggiungi dal listino<select id="dalListino"><option value="">scegli una voce…</option>${optListino()}</select></label>` : ""}
     <label>Prestazioni (un riquadro per voce: il testo lo puoi cambiare come vuoi)</label><div id="voci">${rigaVoce()}</div><button type="button" class="btn sm" id="vPiu">+ Aggiungi voce</button>
     <div class="g2"><label>IVA %<input name="iva" inputmode="decimal" value="${esc(String(set.iva ?? 22).replace(".", ","))}"></label><label>Data<input name="data" type="date" value="${oggi()}" required></label></div>
-    <div class="g2"><label>Pagamento<input name="pagamento" list="pagList" maxlength="200" value="${esc(ultPag)}" placeholder="es. Rb 30 gg fm sul consumato"><datalist id="pagList"><option value="Rb 30 gg fm sul consumato"><option value="Rimessa diretta"><option value="Bonifico bancario"><option value="Ricevuta bancaria 30 gg fm"></datalist></label>
+    <div class="g2"><label>Pagamento<input name="pagamento" list="pagList" maxlength="200" value="${esc(ultPag)}" placeholder="${esc(vocaboli().pag)}"><datalist id="pagList">${affissioni() ? `<option value="Rb 30 gg fm sul consumato">` : ""}<option value="Rimessa diretta"><option value="Bonifico bancario"><option value="Ricevuta bancaria 30 gg fm"></datalist></label>
     <label>Validità offerta<input name="validita" maxlength="200" value="${esc((set.validita_giorni || 30) + " giorni")}"></label></div>
     <label>Note per il cliente (facoltative)<textarea name="note"></textarea></label>
     <div class="tot" style="margin-top:10px"><div><b id="tImp">0,00 €</b><span>corrispettivo (IVA esclusa)</span></div><div><b id="tTot">0,00 €</b><span>totale con IVA</span></div></div>
     <div class="row" style="margin-top:12px"><button class="btn p sm">Genera preventivo in Word</button><button type="button" class="btn sm" id="pAnnulla">Annulla</button></div></form>`;
-  const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0, ...(r.dataset.foto ? { foto: r.dataset.foto } : {}) })).filter((v) => v.servizio || v.descrizione);
+  const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: r.querySelector('[data-v="q"]') ? num(r.querySelector('[data-v="q"]').value) ?? 1 : 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0, ...(r.dataset.unita ? { unita: r.dataset.unita } : {}), ...(r.dataset.provv ? { provvigione: Number(r.dataset.provv) } : {}), ...(r.dataset.foto ? { foto: r.dataset.foto } : {}) })).filter((v) => v.servizio || v.descrizione);
   const mettiFoto = (r, f) => { r.querySelector("[data-vf]")?.remove(); if (!fotoOk(f)) { delete r.dataset.foto; return; } r.dataset.foto = f; r.insertAdjacentHTML("beforeend", `<div data-vf style="grid-column:1 / -1;display:flex;align-items:center;gap:10px"><img src="${esc(f)}" alt="Foto della voce" style="height:64px;border-radius:8px"><span class="note" style="margin:0">Questa foto esce di fianco alla voce.</span><button type="button" class="btn sm" data-vfdel>Togli foto</button></div>`); };
   const calcola = () => { const iva = num(box.querySelector('[name=iva]').value) ?? 0; const imp = voci().reduce((s, v) => s + (Number.isFinite(v.quantita * v.prezzo) ? v.quantita * v.prezzo : 0), 0); $("tImp").textContent = euro(imp); $("tTot").textContent = euro(imp * (1 + (Number.isFinite(iva) ? iva : 0) / 100)); return { imp, iva }; };
   box.oninput = calcola;
@@ -577,15 +644,16 @@ async function formPreventivo(c) {
   if ($("dalListino")) $("dalListino").onchange = (e) => { const l = S.listino.find((x) => x.id === e.target.value); e.target.value = ""; if (!l) return;
     let r = [...box.querySelectorAll(".voce")].find((x) => !x.querySelector('[data-v="s"]').value && !x.querySelector('[data-v="d"]').value && !x.querySelector('[data-v="p"]').value);
     if (!r) { $("voci").insertAdjacentHTML("beforeend", rigaVoce()); r = $("voci").lastElementChild; }
-    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = Number(l.prezzo) > 0 ? String(l.prezzo).replace(".", ",") : ""; mettiFoto(r, l.foto); calcola(); };
+    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = Number(l.prezzo) > 0 ? String(l.prezzo).replace(".", ",") : ""; r.dataset.unita = l.unita ?? ""; r.dataset.provv = l.provvigione ?? ""; mettiFoto(r, l.foto); calcola(); };
   $("pAnnulla").onclick = () => { box.innerHTML = ""; };
   $("fPrev").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), v = voci(), { imp, iva } = calcola();
     if (!v.length) return toast("Aggiungi almeno una voce");
     if (v.some((x) => !Number.isFinite(x.quantita) || !Number.isFinite(x.prezzo)) || !Number.isFinite(iva)) return toast("Controlla importi e IVA: devono essere numeri");
     const anno = f.data.slice(0, 4);
-    const { count } = await sb.from("crm_preventivi").select("id", { count: "exact", head: true }).gte("data", anno + "-01-01").lte("data", anno + "-12-31");
-    const riga = { contatto_id: c.id, numero: `${anno}/${String((count || 0) + 1).padStart(3, "0")}`, data: f.data, oggetto: f.oggetto.trim() || null, voci: v, iva, imponibile: Math.round(imp * 100) / 100, totale: Math.round(imp * (1 + iva / 100) * 100) / 100, note: f.note.trim() || null, pagamento: f.pagamento.trim() || null, arco: f.arco.trim() || null, validita: f.validita.trim() || null, mandante_id: f.mandante_id || null };
+    const { data: usati } = await sb.from("crm_preventivi").select("numero").like("numero", anno + "/%").order("numero", { ascending: false }).limit(1000);
+    const prossimo = Math.max(0, ...(usati ?? []).map((x) => parseInt(String(x.numero).split("/")[1], 10) || 0)) + 1; // dal più alto: eliminando un preventivo il numero non si ripete
+    const riga = { contatto_id: c.id, numero: `${anno}/${String(prossimo).padStart(3, "0")}`, data: f.data, oggetto: f.oggetto.trim() || null, voci: v, iva, imponibile: Math.round(imp * 100) / 100, totale: Math.round(imp * (1 + iva / 100) * 100) / 100, note: f.note.trim() || null, pagamento: f.pagamento.trim() || null, arco: f.arco.trim() || null, validita: f.validita.trim() || null, mandante_id: f.mandante_id || null };
     const { data: p, error } = await sb.from("crm_preventivi").insert(riga).select().single();
     if (error) return toast("Non sono riuscita a salvare il preventivo");
     await sb.from("crm_eventi").insert({ contatto_id: c.id, tipo: "proposta", data: f.data, descrizione: `Preventivo n. ${p.numero}${p.oggetto ? ": " + p.oggetto : ""}`, importo: p.imponibile, mandante_id: p.mandante_id || null });
@@ -593,6 +661,9 @@ async function formPreventivo(c) {
     await scaricaWord(p, c); scheda(c.id);
   };
 }
+// provvigione media della vendita, dalle percentuali delle singole voci; se nessuna voce ne ha una, vale la regola di sempre
+const provvVoci = (p, c) => { const v = (p.voci ?? []).map((x) => ({ i: Number(x.quantita || 1) * Number(x.prezzo || 0), p: x.provvigione })), tot = v.reduce((s, x) => s + x.i, 0); if (!tot || !v.some((x) => x.p != null)) return null;
+  const solita = percDi({ contatto_id: c.id, mandante_id: p.mandante_id }); return Math.round(v.reduce((s, x) => s + x.i * (x.p ?? solita), 0) / tot * 10000) / 10000; };
 const fiscali = (c) => { const df = String(c.dati_fiscali ?? ""), pesca = (re) => (df.match(re) || [])[1]?.trim() || ""; const sp = pesca(/(?:SDI|PEC)[^:\s]*[:\s]*([^\s·]+)/i), pec = /@/.test(sp) ? sp : "";
   return { piva: pesca(/P\.?\s?IVA[:\s]*([A-Z]{0,2}\d{8,13})/i), cf: pesca(/C\.?\s?F\.?[:\s]*([A-Z0-9]{11,16})/i), pec, sdi: pec ? "" : sp }; };
 // Preventivo sul modello "tabella": titolo, oggetto, arco temporale, prestazioni, corrispettivo, pagamento, validità, saluti ed estremi per la fatturazione.
@@ -603,18 +674,19 @@ const fotoOk = (f) => typeof f === "string" && /^data:image\/(jpeg|png);base64,/
 const fotoDaFile = (file) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, 560 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("foto")); }; im.src = u; });
 const righeDi = (s) => String(s ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 function datiPrev(p, c, set) {
-  const fx = fiscali(c), imp = Number(p.imponibile || 0); let prima = null;
+  const std = set.modello !== "affissioni"; const fx = fiscali(c), imp = Number(p.imponibile || 0); let prima = null;
   const voci = (p.voci ?? []).map((v) => { const tit = String(v.servizio || "").trim(), mostra = tit && tit.toLowerCase() !== prima; if (tit) prima = tit.toLowerCase(); const tot = Number(v.quantita || 1) * Number(v.prezzo || 0);
-    return { titolo: mostra ? tit.toUpperCase() : "", righe: righeDi(v.descrizione), importo: tot > 0 ? "€ " + soldi(tot) : "", foto: fotoOk(v.foto) }; });
+    return { titolo: mostra ? tit.toUpperCase() : "", righe: [...righeDi(v.descrizione), ...(std && Number(v.quantita || 1) !== 1 ? [`${String(v.quantita).replace(".", ",")}${v.unita ? " " + v.unita : ""} x € ${soldi(v.prezzo)}`] : [])], importo: tot > 0 ? "€ " + soldi(tot) : "", foto: fotoOk(v.foto) }; });
   return { titolo: String(p.oggetto || set.titolo_doc || "Preventivo").toUpperCase(), oggetto: "Preventivo del " + new Date(p.data + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
-    arco: p.arco || "", voci, perc: Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 }), corr: imp > 0 ? `€ ${soldi(imp)} + IVA` : "",
-    pagamento: PAG[p.pagamento] ?? p.pagamento ?? "", validita: p.validita ?? `${set.validita_giorni || 30} giorni`, note: righeDi(p.note), clausole: righeDi(set.note_finali),
+    arco: p.arco || "", voci, perc: Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 }), corr: imp > 0 ? `€ ${soldi(imp)}${std && !Number(p.iva) ? "" : " + IVA"}` : "", std, tot: std && Number(p.iva) > 0 && imp > 0 ? "€ " + soldi(p.totale) : "",
+    pagamento: [PAG[p.pagamento] ?? p.pagamento ?? "", std ? set.banca : ""].filter(Boolean).join("\n"), validita: p.validita ?? `${set.validita_giorni || 30} giorni`, note: righeDi(p.note), clausole: righeDi(set.note_finali),
     cliente: [c.azienda || c.nome, c.azienda && c.nome !== c.azienda ? "c.a. " + c.nome : "", [c.indirizzo, c.citta].filter(Boolean).join(" - ")].filter(Boolean),
     firma: [set.produttore, ...righeDi(set.dati)].filter(Boolean),
-    estremi: [["RAGIONE SOCIALE", c.azienda || ""], ["Via Sede legale", c.indirizzo || ""], ["Cap - Città - provincia", c.citta || ""], ["Partita Iva e codice fiscale", [fx.piva, fx.cf].filter(Boolean).join(" - ")], ["IBAN completo", ""], ["Indirizzo PEC", fx.pec || ""]],
+    estremi: std ? [] : [["RAGIONE SOCIALE", c.azienda || ""], ["Via Sede legale", c.indirizzo || ""], ["Cap - Città - provincia", c.citta || ""], ["Partita Iva e codice fiscale", [fx.piva, fx.cf].filter(Boolean).join(" - ")], ["IBAN completo", ""], ["Indirizzo PEC", fx.pec || ""]],
     conFoto: voci.some((v) => v.foto),
     file: `Preventivo ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}` };
 }
+const etCorr = (X) => X.std && X.perc === "0" ? "CORRISPETTIVO" : `CORRISPETTIVO\n(IVA esclusa al ${X.perc} %)`;
 const logoImg = (src) => new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = src; });
 async function scaricaPdf(p, c) {
   if (!p) return;
@@ -636,18 +708,19 @@ async function scaricaPdf(p, c) {
   for (const v of X.voci) if (v.foto) { try { const im = await logoImg(v.foto), w = wF - 3, h = Math.min(40, w * im.height / im.width); v.fw = h * im.width / im.height; v.fh = h; } catch (_) { v.foto = null; } }
   const corpo = [[{ content: pul(X.titolo), colSpan: 3, styles: { halign: "center", ...g } }],
     [{ content: "OGGETTO", styles: g }, { content: pul(X.oggetto), colSpan: 2, styles: g }],
-    [{ content: "ARCO TEMPORALE", styles: g }, { content: pul(X.arco), colSpan: 2, styles: g }],
+    ...(X.std && !X.arco ? [] : [[{ content: X.std ? "PERIODO" : "ARCO TEMPORALE", styles: g }, { content: pul(X.arco), colSpan: 2, styles: g }]]),
     ...X.voci.flatMap((v, i) => { const lw = (ult) => ({ top: 0, bottom: ult && i === n - 1 ? fine : 0, left: fine, right: fine }), righe = [];
       if (v.titolo) righe.push([{ content: pul(v.titolo), styles: { halign: "center", ...g, lineWidth: lw(false), cellPadding: { top: i ? 4 : 2, bottom: 1, left: 2, right: 2 } } }, { content: "", styles: { lineWidth: lw(false) } }]);
       righe.push([{ content: pul(v.righe.join("\n")), styles: { ...g, lineWidth: lw(true), cellPadding: { top: 1.5, bottom: i === n - 1 ? 5 : 2.5, left: 2, right: 2 } } }, { content: pul(v.importo), foto: v.foto ? v : null, styles: { halign: "right", lineWidth: lw(true), minCellHeight: v.foto ? v.fh + (v.importo ? 9 : 4) : 0 } }]);
       return righe; }),
-    [{ content: `CORRISPETTIVO\n(IVA esclusa al ${X.perc} %)`, styles: g }, { content: pul(X.corr), styles: g }, ""],
+    [{ content: etCorr(X), styles: g }, { content: pul(X.corr), styles: g }, ""],
+    ...(X.tot ? [[{ content: "TOTALE CON IVA", styles: g }, { content: pul(X.tot), styles: g }, ""]] : []),
     [{ content: "PAGAMENTO", styles: g }, { content: pul(X.pagamento), colSpan: 2 }],
     [{ content: "VALIDITA' OFFERTA", styles: g }, { content: pul(X.validita), colSpan: 2 }],
     ...(X.note.length ? [[{ content: "NOTE", styles: g }, { content: pul(X.note.join("\n")), colSpan: 2 }]] : [])];
   // la cella "PRESTAZIONI" copre tutte le righe delle voci
-  const iPrest = 3, quante = corpo.length - iPrest - 3 - (X.note.length ? 1 : 0);
-  corpo[iPrest].unshift({ content: "PRESTAZIONI", rowSpan: quante, styles: { ...g, valign: "top" } });
+  const iPrest = X.std && !X.arco ? 2 : 3, quante = corpo.length - iPrest - 3 - (X.note.length ? 1 : 0) - (X.tot ? 1 : 0);
+  corpo[iPrest].unshift({ content: X.std ? "COSA COMPRENDE" : "PRESTAZIONI", rowSpan: quante, styles: { ...g, valign: "top" } });
   d.autoTable({ startY: y, margin: { left: L, right: 210 - R, bottom: 18 }, theme: "grid", rowPageBreak: "avoid", styles: { font: F, fontSize: 9.5, textColor: 20, lineColor: 20, lineWidth: fine, cellPadding: 1.6, valign: "top", overflow: "linebreak" },
     columnStyles: { 0: { cellWidth: X.conFoto ? 40 : 46 }, 2: { cellWidth: wF } }, body: corpo,
     didDrawCell: (h) => { const v = h.cell.raw?.foto; if (!v || h.section !== "body") return; try { d.addImage(v.foto, /png/.test(v.foto.slice(0, 20)) ? "PNG" : "JPEG", h.cell.x + (h.cell.width - v.fw) / 2, h.cell.y + (v.importo ? 7 : 1.5), v.fw, v.fh, undefined, "FAST"); } catch (_) {} } });
@@ -655,10 +728,10 @@ async function scaricaPdf(p, c) {
   const spazio = (h) => { if (y + h > 280) { d.addPage(); y = 22; } };
   X.clausole.forEach((r) => { d.setFont(F, "normal"); d.setFontSize(8); const l = d.splitTextToSize(pul(r), R - L); spazio(l.length * 3.6); t(l, L, y, { size: 8 }); y += l.length * 3.6; });
   spazio(8 + X.firma.length * 5); y += 6; t("Cordiali saluti:", L + 2, y, { b: true }); y += 5; X.firma.forEach((r) => { t(r, L + 3, y); y += 4.8; });
-  spazio(16 + X.estremi.length * 11); y = Math.max(y + 14, d.getNumberOfPages() === 1 && y < 200 ? 200 : y + 14);
+  if (X.estremi.length) { spazio(16 + X.estremi.length * 11); y = Math.max(y + 14, d.getNumberOfPages() === 1 && y < 200 ? 200 : y + 14);
   t("ESTREMI PER LA FATTURAZIONE:", L, y, { b: true, size: 9 }); y += 10;
   d.setDrawColor(20); d.setLineWidth(0.2);
-  X.estremi.forEach(([e, v]) => { t(e + (v ? ":  " : ""), L, y, { size: 9 }); if (v) { d.setFont(F, "normal"); d.setFontSize(9); const w = d.getTextWidth(pul(e + ":  ")); t(v, L + w, y, { b: true, size: 9, max: R - L - w }); } d.line(L, y + 2.2, R, y + 2.2); y += 10; });
+  X.estremi.forEach(([e, v]) => { t(e + (v ? ":  " : ""), L, y, { size: 9 }); if (v) { d.setFont(F, "normal"); d.setFontSize(9); const w = d.getTextWidth(pul(e + ":  ")); t(v, L + w, y, { b: true, size: 9, max: R - L - w }); } d.line(L, y + 2.2, R, y + 2.2); y += 10; }); }
   const nomeFile = X.file + ".pdf", blob = d.output("blob"), file = typeof File === "function" ? new File([blob], nomeFile, { type: "application/pdf" }) : null;
   if (file && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: nomeFile }); return; } catch (e) { if (e?.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeFile; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -678,16 +751,17 @@ async function scaricaWord(p, c) {
   const etich = (t) => righeDi(t).map((r) => P(r, { b: true }));
   const n = X.voci.length;
   const rVoci = X.voci.map((v, i) => new D.TableRow({ cantSplit: true, children: [
-    cella(i === 0 ? [P("PRESTAZIONI", { b: true })] : [], 0, { unisci: i === 0 ? D.VerticalMergeType.RESTART : D.VerticalMergeType.CONTINUE }),
+    cella(i === 0 ? [P(X.std ? "COSA COMPRENDE" : "PRESTAZIONI", { b: true })] : [], 0, { unisci: i === 0 ? D.VerticalMergeType.RESTART : D.VerticalMergeType.CONTINUE }),
     cella([...(v.titolo ? [P(v.titolo, { b: true, centro: true, prima: i ? 120 : 0, dopo: 160 })] : []), ...v.righe.map((r) => P(r, { b: true, dopo: 40 })), ...(i === n - 1 ? [P("", { dopo: 160 })] : [])], 1, { su: i === 0, giu: i === n - 1 }),
     cella([...(v.titolo ? [P("", { prima: i ? 120 : 0, dopo: 160 })] : []), ...(v.importo || !v.img ? [P(v.importo, { destra: true })] : []), ...(v.img ? [v.img] : [])], 2, { su: i === 0, giu: i === n - 1 })] }));
   const tab = new D.Table({ width: { size: W, type: D.WidthType.DXA }, columnWidths: lc, alignment: D.AlignmentType.CENTER, rows: [
     new D.TableRow({ children: [cella([P(X.titolo, { b: true, centro: true })], 0, { span: 3 })] }),
     new D.TableRow({ children: [cella(etich("OGGETTO"), 0), cella([P(X.oggetto, { b: true })], 1, { span: 2 })] }),
-    new D.TableRow({ children: [cella(etich("ARCO TEMPORALE"), 0), cella([P(X.arco, { b: true })], 1, { span: 2 })] }),
+    ...(X.std && !X.arco ? [] : [new D.TableRow({ children: [cella(etich(X.std ? "PERIODO" : "ARCO TEMPORALE"), 0), cella([P(X.arco, { b: true })], 1, { span: 2 })] })]),
     ...rVoci,
-    new D.TableRow({ children: [cella(etich(`CORRISPETTIVO\n(IVA esclusa al ${X.perc} %)`), 0), cella([P(X.corr, { b: true })], 1), cella([P("")], 2)] }),
-    new D.TableRow({ children: [cella(etich("PAGAMENTO"), 0), cella([P(X.pagamento)], 1, { span: 2 })] }),
+    new D.TableRow({ children: [cella(etich(etCorr(X)), 0), cella([P(X.corr, { b: true })], 1), cella([P("")], 2)] }),
+    ...(X.tot ? [new D.TableRow({ children: [cella(etich("TOTALE CON IVA"), 0), cella([P(X.tot, { b: true })], 1), cella([P("")], 2)] })] : []),
+    new D.TableRow({ children: [cella(etich("PAGAMENTO"), 0), cella(righeDi(X.pagamento).map((x) => P(x)), 1, { span: 2 })] }),
     new D.TableRow({ children: [cella(etich("VALIDITA' OFFERTA"), 0), cella([P(X.validita)], 1, { span: 2 })] }),
     ...(X.note.length ? [new D.TableRow({ children: [cella(etich("NOTE"), 0), cella(X.note.map((r) => P(r)), 1, { span: 2 })] })] : []) ] });
   let testa = [P(set.intestazione || "", { b: true, size: 30, centro: true, dopo: 240 })];
@@ -698,11 +772,67 @@ async function scaricaWord(p, c) {
     ...testa, P("Spett.le", { b: true, centro: true, dopo: 60 }), ...X.cliente.map((r, i) => P(r, { b: i === 0, size: i === 0 ? 22 : 19, centro: true, dopo: 30 })), P("", { dopo: 300 }),
     tab, ...X.clausole.map((r, i) => P(r, { size: 16, prima: i ? 0 : 120 })),
     P("Cordiali saluti:", { b: true, prima: 400, dopo: 40 }), ...X.firma.map((r) => P(" " + r, { dopo: 20 })),
-    P("ESTREMI PER LA FATTURAZIONE:", { b: true, size: 18, prima: 1400, dopo: 300, tieni: true }),
+    ...(X.estremi.length ? [P("ESTREMI PER LA FATTURAZIONE:", { b: true, size: 18, prima: 1400, dopo: 300, tieni: true })] : []),
     ...X.estremi.map(([e, v]) => P([T(e + (v ? ":  " : ""), { size: 18 }), T(v, { size: 18, b: true })], { riga: true, dopo: 260, tieni: true })) ] }] });
   const blob = await D.Packer.toBlob(doc);
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = X.file + ".docx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast("Preventivo scaricato: aprilo in Word per aggiungere o cambiare quello che vuoi");
+}
+
+// ---------- listino: quello che vendi, con prezzi e percentuali. Preventivi, vendite e provvigioni lo usano da soli ----------
+const UNITA = ["pezzo", "ora", "giornata", "mese", "anno", "progetto", "kg", "metro", "mq"];
+const perc = (n) => String(n).replace(".", ",") + "%";
+function listino(n, id = null) {
+  const L = id ? S.listino.find((x) => x.id === id) ?? {} : {}, cat = [...new Set(S.listino.map((l) => l.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const riga = (l) => `<div class="ll">${fotoOk(l.foto) ? `<img src="${esc(l.foto)}" alt="">` : ""}<div class="tx"><b>${esc(l.servizio)}</b><span>${esc((l.descrizione || "").replace(/\s+/g, " ").slice(0, 110))}${(l.descrizione || "").length > 110 ? "…" : ""}</span><i>${esc([Number(l.prezzo) > 0 ? euro(l.prezzo) + (l.unita ? " / " + l.unita : "") : "", l.provvigione != null ? "provvigione " + perc(l.provvigione) : "", mandante(l.mandante_id)?.nome].filter(Boolean).join(" · "))}</i></div><button class="btn sm" data-lmod="${l.id}">Modifica</button><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`;
+  const gruppi = [...cat, null].map((c) => [c, S.listino.filter((l) => (l.categoria || null) === c)]).filter(([, l]) => l.length);
+  app.innerHTML = barra(n) + `<div class="card"><h1>${id ? "Modifica la voce" : "Cosa vendi"}</h1>
+    ${id ? "" : `<p class="note">Aggiungi i tuoi prodotti e servizi una volta sola, con prezzo e provvigione. Nei preventivi e nelle vendite li scegli da un elenco e Aura compila il resto.</p>`}
+    <form id="fList"><div class="g2"><label>Nome<input name="servizio" required maxlength="120" value="${esc(L.servizio ?? "")}" placeholder="es. il prodotto o il servizio che proponi"></label>
+      <label>Tipo<select name="tipo"><option value="servizio">Servizio</option><option value="prodotto" ${L.tipo === "prodotto" ? "selected" : ""}>Prodotto</option></select></label>
+      <label>Prezzo € (facoltativo)<input name="prezzo" inputmode="decimal" value="${Number(L.prezzo) > 0 ? esc(String(L.prezzo).replace(".", ",")) : ""}"></label>
+      <label>Prezzo per (facoltativo)<input name="unita" list="uList" maxlength="30" value="${esc(L.unita ?? "")}" placeholder="es. ora, pezzo, mese"><datalist id="uList">${UNITA.map((u) => `<option value="${u}">`).join("")}</datalist></label>
+      <label>Provvigione % (vuoto = quella solita)<input name="provvigione" inputmode="decimal" value="${L.provvigione == null ? "" : esc(String(L.provvigione).replace(".", ","))}"></label>
+      <label>Categoria (facoltativa)<input name="categoria" list="cList" maxlength="60" value="${esc(L.categoria ?? "")}"><datalist id="cList">${cat.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></label></div>
+      <label>Descrizione per il preventivo (facoltativa)<textarea name="descrizione" maxlength="3000">${esc(L.descrizione ?? "")}</textarea></label>
+      <label>Foto da mostrare nel preventivo (facoltativa)${L.foto ? " · ce n'è già una" : ""}<input type="file" id="lFoto" accept="image/png,image/jpeg,image/webp"></label>${selMand("mandante_id", L.mandante_id ?? null, "tutte")}
+      <div class="row" style="margin-top:12px"><button class="btn p">${id ? "Salva" : "Aggiungi"}</button>${id ? `<button type="button" class="btn" id="lAnn">Annulla</button>` : ""}</div></form></div>
+    ${id ? "" : `<div class="card"><b>Hai già un listino in Excel?</b><p class="note" style="margin:4px 0 8px">Una riga per voce. Riconosco le colonne nome, descrizione, prezzo, unità, provvigione, categoria e tipo.</p><input type="file" id="lFile" accept=".xlsx,.xls,.csv,text/csv"></div>
+    ${gruppi.length ? gruppi.map(([c, l]) => `<div class="card">${gruppi.length > 1 || c ? `<h2 style="margin-top:0">${esc(c || "Altro")}</h2>` : ""}${l.map(riga).join("")}</div>`).join("") : `<div class="vuoto">Il listino è vuoto.<br>Aggiungi la prima voce qui sopra.</div>`}`}`;
+  attiva();
+  if ($("lAnn")) $("lAnn").onclick = () => listino(n);
+  $("fList").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pr = num(f.prezzo) ?? 0, pv = num(f.provvigione);
+    if (!Number.isFinite(pr) || pr < 0) return toast("Il prezzo deve essere un numero"); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
+    const v = { servizio: f.servizio.trim(), tipo: f.tipo, descrizione: f.descrizione.trim() || null, prezzo: pr, unita: f.unita.trim() || null, provvigione: pv, categoria: f.categoria.trim() || null, mandante_id: f.mandante_id || null };
+    const ff = $("lFoto")?.files?.[0]; if (ff) { try { v.foto = await fotoDaFile(ff); } catch (_) { return toast("Non riesco a leggere questa foto: usa un JPG o un PNG"); } }
+    const { error } = id ? await sb.from("crm_listino").update(v).eq("id", id) : await sb.from("crm_listino").insert(v); if (error) return toast("Non sono riuscita a salvare"); await carica(); disegna(); toast(id ? "Voce salvata" : "Aggiunto al listino"); };
+  app.querySelectorAll("[data-lmod]").forEach((b) => b.onclick = () => { listino(n, b.dataset.lmod); scrollTo(0, 0); });
+  app.querySelectorAll("[data-ldel]").forEach((b) => b.onclick = async () => { if (!confirm("Togliere questa voce dal listino? I preventivi già fatti non cambiano.")) return; const { error } = await sb.from("crm_listino").delete().eq("id", b.dataset.ldel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
+  if ($("lFile")) $("lFile").onchange = async (e) => { const file = e.target.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) return toast("Il file è troppo grande (massimo 5 MB)");
+    let tab; try { tab = await leggiTabella(file, true); } catch (_) { return toast("Non riesco a leggere questo file"); }
+    const H = (tab[0] ?? []).map((x) => String(x).trim()), k = (re) => H.findIndex((h) => re.test(h)), i = { s: k(/^(nome|servizio|prodotto|articolo|voce|titolo)/i), d: k(/descr/i), p: k(/(prezzo|importo|costo|€)/i), u: k(/(unit|u\.?m\.?$)/i), pv: k(/provv/i), c: k(/(categ|gruppo|famiglia)/i), t: k(/^tipo/i) };
+    if (i.s < 0 || tab.length < 2) return toast("Non trovo la colonna con il nome: chiamala “Nome”");
+    const gia = new Set(S.listino.map((l) => l.servizio.toLowerCase())), cel = (r, x) => x < 0 ? "" : String(r[x] ?? "").trim(), righe = [];
+    for (const r of tab.slice(1, 2001)) { const s = cel(r, i.s).slice(0, 120); if (!s || gia.has(s.toLowerCase())) continue; gia.add(s.toLowerCase()); const numC = (x) => typeof r[x] === "number" ? r[x] : num(cel(r, x)), pr = numC(i.p), pv = numC(i.pv);
+      righe.push({ servizio: s, descrizione: cel(r, i.d).slice(0, 3000) || null, prezzo: pr > 0 ? pr : 0, unita: cel(r, i.u).slice(0, 30) || null, provvigione: Number.isFinite(pv) && pv !== null && pv >= 0 && pv <= 100 ? pv : null, categoria: cel(r, i.c).slice(0, 60) || null, tipo: /prod/i.test(cel(r, i.t)) ? "prodotto" : "servizio" }); }
+    if (!righe.length) return toast("Niente da aggiungere: le voci ci sono già"); if (!confirm(`Aggiungo ${righe.length} voci al listino?`)) return;
+    for (let j = 0; j < righe.length; j += 200) { const { error } = await sb.from("crm_listino").insert(righe.slice(j, j + 200)); if (error) return toast("Mi sono fermata: riprova con lo stesso file, le voci già entrate non si duplicano"); }
+    await carica(); disegna(); toast(`Aggiunte ${righe.length} voci`); };
+}
+// legge Excel e CSV; nei CSV riconosce le lettere accentate (UTF-8, altrimenti la codifica di Windows)
+async function leggiTabella(f, raw) {
+  await carica_script("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
+  const buf = await f.arrayBuffer(); let wb;
+  if (/\.(csv|txt)$/i.test(f.name) || /csv/.test(f.type)) { let s; try { s = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (_) { s = new TextDecoder("windows-1252").decode(buf); } wb = XLSX.read(s, { type: "string", cellDates: true, raw: true }); }
+  else wb = XLSX.read(buf, { type: "array", cellDates: true, raw });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw, defval: "" }).filter((r) => r.some((v) => String(v).trim()));
+}
+// primi passi: compaiono in Home finché mancano le cose che servono ai preventivi
+function primiPassi() {
+  if (affissioni()) return "";
+  const s = S.set ?? {}, passi = [[S.listino.length > 0, "Aggiungi quello che vendi", "Prodotti o servizi, con prezzo e provvigione", "listino"], [!!(s.intestazione || s.logo), "Metti i tuoi dati e il logo", "Escono da soli in ogni preventivo", "impostazioni"], [s.provvigione != null, "Scrivi la tua provvigione", "Quella solita: per singola voce o cliente la cambi quando vuoi", "impostazioni"], [S.contatti.length > 0, "Carica i tuoi clienti", "Da Excel, oppure uno alla volta", "importa"]];
+  const fatti = passi.filter((p) => p[0]).length; if (fatti === passi.length) return "";
+  return `<div class="card" style="margin-bottom:12px"><h1>Prepara Aura per il tuo lavoro</h1><p class="note">${fatti} di ${passi.length} fatti</p>${passi.map(([ok, a, b, tab]) => `<div class="ab"><span><b>${ok ? "✓ " : ""}${a}</b><small>${b}</small></span>${ok ? "" : `<button class="btn sm p" data-passo="${tab}">Vai</button>`}</div>`).join("")}</div>`;
 }
 
 // ---------- impostazioni ----------
@@ -734,13 +864,8 @@ async function impostazioni(n) {
       <p class="note" style="margin:8px 0 0">Il link è personale: chi lo ha vede i tuoi richiami. Non girarlo a nessuno.</p>` : `<p class="note">Premi prima “Salva” qui sopra: poi compare il link da collegare.</p>`}</div>
     <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui: potrai dividere fatturato, preventivi e provvigioni per ognuna. Se ne hai una sola puoi lasciare vuoto.</p>
       ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div>`).join("")}
-      <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>
-    <div class="card"><h1>Listino</h1><p class="note">Le voci che proponi più spesso, scritte come le mandi al cliente: nel preventivo le scegli da un elenco e poi cambi testo e prezzi come vuoi.</p>
-      ${S.listino.map((l) => `<div class="ll">${fotoOk(l.foto) ? `<img src="${esc(l.foto)}" alt="">` : ""}<div class="tx"><b>${esc(l.servizio)}</b><span>${esc((l.descrizione || "").replace(/\s+/g, " ").slice(0, 110))}${(l.descrizione || "").length > 110 ? "…" : ""}</span>${Number(l.prezzo) > 0 ? `<i>${esc(euro(l.prezzo))}</i>` : ""}</div><button class="del" data-ldel="${l.id}" aria-label="Elimina ${esc(l.servizio)}">✕</button></div>`).join("")}
-      <form id="fList" style="margin-top:8px"><div class="g2"><label>Titolo (es. Camion Vela)<input name="servizio" required maxlength="120"></label><label>Importo € (facoltativo)<input name="prezzo" inputmode="decimal"></label></div>
-        <label>Descrizione come la scrivi al cliente, prezzo compreso<textarea name="descrizione" maxlength="3000"></textarea></label>
-        <label>Foto da mostrare di fianco nel preventivo (facoltativa)<input type="file" id="lFoto" accept="image/png,image/jpeg,image/webp"></label>${selMand("mandante_id", null, "tutte")}<div class="row" style="margin-top:10px"><button class="btn p sm">Aggiungi al listino</button></div></form></div>`;
-  attiva(); appAttiva();
+      <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>${cartaAbbonamento()}`;
+  attiva(); appAttiva(); attivaAbbonamento();
   $("logoFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) return toast("L'immagine è troppo grande (massimo 8 MB)");
     try { const bmp = await createImageBitmap(f), k = Math.min(1, 480 / bmp.width, 240 / bmp.height), cv = document.createElement("canvas");
@@ -751,11 +876,7 @@ async function impostazioni(n) {
   if ($("calCopia")) $("calCopia").onclick = async () => { const u = window.CONFIG.SUPABASE_URL + "/functions/v1/crm-calendario?t=" + S.set.cal_token; try { await navigator.clipboard.writeText(u); toast("Link copiato: ora incollalo in Google Calendar"); } catch (_) { prompt("Copia questo link:", u); } };
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
-  $("fList").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pr = num(f.prezzo) ?? 0; if (!Number.isFinite(pr)) return toast("L'importo deve essere un numero");
-    let foto = null; const ff = $("lFoto")?.files?.[0]; if (ff) { try { foto = await fotoDaFile(ff); } catch (_) { return toast("Non riesco a leggere questa foto: usa un JPG o un PNG"); } }
-    const { error } = await sb.from("crm_listino").insert({ servizio: f.servizio.trim(), descrizione: f.descrizione.trim() || null, prezzo: pr, mandante_id: f.mandante_id || null, foto }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Aggiunto al listino"); };
   app.querySelectorAll("[data-mdel]").forEach((b) => b.onclick = async () => { if (!confirm("Togliere questa azienda? Fatturato e preventivi restano, ma senza il suo nome.")) return; const { error } = await sb.from("crm_mandanti").delete().eq("id", b.dataset.mdel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
-  app.querySelectorAll("[data-ldel]").forEach((b) => b.onclick = async () => { const { error } = await sb.from("crm_listino").delete().eq("id", b.dataset.ldel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
   if ($("logoVia")) $("logoVia").onclick = () => { S.set.logo = null; $("logoBox").innerHTML = `<span class="note">Nessun logo</span>`; toast("Logo tolto: premi Salva"); };
   $("fSet").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const iva = num(f.iva) ?? 22, val = parseInt(f.validita_giorni, 10) || 30;
@@ -814,10 +935,8 @@ function importa(n) {
   $("fFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     if (f.size > 15 * 1024 * 1024) return toast("Il file è troppo grande (massimo 15 MB)");
-    try { await carica_script("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"); } catch (_) { return toast("Non riesco a leggere i file: controlla la connessione"); }
     try {
-      const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true, raw: F });
-      const tab = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: F, defval: "" }).filter((r) => r.some((v) => String(v).trim()));
+      const tab = await leggiTabella(f, F);
       if (tab.length < 2) return toast("Nel file non trovo righe da importare");
       const col = tab[0].map((v) => String(v).trim()), righe = tab.slice(1, 5001), map = {};
       for (const [k] of campi) { const i = col.findIndex((c, j) => indizi[k].test(c) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; }

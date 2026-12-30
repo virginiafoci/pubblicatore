@@ -147,8 +147,9 @@ async function avvia() {
 $("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 function accesso(registra = false) {
+  if (registra) { app.innerHTML = `<div class="card"><h1>Aura Solo è in arrivo</h1><p class="note">Le iscrizioni non sono ancora aperte.</p><div class="row" style="margin-top:14px"><a class="btn p" href="scopri.html">Scopri Aura</a><button type="button" class="btn" id="cambia">Ho già un accesso</button></div></div>`; $("cambia").onclick = () => accesso(false); return; } // 30/12/2026: apre quando ha i pagamenti
   app.innerHTML = `<div class="card"><h1>${registra ? "Prova Aura Solo" : "Accedi ad Aura Solo"}</h1>
-    <p class="note">${registra ? "14 giorni di prova gratuita, senza carta. Scadenze, clienti, richiami e approvazioni in un posto solo." : "Scadenze, clienti, richiami e approvazioni. Li vedi solo tu."}</p>
+    <p class="note">${registra ? "Scadenze, clienti, richiami e approvazioni in un posto solo." : "Scadenze, clienti, richiami e approvazioni. Li vedi solo tu."}</p>
     <form id="fAcc"><label>Email<input name="email" type="email" autocomplete="username" required></label>
     <label>Password${registra ? " (almeno 8 caratteri)" : ""}<input name="password" type="password" autocomplete="${registra ? "new-password" : "current-password"}" minlength="8" required></label>
     ${registra ? `<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" name="ok" required style="margin-top:3px"> <span>Ho letto <a href="termini.html" target="_blank" rel="noopener">termini</a> e <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>` : ""}
