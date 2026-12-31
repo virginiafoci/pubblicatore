@@ -2762,5 +2762,7 @@ window.AURA_EN = {"Chiudi":"Close",
 "Senza Enasarco":"Without Enasarco",
 "Email per gli ordini":"Email for orders",
 "confermato con codice via mail":"confirmed with an email code",
-"senza codice di conferma":"no confirmation code"};
+"senza codice di conferma":"no confirmation code",
+"Manca la tua percentuale.":"Your percentage is missing.",
+"Scrivi la percentuale":"Enter your percentage"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
