@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20270101b"></script>
+<script src="lingue.js?v=20270101c"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -96,7 +96,7 @@
   .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
   .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
-<link rel="stylesheet" href="commerciali-stile.css?v=20270101b">
+<link rel="stylesheet" href="commerciali-stile.css?v=20270101c">
 </head>
 <body>
 <header><img src="aura-logo.svg" alt="Aura"><span class="t" id="titolo">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
@@ -104,9 +104,9 @@
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
-<script src="commerciali-rete.js?v=20270101b"></script>
-<script src="commerciali-piu.js?v=20270101b"></script>
-<script src="commerciali-preventivo.js?v=20270101b"></script>
+<script src="commerciali-rete.js?v=20270101c"></script>
+<script src="commerciali-piu.js?v=20270101c"></script>
+<script src="commerciali-preventivo.js?v=20270101c"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
@@ -122,7 +122,7 @@ const oggi = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" })
 const piu = (giorni, da) => { const d = new Date((da || oggi()) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + giorni); return d.toISOString().slice(0, 10); };
 const dataIt = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
 const dataLunga = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const euro = (n) => Number(n || 0).toLocaleString("it-IT", { style: "currency", currency: "EUR" });
+const euro = (n) => Number(n || 0).toLocaleString("it-IT", { style: "currency", currency: "EUR", useGrouping: "always" });
 const num = (s) => { const t = String(s ?? "").trim(); if (!t) return null; const n = Number(t.replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".").replace(/[^\d.\-]/g, "")); return Number.isFinite(n) ? n : NaN; };
 const iniziali = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const carica_script = (src) => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("libreria non raggiungibile")); document.head.appendChild(s); });
@@ -493,13 +493,16 @@ function home(ora, rich) {
   const cal = celleMese(rich);
   const tutto = (p) => S.acquisti.filter((e) => e.data.startsWith(p)), mio = tot(tutto(meseOra)), prima = tot(tutto(mesePrima)), ore = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Rome" }).format(new Date()));
   const confT = !mio ? "ancora niente questo mese" : !prima ? "mese in corso" : `${mio >= prima ? "+" : ""}${Math.round((mio - prima) / prima * 100)}% sul mese scorso`;
+  // chi lavora per più aziende vede, per ognuna, la sua percentuale e quanto ha maturato
+  const perAz = S.mandanti.length ? (() => { const solita = S.set?.provvigione, righe = [...S.mandanti.map((m) => [m, (e) => e.mandante_id === m.id]), [null, (e) => !mandante(e.mandante_id)]].map(([m, f]) => { const me = tutto(meseOra).filter(f), an = tutto(String(anno)).filter(f); return { m, vm: tot(me), pm: provv(me), va: tot(an), pa: provv(an) }; }).filter((x) => x.m || x.va > 0);
+    const pc = (m) => m?.provvigione != null ? perc(m.provvigione) : solita != null ? perc(solita) + " (solita)" : "percentuale da scrivere";
+    return `<div class="card"><h2 style="margin-top:0">Provvigioni per azienda</h2>${righe.map((x) => `<div class="paz"><div class="h"><b>${esc(x.m?.nome ?? "Senza azienda")}</b><span class="pill ${x.m?.provvigione == null && solita == null ? "oggi" : "poi"}">${esc(pc(x.m))}</span></div><div class="d"><div><span>${esc(MESI[Number(meseOra.slice(5)) - 1])}</span><b>${esc(euro(x.pm))}</b><em>su ${esc(intero(x.vm))} venduti</em></div><div><span>${anno}</span><b>${esc(euro(x.pa))}</b><em>su ${esc(intero(x.va))} venduti</em></div></div></div>`).join("")}
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-passo="impostazioni">Cambia le percentuali</button><button class="btn sm" data-vai="provvigioni">Vedi il dettaglio</button></div></div>`; })() : "";
   app.innerHTML = barra(ora.length) + `
     <div class="saluto"><h1>${ore < 13 ? "Buongiorno" : ore < 18 ? "Buon pomeriggio" : "Buonasera"}</h1><p>${esc(dataLunga(o))}</p></div>
     ${S.abb?.stato === "past_due" ? `<div class="card" style="margin-bottom:12px"><b>L'ultimo pagamento non è riuscito.</b><p class="note" style="margin:4px 0 8px">Aggiorna la carta per non perdere l'accesso.</p><button class="btn sm p" data-passo="impostazioni">Aggiorna</button></div>` : ""}
     <div class="hg"><div>
-      <section class="o1"><div class="eroe"><div class="l">Fatturato di ${esc(MESI[Number(meseOra.slice(5)) - 1])}</div><div class="g">${esc(intero(mio))}</div><div class="c">${esc(confT)}</div>
-        ${ob ? `<div class="ba"><i style="width:${Math.min(100, Math.round(mio / ob * 100))}%"></i></div><div class="ob2"><span>Obiettivo ${esc(intero(ob))}</span><b>${mio >= ob ? "raggiunto" : "mancano " + esc(intero(ob - mio))}</b></div>` : ""}
-        <div class="due"><div><span>Provvigioni del mese</span><b>${esc(intero(provv(tutto(meseOra))))}</b></div><div><span>Fatturato ${anno}</span><b>${esc(intero(tot(tutto(String(anno)))))}</b></div></div></div>
+      <section class="o1">
         <button type="button" class="btn p crea" id="hPrev">Crea un preventivo</button>
         <div class="qa"><button type="button" id="hCont">Contatto</button><button type="button" id="hDetta">Detta</button><button type="button" id="hGiro">Giro visite</button></div></section>
       <section class="o2">${primiPassi()}${appBox(false)}</section>
@@ -512,7 +515,15 @@ function home(ora, rich) {
     ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + `<div class="row" style="margin:2px 0 8px">${ora.length > 5 ? `<button class="btn sm" data-vai="richiami">Vedi tutti (${ora.length})</button>` : ""}<button class="btn sm" data-vai="giro">Prepara il giro visite</button></div>` : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}</section>
       <section class="o6">${(() => { const ds = daSeguire(); return ds.length ? `<h2>Preventivi da seguire</h2>${ds.slice(0, 6).map(({ l, p, c }) => riga({ ...c, richiamo_nota: "n. " + p.numero + " · " + (l.risposta ? "accettato, segna l'acquisto" : l.aperto_at ? "aperto, nessuna risposta" : "non ancora aperto") }, false, l.risposta ? `<span class="pill accettato">accettato</span>` : `<span class="pill inviato">in attesa</span>`)).join("")}` : ""; })()}
     ${scad.length ? `<h2>In scadenza</h2>${scad.slice(0, 6).map((s) => riga({ ...s.c, richiamo_nota: s.cosa + " · " + dataIt(s.il) }, false, pillScad(s))).join("")}` : ""}</section>
-      <section class="o7"><h2>Andamento del fatturato</h2>
+      <section class="o8">${dorm.length ? `<h2>Clienti da risvegliare</h2><p class="note" style="margin:-4px 6px 8px">Hanno già comprato ma non li senti da più di ${Number(S.set?.dormienti_mesi || 6)} mesi.</p>
+      ${dorm.slice(0, 5).map((d) => riga({ ...d.c, richiamo_nota: "ultimo contatto " + dataIt(d.ultimo) }, false, `<span class="pill fermo">fermo</span>`)).join("")}
+      ${dorm.length > 5 ? `<button class="btn sm" id="dormTutti" style="margin:2px 0 8px">Vedi tutti (${dorm.length})</button>` : ""}` : ""}</section>
+      <section class="o10"><h2>Fatturato e provvigioni</h2>
+      <div class="eroe"><div class="l">Fatturato di ${esc(MESI[Number(meseOra.slice(5)) - 1])}</div><div class="g">${esc(intero(mio))}</div><div class="c">${esc(confT)}</div>
+        ${ob ? `<div class="ba"><i style="width:${Math.min(100, Math.round(mio / ob * 100))}%"></i></div><div class="ob2"><span>Obiettivo ${esc(intero(ob))}</span><b>${mio >= ob ? "raggiunto" : "mancano " + esc(intero(ob - mio))}</b></div>` : ""}
+        <div class="due"><div><span>Provvigioni del mese</span><b>${esc(intero(provv(tutto(meseOra))))}</b></div><div><span>Fatturato ${anno}</span><b>${esc(intero(tot(tutto(String(anno)))))}</b></div></div></div>
+      ${perAz}
+      <h2>Andamento del fatturato</h2>
     <div class="card">
       ${S.mandanti.length ? `<select id="mandF" style="margin-bottom:10px"><option value="">Tutte le aziende</option>${S.mandanti.map((m) => `<option value="${m.id}" ${m.id === S.mandF ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select>` : ""}
       <div class="fat"><div role="button" tabindex="0" data-serv="anno" class="${S.serv === "anno" ? "on" : ""}" aria-expanded="${S.serv === "anno"}"><span>dal 1 gennaio ${anno}</span><b>${esc(intero(totAnno))}</b><em>${totPrima ? `${anno - 1} intero: ${esc(intero(totPrima))}` : "&nbsp;"}</em><u>${S.serv === "anno" ? "chiudi" : "vedi per servizio"}</u></div>
@@ -523,9 +534,6 @@ function home(ora, rich) {
       ${totAnno ? `<div class="mesi" role="img" aria-label="Fatturato ${anno} mese per mese">${perMese.map((v, i) => `<div title="${esc(MESI[i])} ${anno}: ${esc(intero(v))}" class="${i + 1 === Number(meseOra.slice(5)) ? "ora" : ""}"><i style="height:${v > 0 ? Math.max(4, Math.round(v / maxM * 100)) : 0}%"></i><span>${MESI[i][0].toUpperCase()}</span></div>`).join("")}</div>
       <p class="note" style="margin:8px 0 0">${anno} mese per mese. In blu il mese in corso.</p>` : `<p class="note" style="margin:10px 0 0">Ancora nessun acquisto registrato nel ${anno}. Carica il fatturato da “Importa” oppure segna gli acquisti nella scheda del cliente.</p>`}
     </div></section>
-      <section class="o8">${dorm.length ? `<h2>Clienti da risvegliare</h2><p class="note" style="margin:-4px 6px 8px">Hanno già comprato ma non li senti da più di ${Number(S.set?.dormienti_mesi || 6)} mesi.</p>
-      ${dorm.slice(0, 5).map((d) => riga({ ...d.c, richiamo_nota: "ultimo contatto " + dataIt(d.ultimo) }, false, `<span class="pill fermo">fermo</span>`)).join("")}
-      ${dorm.length > 5 ? `<button class="btn sm" id="dormTutti" style="margin:2px 0 8px">Vedi tutti (${dorm.length})</button>` : ""}` : ""}</section>
     </div><div class="lat">
       <section class="o4">${(() => { const ap = S.contatti.filter((c) => c.app_il && c.app_il >= o).sort((a, b) => (a.app_il + (a.app_ora || "")).localeCompare(b.app_il + (b.app_ora || ""))).slice(0, 6); return ap.length ? `<h2>Prossimi appuntamenti</h2>${ap.map((c) => riga({ ...c, _app: true })).join("")}` : ""; })()}</section>
       <section class="o5" id="assist">${cartaAssistente()}</section>
@@ -1014,8 +1022,8 @@ async function impostazioni(n) {
       <p class="note">Collega una volta sola: richiami e appuntamenti compaiono nel tuo Google Calendar e si aggiornano da soli. Google rilegge il collegamento ogni qualche ora, quindi una novità può metterci un po' a comparire: se ti serve subito, usa il tasto “Metti in Google Calendar” nella scheda del cliente.</p>
       ${set.cal_token ? `<div class="row"><button type="button" class="btn p sm" id="calCopia">1. Copia il link</button><a class="btn sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl">2. Apri Google Calendar e incollalo</a></div>
       <p class="note" style="margin:8px 0 0">Il link è personale: chi lo ha vede i tuoi richiami. Non girarlo a nessuno.</p>` : `<p class="note">Premi prima “Salva” qui sopra: poi compare il link da collegare.</p>`}</div>
-    <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui: potrai dividere fatturato, preventivi e provvigioni per ognuna. Se ne hai una sola puoi lasciare vuoto.</p>
-      ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div><div class="g2"><input type="email" data-mem="${m.id}" value="${esc(m.email ?? "")}" maxlength="200" placeholder="Email per gli ordini" aria-label="Email di ${esc(m.nome)}"><select data-mma="${m.id}" aria-label="Mandato con ${esc(m.nome)}">${[["pluri", "Ho più mandati"], ["mono", "Lavoro solo per lei"], ["no", "Senza Enasarco"]].map(([k, v]) => `<option value="${k}" ${(m.mandato ?? "pluri") === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>`).join("")}
+    <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui, ognuna con la sua percentuale: fatturato, preventivi e provvigioni si dividono da soli. La percentuale la cambi quando vuoi e i conti si aggiornano. Se ne hai una sola puoi lasciare vuoto.</p>
+      ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div><div class="g3"><label>Provvigione %<input inputmode="decimal" data-mpv="${m.id}" value="${m.provvigione == null ? "" : esc(String(m.provvigione).replace(".", ","))}" placeholder="${set.provvigione != null ? "solita: " + esc(perc(set.provvigione)) : "es. 10"}"></label><label>Email per gli ordini<input type="email" data-mem="${m.id}" value="${esc(m.email ?? "")}" maxlength="200" placeholder="es. ordini@azienda.it"></label><label>Enasarco<select data-mma="${m.id}">${[["pluri", "Ho più mandati"], ["mono", "Lavoro solo per lei"], ["no", "Senza Enasarco"]].map(([k, v]) => `<option value="${k}" ${(m.mandato ?? "pluri") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>${cartaAbbonamento()}`;
   attiva(); appAttiva(); attivaAbbonamento(); if (!affissioni()) attivaColore(set);
   $("logoFile").onchange = async (e) => {
@@ -1029,6 +1037,7 @@ async function impostazioni(n) {
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
   const mSalva = async (id, campi) => { const { error } = await sb.from("crm_mandanti").update(campi).eq("id", id); if (error) return toast("Non sono riuscita a salvare"); Object.assign(mandante(id), campi); toast("Salvato"); };
+  app.querySelectorAll("[data-mpv]").forEach((i) => i.onchange = () => { const t = i.value.trim(), v = num(t); if ((t && !/^\d{1,3}([.,]\d{1,2})?\s*%?$/.test(t)) || Number.isNaN(v) || v < 0 || v > 100) return toast("La provvigione deve essere un numero tra 0 e 100"); mSalva(i.dataset.mpv, { provvigione: v }); });
   app.querySelectorAll("[data-mem]").forEach((i) => i.onchange = () => { if (!i.checkValidity()) return toast("Controlla l'email"); mSalva(i.dataset.mem, { email: i.value.trim() || null }); });
   app.querySelectorAll("[data-mma]").forEach((i) => i.onchange = () => mSalva(i.dataset.mma, { mandato: i.value }));
   app.querySelectorAll("[data-mdel]").forEach((b) => b.onclick = async () => { if (!confirm("Togliere questa azienda? Fatturato e preventivi restano, ma senza il suo nome.")) return; const { error } = await sb.from("crm_mandanti").delete().eq("id", b.dataset.mdel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });

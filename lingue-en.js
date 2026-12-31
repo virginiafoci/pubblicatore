@@ -2796,5 +2796,13 @@ window.AURA_EN = {"Chiudi":"Close",
 "Grafite":"Graphite",
 "mancano {0}":"{0} to go",
 "raggiunto":"reached",
-"Crea un preventivo":"Create a quote"};
+"Crea un preventivo":"Create a quote",
+"Fatturato e provvigioni":"Revenue and commissions",
+"Provvigioni per azienda":"Commissions by company",
+"Cambia le percentuali":"Change the percentages",
+"Vedi il dettaglio":"See the details",
+"Provvigione %":"Commission %",
+"su {0} venduti":"on {0} sold",
+"Senza azienda":"No company",
+"percentuale da scrivere":"percentage missing"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
