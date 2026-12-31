@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20270101a"></script>
+<script src="lingue.js?v=20270101b"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -96,7 +96,7 @@
   .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
   .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
-<link rel="stylesheet" href="commerciali-stile.css?v=20270101a">
+<link rel="stylesheet" href="commerciali-stile.css?v=20270101b">
 </head>
 <body>
 <header><img src="aura-logo.svg" alt="Aura"><span class="t" id="titolo">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
@@ -104,9 +104,9 @@
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
-<script src="commerciali-rete.js?v=20270101a"></script>
-<script src="commerciali-piu.js?v=20270101a"></script>
-<script src="commerciali-preventivo.js?v=20270101a"></script>
+<script src="commerciali-rete.js?v=20270101b"></script>
+<script src="commerciali-piu.js?v=20270101b"></script>
+<script src="commerciali-preventivo.js?v=20270101b"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
@@ -500,7 +500,8 @@ function home(ora, rich) {
       <section class="o1"><div class="eroe"><div class="l">Fatturato di ${esc(MESI[Number(meseOra.slice(5)) - 1])}</div><div class="g">${esc(intero(mio))}</div><div class="c">${esc(confT)}</div>
         ${ob ? `<div class="ba"><i style="width:${Math.min(100, Math.round(mio / ob * 100))}%"></i></div><div class="ob2"><span>Obiettivo ${esc(intero(ob))}</span><b>${mio >= ob ? "raggiunto" : "mancano " + esc(intero(ob - mio))}</b></div>` : ""}
         <div class="due"><div><span>Provvigioni del mese</span><b>${esc(intero(provv(tutto(meseOra))))}</b></div><div><span>Fatturato ${anno}</span><b>${esc(intero(tot(tutto(String(anno)))))}</b></div></div></div>
-        <div class="qa"><button type="button" id="hPrev">Preventivo</button><button type="button" id="hCont">Contatto</button><button type="button" id="hDetta">Detta</button><button type="button" id="hGiro">Giro visite</button></div></section>
+        <button type="button" class="btn p crea" id="hPrev">Crea un preventivo</button>
+        <div class="qa"><button type="button" id="hCont">Contatto</button><button type="button" id="hDetta">Detta</button><button type="button" id="hGiro">Giro visite</button></div></section>
       <section class="o2">${primiPassi()}${appBox(false)}</section>
       <section class="o3"><div class="kpi">
       <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>

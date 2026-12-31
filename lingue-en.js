@@ -2795,5 +2795,6 @@ window.AURA_EN = {"Chiudi":"Close",
 "Ocra":"Ochre",
 "Grafite":"Graphite",
 "mancano {0}":"{0} to go",
-"raggiunto":"reached"};
+"raggiunto":"reached",
+"Crea un preventivo":"Create a quote"};
 if (window.AuraLinguaCarica) window.AuraLinguaCarica(window.AURA_EN);
