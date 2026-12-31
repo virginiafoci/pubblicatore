@@ -1,7 +1,16 @@
 // Aura - service worker: rende il pannello installabile come app e mostra le notifiche push.
-// Non mette nulla in cache, così vedi sempre la versione aggiornata.
+// Con la rete non usa mai copie salvate, così vedi sempre la versione aggiornata.
+// Senza rete (31/12/2026) serve solo la pagina di Aura Commerciali e i suoi file, salvati da commerciali-rete.js.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+
+const SENZA_RETE = /\/(contatti\.html|commerciali-(rete|piu)\.js|lingue(-en)?\.js|config\.js|account\.js|contatti\.webmanifest|aura-logo-chiaro\.svg|icon-192\.png|aura-sans-(regular|bold)\.ttf)$/;
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return; const u = new URL(e.request.url);
+  const mio = u.origin === self.location.origin && SENZA_RETE.test(u.pathname), lib = /\/vendor\/supabase-js-|\/npm\/(@supabase\/supabase-js|jspdf)/.test(u.pathname);
+  if (!mio && !lib) return;
+  e.respondWith(fetch(e.request).catch(async () => (await (await caches.open("aura-commerciali")).match(e.request.url, { ignoreSearch: true })) ?? Response.error()));
+});
 
 self.addEventListener("push", (e) => {
   let d = {};

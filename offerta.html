@@ -38,7 +38,8 @@
 <div class="bar" id="bar" hidden><div><button id="bDom"></button><button class="p" id="bSi"></button></div></div>
 <dialog id="d" aria-labelledby="dT"><form method="dialog" id="dF"><h2 id="dT"></h2><p id="dP"></p>
   <div id="dN"><label for="nome" id="lN"></label><input id="nome" maxlength="120" autocomplete="name"></div>
-  <label for="nota" id="lM"></label><textarea id="nota" maxlength="600"></textarea><p class="err" id="err" role="alert"></p>
+  <div id="dC" hidden><label for="cod" id="lC"></label><input id="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="7"><div class="bt" style="flex-wrap:wrap;gap:0"><button type="button" class="l" id="cRi"></button><button type="button" class="l" id="cNo"></button></div></div>
+  <div id="dM"><label for="nota" id="lM"></label><textarea id="nota" maxlength="600"></textarea></div><p class="err" id="err" role="alert"></p>
   <div class="bt"><button type="button" id="dNo"></button><button class="p" id="dOk"></button></div></form></dialog>
 <script>
 // Pagina del preventivo per il cliente (31/12/2026). Il codice sta dopo il # e non finisce nei registri dei server.
@@ -48,15 +49,15 @@
   const T = {
     it: { per: "Preventivo per", n: "n.", del: "del", valido: "valido fino al", imp: "Totale senza IVA", iva: "IVA", tot: "Totale", periodo: "Periodo", pag: "Pagamento", val: "Validità dell'offerta", note: "Note", qta: "Quantità", accetto: "Accetto", dom: "Ho una domanda", no: "Non mi interessa", stampa: "Stampa o salva in PDF",
       tSi: "Accetti il preventivo?", pSi: (n, t) => `Stai accettando il preventivo n. ${n}${t ? ", " + t : ""}. Chi te l'ha mandato riceve subito la conferma.`, tDom: "Cosa vuoi chiedere?", pDom: "La domanda arriva a chi ti ha mandato il preventivo, che ti risponderà di persona.", tNo: "Non ti interessa?", pNo: "Lo facciamo sapere a chi te l'ha mandato. Se vuoi, scrivi il motivo.",
-      nome: "Nome e cognome", nomeF: "Nome e cognome (facoltativo)", msg: "Messaggio (facoltativo)", msgD: "La tua domanda", ann: "Annulla", si: "Confermo, accetto", inv: "Invia", invio: "Invio…",
+      nome: "Nome e cognome", nomeF: "Nome e cognome (facoltativo)", msg: "Messaggio (facoltativo)", msgD: "La tua domanda", cod: (m) => `Codice inviato a ${m}`, codP: "Scrivi le sei cifre che trovi nella mail. Se non la vedi, guarda nella posta indesiderata.", avanti: (m) => "Ricevi il codice", rinvia: "Rimanda il codice", senza: "Non posso leggere quella mail", senzaP: "Va bene: accetti con nome e cognome, senza codice.", eCod: "Scrivi le sei cifre del codice.", eCodE: "Il codice non è giusto. Riprova.", eCodS: "Il codice è scaduto: fattelo rimandare.", eCodT: "Troppi tentativi: fatti rimandare il codice.", eAsp: "Aspetta un minuto prima di chiederne un altro.", eMax: "Hai già ricevuto cinque codici. Tocca “Non posso leggere quella mail”.", ann: "Annulla", si: "Confermo, accetto", inv: "Invia", invio: "Invio…",
       eNome: "Scrivi nome e cognome.", eNota: "Scrivi la tua domanda.", eRete: "Non è partito. Controlla la connessione e riprova.", eTroppe: "Hai già mandato diverse domande: aspetta la risposta.", fatto: "Preventivo accettato", fattoP: (q, c) => `Confermato${c ? " da " + c : ""}${q ? " il " + q : ""}. Verrai ricontattato per i prossimi passi.`, rif: "Preventivo non accettato", rifP: "La risposta è arrivata. Se cambi idea, scrivi a chi te l'ha mandato.", domOk: "Domanda inviata", domP: "Riceverai la risposta da chi ti ha mandato il preventivo.",
       scad: "Offerta scaduta", scadP: "Per averla aggiornata usa “Ho una domanda”.", mia: "Così lo vede il cliente", miaP: "Hai fatto l'accesso ad Aura, quindi qui i pulsanti sono spenti e la visita non viene contata.", non: "Questo link non è più attivo.<br>Chiedi a chi te l'ha mandato di inviartelo di nuovo.", rete: "Non riesco ad aprire il preventivo.<br>Controlla la connessione e ricarica la pagina.", pie: "Preventivo inviato con Aura Commerciali" },
     en: { per: "Quote for", n: "no.", del: "of", valido: "valid until", imp: "Total excluding VAT", iva: "VAT", tot: "Total", periodo: "Period", pag: "Payment", val: "Offer validity", note: "Notes", qta: "Quantity", accetto: "Accept", dom: "I have a question", no: "Not interested", stampa: "Print or save as PDF",
       tSi: "Accept this quote?", pSi: (n, t) => `You are accepting quote no. ${n}${t ? ", " + t : ""}. The sender is notified straight away.`, tDom: "What would you like to ask?", pDom: "Your question goes to the person who sent the quote, who will reply directly.", tNo: "Not interested?", pNo: "We will let the sender know. You can add the reason if you like.",
-      nome: "Full name", nomeF: "Full name (optional)", msg: "Message (optional)", msgD: "Your question", ann: "Cancel", si: "Yes, I accept", inv: "Send", invio: "Sending…",
+      nome: "Full name", nomeF: "Full name (optional)", msg: "Message (optional)", msgD: "Your question", cod: (m) => `Code sent to ${m}`, codP: "Enter the six digits from the email. If you cannot find it, check your spam folder.", avanti: (m) => "Get the code", rinvia: "Send it again", senza: "I cannot read that email", senzaP: "That is fine: you accept with your full name, without a code.", eCod: "Enter the six-digit code.", eCodE: "That code is not right. Try again.", eCodS: "The code has expired: ask for a new one.", eCodT: "Too many attempts: ask for a new code.", eAsp: "Wait a minute before asking for another one.", eMax: "You have already received five codes. Tap “I cannot read that email”.", ann: "Cancel", si: "Yes, I accept", inv: "Send", invio: "Sending…",
       eNome: "Enter your full name.", eNota: "Write your question.", eRete: "Not sent. Check your connection and try again.", eTroppe: "You have already sent several questions: please wait for the reply.", fatto: "Quote accepted", fattoP: (q, c) => `Confirmed${c ? " by " + c : ""}${q ? " on " + q : ""}. You will be contacted about the next steps.`, rif: "Quote declined", rifP: "Your reply has been received. If you change your mind, contact the sender.", domOk: "Question sent", domP: "You will get the answer from the person who sent the quote.",
       scad: "Offer expired", scadP: "Use “I have a question” to ask for an updated one.", mia: "This is what your client sees", miaP: "You are signed in to Aura, so the buttons are off here and this visit is not counted.", non: "This link is no longer active.<br>Ask the sender to share it again.", rete: "The quote could not be opened.<br>Check your connection and reload the page.", pie: "Quote sent with Aura Commerciali" } };
-  let L = T[/^en\b/i.test(navigator.language || "") ? "en" : "it"], loc = "it-IT", q = null, modo = null;
+  let L = T[/^en\b/i.test(navigator.language || "") ? "en" : "it"], loc = "it-IT", q = null, modo = null, passo = "", senza = false;
   const t = (location.hash.slice(1).match(/^[0-9a-f]{64}/) || [""])[0];
   let mia = false; try { mia = Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)); } catch (_) { /* navigazione privata */ }
   const chiama = async (corpo) => { const r = await fetch(CONFIG.SUPABASE_URL + "/functions/v1/crm-offerta", { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ t, ...corpo }) }); return { s: r.status, ...(await r.json()) }; };
@@ -83,21 +84,27 @@
   function apri(m) {
     modo = m; const k = m === "accettato" ? "Si" : m === "domanda" ? "Dom" : "No";
     $("dT").textContent = L["t" + k]; $("dP").textContent = m === "accettato" ? L.pSi(q.numero, q.imponibile > 0 ? euro(q.totale) + (q.iva > 0 ? (loc === "it-IT" ? " IVA compresa" : " including VAT") : "") : "") : L["p" + k];
-    $("lN").textContent = m === "accettato" ? L.nome : L.nomeF; $("lM").textContent = m === "domanda" ? L.msgD : L.msg; $("dNo").textContent = L.ann; $("dOk").textContent = m === "accettato" ? L.si : L.inv; $("err").textContent = ""; $("nota").value = ""; $("dOk").disabled = false; $("d").showModal();
+    $("lN").textContent = m === "accettato" ? L.nome : L.nomeF; $("lM").textContent = m === "domanda" ? L.msgD : L.msg; $("dNo").textContent = L.ann; $("dOk").textContent = m === "accettato" ? L.si : L.inv; $("err").textContent = ""; $("nota").value = ""; $("dOk").disabled = false; senza = false; passo = m === "accettato" && q.mail ? "dati" : ""; $("dC").hidden = true; $("dN").hidden = false; $("dM").hidden = false; if (passo) $("dOk").textContent = L.avanti(); $("d").showModal();
   }
+  const ERR = { codice: "eCod", codice_errato: "eCodE", codice_scaduto: "eCodS", troppi_tentativi: "eCodT", aspetta: "eAsp", troppi_codici: "eMax", troppe: "eTroppe" };
+  function vaiCodice() { passo = "codice"; $("dT").textContent = L.cod(q.mail); $("dP").textContent = L.codP; $("lC").textContent = L.cod(q.mail); $("cRi").textContent = L.rinvia; $("cNo").textContent = L.senza; $("dC").hidden = false; $("dN").hidden = true; $("dM").hidden = true; $("dOk").textContent = L.si; $("dOk").disabled = false; $("cod").value = ""; $("cod").focus(); }
+  async function chiediCodice() { $("err").textContent = ""; try { const r = await chiama({ azione: "codice" }); if (r.error === "gia_risposto" || r.error === "scaduto") { $("d").close(); leggi(false); return false; } if (r.ok || r.error === "aspetta" || r.error === "troppi_codici") { if (passo !== "codice") vaiCodice(); if (!r.ok) $("err").textContent = L[ERR[r.error]]; return true; } throw 0; } catch (_) { $("err").textContent = L.eRete; return false; } }
+  $("cRi").onclick = chiediCodice; $("cNo").onclick = () => { senza = true; passo = ""; $("dC").hidden = true; $("dN").hidden = false; $("dT").textContent = L.tSi; $("dP").textContent = L.senzaP; $("err").textContent = ""; };
   $("bSi").onclick = () => apri("accettato"); $("bDom").onclick = () => apri("domanda"); $("dNo").onclick = () => $("d").close();
   $("dF").onsubmit = async (e) => {
     e.preventDefault(); const nome = $("nome").value.trim(), nota = $("nota").value.trim();
     if (modo === "accettato" && nome.length < 3) { $("err").textContent = L.eNome; return $("nome").focus(); }
     if (modo === "domanda" && nota.length < 3) { $("err").textContent = L.eNota; return $("nota").focus(); }
+    if (passo === "dati") { $("dOk").disabled = true; $("dOk").textContent = L.invio; if (!await chiediCodice()) { $("dOk").disabled = false; $("dOk").textContent = L.avanti(); } return; }
+    const codice = $("cod").value.replace(/\D/g, ""); if (passo === "codice" && codice.length !== 6) { $("err").textContent = L.eCod; return $("cod").focus(); }
     const testo = $("dOk").textContent; $("dOk").disabled = true; $("dOk").textContent = L.invio; $("err").textContent = "";
     try {
-      const r = await chiama({ azione: "rispondi", esito: modo, nome, nota });
+      const r = await chiama({ azione: "rispondi", esito: modo, nome, nota, ...(modo === "accettato" ? { codice, senza_codice: senza } : {}) });
       if (r.error === "gia_risposto" || r.error === "scaduto") { $("d").close(); return leggi(false); }
       if (!r.ok) throw new Error(r.error);
       $("d").close(); if (r.risposta) Object.assign(q, { risposta: r.risposta, risposto_at: r.risposto_at, risposto_nome: r.risposto_nome });
       mostra(modo === "domanda" ? avviso("si", L.domOk, L.domP) : ""); scrollTo(0, 0);
-    } catch (x) { $("err").textContent = x.message === "troppe" ? L.eTroppe : L.eRete; $("dOk").disabled = false; $("dOk").textContent = testo; }
+    } catch (x) { $("err").textContent = L[ERR[x.message]] ?? L.eRete; $("dOk").disabled = false; $("dOk").textContent = testo; }
   };
   async function leggi(conta) {
     if (!t) return void ($("m").innerHTML = `<p class="cen">${L.non}</p>`);

@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20261231g"></script>
+<script src="lingue.js?v=20261231h"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -51,12 +51,12 @@
   .fab { position:fixed; right:18px; bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--blu); color:#fff; border:0; border-radius:999px; padding:16px 22px; font-weight:700; font-size:16px; box-shadow:0 8px 24px rgba(29,79,216,.35); z-index:9; }
   .tot { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tot div { background:#f5f6fa; border-radius:14px; padding:12px; } .tot b { display:block; font-size:20px; } .tot span { font-size:12px; color:var(--muted); }
   .ev { border-left:3px solid var(--line); padding:4px 0 10px 12px; margin-left:4px; } .ev.proposta { border-color:var(--giallo); } .ev.acquisto { border-color:var(--verde); } .ev.chiamata { border-color:var(--blu); } .ev.visita { border-color:var(--navy); }
-  .ev .h { font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
+  .ev .h { font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .ev .d { font-size:15px; margin-top:2px; white-space:pre-wrap; word-break:break-word; }
   .del { margin-left:auto; border:0; background:none; color:#b0b6c4; font-size:16px; }
   .note { font-size:13px; color:var(--muted); } .vuoto { text-align:center; color:var(--muted); padding:28px 10px; }
   .ciao { margin:4px 6px 12px; font-size:15px; color:var(--muted); } .ciao::first-letter { text-transform:uppercase; }
   @media (min-width:700px) { .card .cal button { aspect-ratio:auto; min-height:56px; } }
-  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button:last-child { grid-column:1 / -1; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
+  @media (max-width:560px) { .tabs { display:grid !important; grid-template-columns:repeat(3,1fr); border-radius:18px !important; overflow:visible !important; } .tabs button { border-radius:14px !important; padding:9px 4px !important; font-size:13px !important; } }
   .kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:6px; }
   .fat { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .fat div { background:#f5f6fa; border-radius:14px; padding:12px 10px; min-width:0; }
   .fat span { display:block; font-size:12px; font-weight:600; color:var(--muted); } .fat span::first-letter { text-transform:uppercase; } .fat b { display:block; font-size:20px; margin:4px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fat em { display:block; font-style:normal; font-size:11px; color:var(--muted); }
@@ -89,7 +89,10 @@
   #toast.on { opacity:1; }
   .hidden { display:none !important; }
   .rosso-rec { background:#d92d20 !important; color:#fff !important; } .prop { background:#f5f6fa; border-radius:14px; padding:12px; margin-top:10px; } .prop label.ck { display:flex; gap:8px; align-items:center; margin:0 0 6px; color:var(--ink); } .prop + .prop { margin-top:8px; }
-  #prevBox { scroll-margin-top:76px; }
+  #prevBox, #ordBox { scroll-margin-top:76px; }
+  #rete { background:#fff0cc; color:#6b4600; font-size:14px; font-weight:600; padding:9px 16px; display:flex; gap:10px; align-items:center; justify-content:center; } #rete button { border:0; border-radius:999px; padding:6px 12px; background:#fff; font-weight:600; font-size:13px; }
+  dialog.fd { border:0; border-radius:20px; padding:20px; width:min(560px,calc(100vw - 20px)); color:var(--ink); } dialog.fd::backdrop { background:rgba(11,22,51,.55); } dialog.fd canvas { width:100%; height:200px; border:1.5px dashed #9aa5bd; border-radius:14px; touch-action:none; background:#fff; display:block; }
+  .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
   .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
 </head>
@@ -98,13 +101,16 @@
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
+<script src="commerciali-rete.js?v=20261231h"></script>
+<script src="commerciali-piu.js?v=20261231h"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
 // - Ognuno parte vuoto e imposta le sue voci (prodotti, servizi, prezzi, percentuali). Il modello "affissioni" resta solo a chi ce l'ha già.
 // - Ognuno vede solo i propri contatti, preventivi e impostazioni (regole sul database: owner_id = utente e utente ammesso).
 // - Tutto il testo scritto o importato viene mostrato come testo semplice (esc), mai come codice.
-const sb = supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY);
+const sb = window.senzaRete(supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_ANON_KEY));
+window.AuraRete?.quando(barraRete);
 const $ = (id) => document.getElementById(id), app = $("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2800); };
@@ -162,7 +168,7 @@ async function avvia() {
   const st = await abb("stato"); S.abb = st.abbonamento ?? null; S.piano = st;
   if (error || ok !== true) return attivazione();
   if (new URLSearchParams(location.search).has("abbonamento")) { S.tab = "impostazioni"; history.replaceState(null, "", location.pathname); }
-  await carica(); apriDa(location.href); disegna();
+  await carica(); apriDa(location.href); disegna(); barraRete(); setTimeout(() => window.preparaGuscio?.(), 4000);
   pushStato().then(() => { if (!S.aperto && (S.tab === "home" || S.tab === "impostazioni")) disegna(); });
 }
 // ---------- abbonamento: carta sulla pagina di Stripe, qui solo lo stato ----------
@@ -222,7 +228,7 @@ function attivaAbbonamento() {
   $("abDis").onclick = async () => { const via = !S.abb.disdetto; if (via && !confirm(`Disdici l'abbonamento? Puoi usare Aura fino al ${dataAbb(S.abb.periodo_fine)}, poi non paghi altro.`)) return;
     const r = await abb(via ? "disdici" : "riprendi"); if (r.error) return toast(r.error); S.abb = r.abbonamento; toast(via ? "Abbonamento disdetto" : "Abbonamento ripreso"); disegna(); };
 }
-$("esci").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$("esci").onclick = async () => { const nc = window.AuraRete?.stato().inCoda; if (nc && !confirm(`Hai ${nc} ${nc === 1 ? "modifica" : "modifiche"} non ancora inviate: se esci adesso le perdi. Esco lo stesso?`)) return; await sb.auth.signOut(); location.reload(); };
 
 async function accesso(registra = new URLSearchParams(location.search).has("registrati")) {
   $("nuovo").classList.add("hidden");
@@ -252,7 +258,7 @@ async function accesso(registra = new URLSearchParams(location.search).has("regi
 }
 
 // link del preventivo: lo crea e lo aggiorna solo la funzione crm-offerta, qui si legge e basta
-const CAMPI_L = "preventivo_id,contatto_id,token,attivo,creato_at,aperto_at,ultima_apertura,aperture,risposta,risposto_at,risposto_nome,risposto_nota";
+const CAMPI_L = "preventivo_id,contatto_id,token,attivo,creato_at,aperto_at,ultima_apertura,aperture,risposta,risposto_at,risposto_nome,risposto_nota,conferma";
 const giornoDi = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(t));
 const urlPrev = (l) => "https://aura.socialmediare.it/offerta.html#" + l.token;
 const GIORNI_SILENZIO = 3;
@@ -272,9 +278,9 @@ async function creaLink(p) {
 }
 function rigaLink(p, c) {
   const l = S.link.find((x) => x.preventivo_id === p.id), aperto = ["bozza", "inviato"].includes(p.stato);
-  const acq = p.stato === "accettato" && !p.acquisto_id ? `<button class="btn p sm" data-pacq="${p.id}">Segna l'acquisto</button>` : "";
+  const acq = p.stato === "accettato" && !p.acquisto_id ? `<button class="btn p sm" data-pord="${p.id}">Crea l'ordine</button><button class="btn sm" data-pacq="${p.id}">Segna solo l'acquisto</button>` : "";
   if (!l || (!l.attivo && !l.risposta)) return `<div class="row" style="margin-top:6px">${aperto ? `<button class="btn p sm" data-plink="${p.id}">Manda il link da accettare</button>` : ""}${acq}</div>`;
-  if (l.risposta) return `<p class="lk ${l.risposta === "accettato" ? "si" : ""}"><b>${l.risposta === "accettato" ? "Accettato dal cliente" : "Rifiutato dal cliente"}</b> <span>${esc(dataIt(giornoDi(l.risposto_at)))}</span> · <span>${esc(l.risposto_nome || "")}</span></p>${l.risposto_nota ? `<p class="lk">“${esc(l.risposto_nota)}”</p>` : ""}${acq ? `<div class="row" style="margin-top:6px">${acq}</div>` : ""}`;
+  if (l.risposta) return `<p class="lk ${l.risposta === "accettato" ? "si" : ""}"><b>${l.risposta === "accettato" ? "Accettato dal cliente" : "Rifiutato dal cliente"}</b> <span>${esc(dataIt(giornoDi(l.risposto_at)))}</span> · <span>${esc(l.risposto_nome || "")}</span>${l.conferma === "codice" ? ` · <span>confermato con codice via mail</span>` : l.conferma === "nome" ? ` · <span>senza codice di conferma</span>` : ""}</p>${l.risposto_nota ? `<p class="lk">“${esc(l.risposto_nota)}”</p>` : ""}${acq ? `<div class="row" style="margin-top:6px">${acq}</div>` : ""}`;
   if (!aperto) return acq ? `<div class="row" style="margin-top:6px">${acq}</div>` : "";
   const u = urlPrev(l), txt = `Buongiorno ${c.nome.split(/\s+/)[0]}, ecco il preventivo${p.oggetto ? ` “${p.oggetto}”` : ""}: ${u}\nLo può leggere e accettare direttamente da lì.`, w = telWa(c.telefono);
   return `<p class="lk">${l.aperto_at ? `<b>Aperto dal cliente</b> <span>${esc(dataIt(giornoDi(l.ultima_apertura || l.aperto_at)))}</span>` : `<b>Link pronto</b> <span>non ancora aperto</span>`}</p>
@@ -290,7 +296,7 @@ async function carica() {
   S.contatti = tutti;
   let ev = [];
   for (let da = 0; da < 60000; da += 1000) {
-    const { data, error } = await sb.from("crm_eventi").select("contatto_id,data,importo,descrizione,tipo,mandante_id,provvigione").order("data").range(da, da + 999);
+    const { data, error } = await sb.from("crm_eventi").select("id,contatto_id,data,importo,descrizione,tipo,mandante_id,provvigione,provv_incassata_il,created_at").order("data").order("id").range(da, da + 999);
     if (error) break; ev = ev.concat(data ?? []); if (!data || data.length < 1000) break;
   }
   S.eventi = ev; S.acquisti = ev.filter((e) => e.tipo === "acquisto");
@@ -326,7 +332,7 @@ const riga = (c, conStato, pill) => `<div class="it"><button class="apri" data-i
   ${pill ?? (c._app ? pillApp(c) : conStato ? `<span class="pill ${esc(c.stato)}">${esc(STATI[c.stato] ?? c.stato)}</span>` : pillRichiamo(c))}</button>${tasti(c) ? `<span class="az">${tasti(c)}</span>` : ""}</div>`;
 
 function barra(n) {
-  const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["listino", "Listino"], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
+  const t = [["home", "Home"], ["richiami", "Da richiamare" + (n ? ` (${n})` : "")], ["calendario", "Calendario"], ["contatti", `Contatti (${S.contatti.length})`], ["giro", "Giro visite"], ["provvigioni", "Provvigioni"], ["listino", "Listino"], ["importa", "Importa"], ["impostazioni", "Impostazioni"]];
   return `<div class="tabs">${t.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
 }
 function attiva() {
@@ -345,6 +351,8 @@ function disegna() {
   if (S.tab === "home") return home(ora, rich);
   if (S.tab === "calendario") return calendario(ora.length, rich);
   if (S.tab === "listino") return listino(ora.length);
+  if (S.tab === "giro") return giro(ora.length);
+  if (S.tab === "provvigioni") return provvigioni(ora.length);
   if (S.tab === "importa") return importa(ora.length);
   if (S.tab === "impostazioni") return impostazioni(ora.length);
   if (S.tab === "richiami") {
@@ -468,7 +476,7 @@ function home(ora, rich) {
   const a = somma(meseOra), b = somma(mesePrima), conf = !a ? "ancora niente questo mese" : !b ? "mese in corso" : a >= b ? `+${Math.round((a - b) / b * 100)}% sul mese scorso` : `${Math.round((a - b) / b * 100)}% sul mese scorso`;
   const intero = (n) => Math.round(n).toLocaleString("it-IT") + " €";
   const pAnno = provv(di(String(anno))), pMese = provv(di(meseOra)), ob = Number(S.set?.obiettivo_mese || 0);
-  const dorm = dormienti(), scad = scadenze(), giro = mapsGiro(ora);
+  const dorm = dormienti(), scad = scadenze();
   const giorni = (d) => Math.round((new Date(d + "T12:00:00Z") - new Date(o + "T12:00:00Z")) / 864e5);
   const pillScad = (s) => { const g = giorni(s.il); return `<span class="pill ${g < 0 ? "late" : g <= 7 ? "oggi" : "poi"}">${g < 0 ? "scaduto" : g === 0 ? "oggi" : "tra " + g + " g"}</span>`; };
   const cal = celleMese(rich);
@@ -477,6 +485,7 @@ function home(ora, rich) {
     ${S.abb?.stato === "past_due" ? `<div class="card" style="margin-bottom:12px"><b>L'ultimo pagamento non è riuscito.</b><p class="note" style="margin:4px 0 8px">Aggiorna la carta per non perdere l'accesso.</p><button class="btn sm p" data-passo="impostazioni">Aggiorna</button></div>` : ""}
     ${primiPassi()}${appBox(false)}
     <div class="row" style="margin:0 0 12px"><button class="btn p" id="hPrev" style="flex:1">+ Crea un preventivo</button></div>
+    ${cartaAssistente()}
     ${(() => { const ap = S.contatti.filter((c) => c.app_il && c.app_il >= o).sort((a, b) => (a.app_il + (a.app_ora || "")).localeCompare(b.app_il + (b.app_ora || ""))).slice(0, 6); return ap.length ? `<h2>Prossimi appuntamenti</h2>${ap.map((c) => riga({ ...c, _app: true })).join("")}` : ""; })()}
     <div class="kpi">
       <button data-vai="richiami" class="${ora.length ? (tardi ? "rosso" : "blu") : ""}"><b>${ora.length}</b><span>da richiamare oggi</span><em>${tardi ? tardi + " in ritardo" : "nessuno in ritardo"}</em></button>
@@ -484,7 +493,7 @@ function home(ora, rich) {
       <button data-vai="contatti"><b>${S.contatti.length}</b><span>contatti</span><em>${S.contatti.filter((c) => c.stato === "cliente").length} clienti</em></button>
     </div>
     <h2>Da chiamare oggi</h2>
-    ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + `<div class="row" style="margin:2px 0 8px">${ora.length > 5 ? `<button class="btn sm" data-vai="richiami">Vedi tutti (${ora.length})</button>` : ""}${giro ? `<a class="btn sm" href="${esc(giro)}" target="_blank" rel="noopener">Giro di oggi sul navigatore</a>` : ""}</div>` : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}
+    ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + `<div class="row" style="margin:2px 0 8px">${ora.length > 5 ? `<button class="btn sm" data-vai="richiami">Vedi tutti (${ora.length})</button>` : ""}<button class="btn sm" data-vai="giro">Prepara il giro visite</button></div>` : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}
     ${(() => { const ds = daSeguire(); return ds.length ? `<h2>Preventivi da seguire</h2>${ds.slice(0, 6).map(({ l, p, c }) => riga({ ...c, richiamo_nota: "n. " + p.numero + " · " + (l.risposta ? "accettato, segna l'acquisto" : l.aperto_at ? "aperto, nessuna risposta" : "non ancora aperto") }, false, l.risposta ? `<span class="pill accettato">accettato</span>` : `<span class="pill inviato">in attesa</span>`)).join("")}` : ""; })()}
     ${scad.length ? `<h2>In scadenza</h2>${scad.slice(0, 6).map((s) => riga({ ...s.c, richiamo_nota: s.cosa + " · " + dataIt(s.il) }, false, pillScad(s))).join("")}` : ""}
     <h2>Andamento del fatturato</h2>
@@ -504,7 +513,7 @@ function home(ora, rich) {
       ${dorm.length > 5 ? `<button class="btn sm" id="dormTutti" style="margin:2px 0 8px">Vedi tutti (${dorm.length})</button>` : ""}` : ""}
     <h2>Calendario dei richiami</h2>
     <div class="card">${cal.html}</div>`;
-  attiva(); appAttiva();
+  attiva(); appAttiva(); attivaAssistente();
   app.querySelectorAll("[data-vai]").forEach((x) => x.onclick = () => { S.tab = x.dataset.vai; S.filtro = null; disegna(); scrollTo(0, 0); });
   if ($("mandF")) $("mandF").onchange = (e) => { S.mandF = e.target.value; disegna(); };
   if ($("dormTutti")) $("dormTutti").onclick = () => { S.tab = "contatti"; S.filtro = "dormienti"; disegna(); scrollTo(0, 0); };
@@ -527,10 +536,11 @@ function calendario(n, rich) {
 async function scheda(id) {
   const c = S.contatti.find((x) => x.id === id); if (!c) { S.aperto = null; return disegna(); }
   $("nuovo").classList.add("hidden");
-  const [{ data: ev }, { data: pr }, { data: lk }] = await Promise.all([
+  const [{ data: ev }, { data: pr }, { data: lk }, { data: od }] = await Promise.all([
     sb.from("crm_eventi").select("*").eq("contatto_id", id).order("data", { ascending: false }).order("created_at", { ascending: false }),
     sb.from("crm_preventivi").select("*").eq("contatto_id", id).order("data", { ascending: false }).order("created_at", { ascending: false }),
     sb.from("crm_preventivi_link").select(CAMPI_L).eq("contatto_id", id),
+    sb.from("crm_ordini").select("*").eq("contatto_id", id).order("data", { ascending: false }).order("numero", { ascending: false }),
   ]);
   if (lk) S.link = [...lk, ...S.link.filter((x) => x.contatto_id !== id)];
   const eventi = ev ?? [], prev = pr ?? [];
@@ -591,6 +601,8 @@ async function scheda(id) {
         <button class="del" data-pdel="${p.id}" title="Elimina" aria-label="Elimina">✕</button></div>
         <div class="d">${esc(p.oggetto || "Preventivo")}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-pword="${p.id}">Word da modificare</button><button class="btn sm" data-ppdf="${p.id}">PDF da inviare</button></div>${rigaLink(p, c)}</div>`).join("") : `<div class="note">Nessun preventivo.</div>`}
       <div class="row" style="margin-top:10px"><button class="btn p sm" id="pNuovo">Nuovo preventivo</button></div><div id="pForm"></div></div>
+
+    ${cartaOrdini(od ?? [], c)}
 
     <div class="card"><h2 style="margin-top:0">Proposte, acquisti e chiamate</h2>
       <form id="fEv"><div class="g2"><label>Cosa<select name="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
@@ -671,6 +683,8 @@ async function scheda(id) {
   app.querySelectorAll("[data-plink]").forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = "Creo il link…"; await creaLink(prev.find((x) => x.id === b.dataset.plink)); tieni(); });
   app.querySelectorAll("[data-pcopia]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.pcopia); toast("Link copiato"); } catch (_) { prompt("Copia il link", b.dataset.pcopia); } });
   app.querySelectorAll("[data-pchiudi]").forEach((b) => b.onclick = async () => { if (!confirm("Chiudere il link? Il cliente non potrà più aprire il preventivo. Puoi riaprirlo quando vuoi.")) return; const r = await funzione("crm-offerta", { azione: "chiudi", preventivo_id: b.dataset.pchiudi }); toast(r.ok ? "Link chiuso" : "Non sono riuscita a chiuderlo"); tieni(); });
+  app.querySelectorAll("[data-pord]").forEach((b) => b.onclick = async () => { b.disabled = true; await creaOrdini(prev.find((x) => x.id === b.dataset.pord), c); tieni(); });
+  attivaOrdini(od ?? [], c, tieni);
   dopoVisita(c, id);
   app.querySelectorAll("[data-pdel]").forEach((b) => b.onclick = async () => { if (!confirm("Eliminare questo preventivo? Non si può annullare.")) return; const { error } = await sb.from("crm_preventivi").delete().eq("id", b.dataset.pdel); if (error) return toast("Non sono riuscita a eliminare"); scheda(id); });
 }
@@ -740,8 +754,8 @@ async function formPreventivo(c) {
     <label>Validità offerta<input name="validita" maxlength="200" value="${esc((set.validita_giorni || 30) + " giorni")}"></label></div>
     <label>Note per il cliente (facoltative)<textarea name="note"></textarea></label>
     <div class="tot" style="margin-top:10px"><div><b id="tImp">0,00 €</b><span>corrispettivo (IVA esclusa)</span></div><div><b id="tTot">0,00 €</b><span>totale con IVA</span></div></div>
-    <div class="row" style="margin-top:12px"><button class="btn p sm" value="link">Salva e manda il link</button><button class="btn sm" value="word">Genera preventivo in Word</button><button type="button" class="btn sm" id="pAnnulla">Annulla</button></div></form>`;
-  const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: r.querySelector('[data-v="q"]') ? num(r.querySelector('[data-v="q"]').value) ?? 1 : 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0, ...(r.dataset.unita ? { unita: r.dataset.unita } : {}), ...(r.dataset.provv ? { provvigione: Number(r.dataset.provv) } : {}), ...(r.dataset.foto ? { foto: r.dataset.foto } : {}) })).filter((v) => v.servizio || v.descrizione);
+    <div class="row" style="margin-top:12px"><button class="btn p sm" value="link">Salva e manda il link</button><button class="btn sm" value="word">Genera preventivo in Word</button><button class="btn sm" value="ordine">Salva come ordine</button><button type="button" class="btn sm" id="pAnnulla">Annulla</button></div></form>`;
+  const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: r.querySelector('[data-v="q"]') ? num(r.querySelector('[data-v="q"]').value) ?? 1 : 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0, ...(r.dataset.unita ? { unita: r.dataset.unita } : {}), ...(r.dataset.provv ? { provvigione: Number(r.dataset.provv) } : {}), ...(r.dataset.mand ? { mandante_id: r.dataset.mand } : {}), ...(r.dataset.foto ? { foto: r.dataset.foto } : {}) })).filter((v) => v.servizio || v.descrizione);
   const mettiFoto = (r, f) => { r.querySelector("[data-vf]")?.remove(); if (!fotoOk(f)) { delete r.dataset.foto; return; } r.dataset.foto = f; r.insertAdjacentHTML("beforeend", `<div data-vf style="grid-column:1 / -1;display:flex;align-items:center;gap:10px"><img src="${esc(f)}" alt="Foto della voce" style="height:64px;border-radius:8px"><span class="note" style="margin:0">Questa foto esce di fianco alla voce.</span><button type="button" class="btn sm" data-vfdel>Togli foto</button></div>`); };
   const calcola = () => { const iva = num(box.querySelector('[name=iva]').value) ?? 0; const imp = voci().reduce((s, v) => s + (Number.isFinite(v.quantita * v.prezzo) ? v.quantita * v.prezzo : 0), 0); $("tImp").textContent = euro(imp); $("tTot").textContent = euro(imp * (1 + (Number.isFinite(iva) ? iva : 0) / 100)); return { imp, iva }; };
   box.oninput = calcola;
@@ -750,7 +764,7 @@ async function formPreventivo(c) {
   if ($("dalListino")) $("dalListino").onchange = (e) => { const l = S.listino.find((x) => x.id === e.target.value); e.target.value = ""; if (!l) return;
     let r = [...box.querySelectorAll(".voce")].find((x) => !x.querySelector('[data-v="s"]').value && !x.querySelector('[data-v="d"]').value && !x.querySelector('[data-v="p"]').value);
     if (!r) { $("voci").insertAdjacentHTML("beforeend", rigaVoce()); r = $("voci").lastElementChild; }
-    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = Number(l.prezzo) > 0 ? String(l.prezzo).replace(".", ",") : ""; r.dataset.unita = l.unita ?? ""; r.dataset.provv = l.provvigione ?? ""; mettiFoto(r, l.foto); calcola(); };
+    r.querySelector('[data-v="s"]').value = l.servizio; r.querySelector('[data-v="d"]').value = l.descrizione || ""; r.querySelector('[data-v="p"]').value = Number(l.prezzo) > 0 ? String(l.prezzo).replace(".", ",") : ""; r.dataset.unita = l.unita ?? ""; r.dataset.provv = l.provvigione ?? ""; r.dataset.mand = l.mandante_id ?? ""; mettiFoto(r, l.foto); calcola(); };
   $("pAnnulla").onclick = () => { box.innerHTML = ""; };
   $("fPrev").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), v = voci(), { imp, iva } = calcola();
@@ -766,6 +780,7 @@ async function formPreventivo(c) {
     if (error) return toast("Non sono riuscita a salvare il preventivo");
     await sb.from("crm_eventi").insert({ contatto_id: c.id, tipo: "proposta", data: f.data, descrizione: `Preventivo n. ${p.numero}${p.oggetto ? ": " + p.oggetto : ""}`, importo: p.imponibile, mandante_id: p.mandante_id || null });
     await avanzaStato(c, "proposta");
+    if (e.submitter?.value === "ordine") { await creaOrdini(p, c); await scheda(c.id); $("ordBox")?.scrollIntoView(); return; }
     if (e.submitter?.value === "link") { await creaLink(p); await scheda(c.id); $("prevBox")?.scrollIntoView(); return; }
     await scaricaWord(p, c); scheda(c.id);
   };
@@ -786,19 +801,19 @@ function datiPrev(p, c, set) {
   const std = set.modello !== "affissioni"; const fx = fiscali(c), imp = Number(p.imponibile || 0); let prima = null;
   const voci = (p.voci ?? []).map((v) => { const tit = String(v.servizio || "").trim(), mostra = tit && tit.toLowerCase() !== prima; if (tit) prima = tit.toLowerCase(); const tot = Number(v.quantita || 1) * Number(v.prezzo || 0);
     return { titolo: mostra ? tit.toUpperCase() : "", righe: [...righeDi(v.descrizione), ...(std && Number(v.quantita || 1) !== 1 ? [`Quantità: ${String(v.quantita).replace(".", ",")} (€ ${soldi(v.prezzo)}${v.unita ? " / " + v.unita : " l'uno"})`] : [])], importo: tot > 0 ? "€ " + soldi(tot) : "", foto: fotoOk(v.foto) }; });
-  return { titolo: String(p.oggetto || set.titolo_doc || "Preventivo").toUpperCase(), oggetto: "Preventivo del " + new Date(p.data + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+  return { titolo: String(p.oggetto || (p.ordine ? "Ordine" : set.titolo_doc) || "Preventivo").toUpperCase(), oggetto: (p.ordine ? `Ordine n. ${p.numero} del ` : "Preventivo del ") + new Date(p.data + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
     arco: p.arco || "", voci, perc: Number(p.iva).toLocaleString("it-IT", { maximumFractionDigits: 2 }), corr: imp > 0 ? `€ ${soldi(imp)}${std && !Number(p.iva) ? "" : " + IVA"}` : "", std, tot: std && Number(p.iva) > 0 && imp > 0 ? "€ " + soldi(p.totale) : "",
-    pagamento: [PAG[p.pagamento] ?? p.pagamento ?? "", std ? set.banca : ""].filter(Boolean).join("\n"), validita: p.validita ?? `${set.validita_giorni || 30} giorni`, note: righeDi(p.note), clausole: righeDi(set.note_finali),
+    pagamento: [PAG[p.pagamento] ?? p.pagamento ?? "", std && !p.ordine ? set.banca : ""].filter(Boolean).join("\n"), ordine: !!p.ordine, validita: p.ordine ? p.consegna || "da concordare" : p.validita ?? `${set.validita_giorni || 30} giorni`, note: righeDi(p.note), clausole: righeDi(set.note_finali),
     cliente: [c.azienda || c.nome, c.azienda && c.nome !== c.azienda ? "c.a. " + c.nome : "", [c.indirizzo, c.citta].filter(Boolean).join(" - ")].filter(Boolean),
     firma: [set.produttore, ...righeDi(set.dati)].filter(Boolean),
-    estremi: std ? [] : [["RAGIONE SOCIALE", c.azienda || ""], ["Via Sede legale", c.indirizzo || ""], ["Cap - Città - provincia", c.citta || ""], ["Partita Iva e codice fiscale", [fx.piva, fx.cf].filter(Boolean).join(" - ")], ["IBAN completo", ""], ["Indirizzo PEC", fx.pec || ""]],
+    estremi: std || p.ordine ? [] : [["RAGIONE SOCIALE", c.azienda || ""], ["Via Sede legale", c.indirizzo || ""], ["Cap - Città - provincia", c.citta || ""], ["Partita Iva e codice fiscale", [fx.piva, fx.cf].filter(Boolean).join(" - ")], ["IBAN completo", ""], ["Indirizzo PEC", fx.pec || ""]],
     conFoto: voci.some((v) => v.foto),
-    file: `Preventivo ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}` };
+    file: `${p.ordine ? "Ordine" : "Preventivo"} ${p.numero.replace(/[^\w]+/g, "-")} ${String(c.azienda || c.nome).replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 40)}` };
 }
 const etCorr = (X) => X.std && X.perc === "0" ? "CORRISPETTIVO" : `CORRISPETTIVO\n(IVA esclusa al ${X.perc} %)`;
 const logoImg = (src) => new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = src; });
 async function scaricaPdf(p, c) {
-  if (!p) return;
+  if (!p) return; if (!Array.isArray(p.voci)) return toast("Serve la rete per aprire questo documento");
   try { await carica_script("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"); await carica_script("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"); } catch (_) { return toast("Non riesco a preparare il PDF: controlla la connessione"); }
   const set = await leggiSet(), d = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), X = datiPrev(p, c, set), L = 22, R = 188, M = 105;
   // carattere con il simbolo dell'euro; se non si carica, ripiego su quello di serie e scrivo "Euro"
@@ -825,7 +840,7 @@ async function scaricaPdf(p, c) {
     [{ content: etCorr(X), styles: g }, { content: pul(X.corr), styles: g }, ""],
     ...(X.tot ? [[{ content: "TOTALE CON IVA", styles: g }, { content: pul(X.tot), styles: g }, ""]] : []),
     [{ content: "PAGAMENTO", styles: g }, { content: pul(X.pagamento), colSpan: 2 }],
-    [{ content: "VALIDITA' OFFERTA", styles: g }, { content: pul(X.validita), colSpan: 2 }],
+    [{ content: X.ordine ? "CONSEGNA" : "VALIDITA' OFFERTA", styles: g }, { content: pul(X.validita), colSpan: 2 }],
     ...(X.note.length ? [[{ content: "NOTE", styles: g }, { content: pul(X.note.join("\n")), colSpan: 2 }]] : [])];
   // la cella "PRESTAZIONI" copre tutte le righe delle voci
   const iPrest = X.std && !X.arco ? 2 : 3, quante = corpo.length - iPrest - 3 - (X.note.length ? 1 : 0) - (X.tot ? 1 : 0);
@@ -837,6 +852,7 @@ async function scaricaPdf(p, c) {
   const spazio = (h) => { if (y + h > 280) { d.addPage(); y = 22; } };
   X.clausole.forEach((r) => { d.setFont(F, "normal"); d.setFontSize(8); const l = d.splitTextToSize(pul(r), R - L); spazio(l.length * 3.6); t(l, L, y, { size: 8 }); y += l.length * 3.6; });
   spazio(8 + X.firma.length * 5); y += 6; t("Cordiali saluti:", L + 2, y, { b: true }); y += 5; X.firma.forEach((r) => { t(r, L + 3, y); y += 4.8; });
+  if (p.firma && /^data:image\/png;base64,/.test(p.firma)) { try { const im = await logoImg(p.firma), w = 60, h = Math.min(30, w * im.height / im.width); spazio(h + 14); y += 6; t("Firma del cliente:", L + 2, y, { b: true }); d.addImage(p.firma, "PNG", L + 2, y + 1, w, h, undefined, "FAST"); y += h + 5; t(p.firmato_nome || "", L + 3, y); y += 5; } catch (_) {} }
   if (X.estremi.length) { spazio(16 + X.estremi.length * 11); y = Math.max(y + 14, d.getNumberOfPages() === 1 && y < 200 ? 200 : y + 14);
   t("ESTREMI PER LA FATTURAZIONE:", L, y, { b: true, size: 9 }); y += 10;
   d.setDrawColor(20); d.setLineWidth(0.2);
@@ -847,7 +863,7 @@ async function scaricaPdf(p, c) {
   toast("PDF scaricato: lo puoi allegare su WhatsApp o in una mail");
 }
 async function scaricaWord(p, c) {
-  if (!p) return;
+  if (!p) return; if (!Array.isArray(p.voci)) return toast("Serve la rete per aprire questo documento");
   try { await carica_script("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"); } catch (_) { return toast("Non riesco a preparare il file Word: controlla la connessione"); }
   const set = await leggiSet(), D = window.docx, X = datiPrev(p, c, set);
   const T = (t, o = {}) => new D.TextRun({ text: String(t ?? ""), bold: !!o.b, size: o.size ?? 19, font: "Arial" });
@@ -962,6 +978,8 @@ async function impostazioni(n) {
     <h2 style="margin-left:0">Provvigioni e obiettivo</h2>
     <div class="g2"><label>La tua provvigione solita %<input name="provvigione" inputmode="decimal" value="${set.provvigione == null ? "" : esc(String(set.provvigione).replace(".", ","))}" placeholder="es. 10"></label>
       <label>Obiettivo di fatturato al mese €<input name="obiettivo_mese" inputmode="decimal" value="${set.obiettivo_mese == null ? "" : esc(String(set.obiettivo_mese).replace(".", ","))}" placeholder="es. 15000"></label></div>
+    <label>Ritenuta d'acconto sulle provvigioni<select name="ritenuta">${[["ordinaria", "11,5% (lavoro da solo)"], ["ridotta", "4,6% (ho collaboratori o dipendenti)"], ["nessuna", "Nessuna (regime forfettario)"]].map(([k, v]) => `<option value="${k}" ${(set.ritenuta ?? "ordinaria") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+    <label class="row" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" name="enas" ${set.enasarco ? "checked" : ""}> Sono iscritto a Enasarco: calcola la mia quota</label>
     <label>Avvisami dei clienti che non sento da (mesi)<input name="dormienti_mesi" inputmode="numeric" value="${esc(set.dormienti_mesi ?? 6)}"></label>
     <h2 style="margin-left:0">Mail del mattino</h2>
     <label class="row" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" name="mail" ${set.mail_giornaliera !== false ? "checked" : ""}> Mandami ogni mattina una mail con le persone da richiamare</label>
@@ -972,7 +990,7 @@ async function impostazioni(n) {
       ${set.cal_token ? `<div class="row"><button type="button" class="btn p sm" id="calCopia">1. Copia il link</button><a class="btn sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl">2. Apri Google Calendar e incollalo</a></div>
       <p class="note" style="margin:8px 0 0">Il link è personale: chi lo ha vede i tuoi richiami. Non girarlo a nessuno.</p>` : `<p class="note">Premi prima “Salva” qui sopra: poi compare il link da collegare.</p>`}</div>
     <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui: potrai dividere fatturato, preventivi e provvigioni per ognuna. Se ne hai una sola puoi lasciare vuoto.</p>
-      ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div>`).join("")}
+      ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><span>${m.provvigione == null ? "provvigione solita" : esc(String(m.provvigione).replace(".", ",")) + "%"}</span><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div><div class="g2"><input type="email" data-mem="${m.id}" value="${esc(m.email ?? "")}" maxlength="200" placeholder="Email per gli ordini" aria-label="Email di ${esc(m.nome)}"><select data-mma="${m.id}" aria-label="Mandato con ${esc(m.nome)}">${[["pluri", "Ho più mandati"], ["mono", "Lavoro solo per lei"], ["no", "Senza Enasarco"]].map(([k, v]) => `<option value="${k}" ${(m.mandato ?? "pluri") === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>${cartaAbbonamento()}`;
   attiva(); appAttiva(); attivaAbbonamento();
   $("logoFile").onchange = async (e) => {
@@ -985,6 +1003,9 @@ async function impostazioni(n) {
   if ($("calCopia")) $("calCopia").onclick = async () => { const u = window.CONFIG.SUPABASE_URL + "/functions/v1/crm-calendario?t=" + S.set.cal_token; try { await navigator.clipboard.writeText(u); toast("Link copiato: ora incollalo in Google Calendar"); } catch (_) { prompt("Copia questo link:", u); } };
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
+  const mSalva = async (id, campi) => { const { error } = await sb.from("crm_mandanti").update(campi).eq("id", id); if (error) return toast("Non sono riuscita a salvare"); Object.assign(mandante(id), campi); toast("Salvato"); };
+  app.querySelectorAll("[data-mem]").forEach((i) => i.onchange = () => { if (!i.checkValidity()) return toast("Controlla l'email"); mSalva(i.dataset.mem, { email: i.value.trim() || null }); });
+  app.querySelectorAll("[data-mma]").forEach((i) => i.onchange = () => mSalva(i.dataset.mma, { mandato: i.value }));
   app.querySelectorAll("[data-mdel]").forEach((b) => b.onclick = async () => { if (!confirm("Togliere questa azienda? Fatturato e preventivi restano, ma senza il suo nome.")) return; const { error } = await sb.from("crm_mandanti").delete().eq("id", b.dataset.mdel); if (error) return toast("Non sono riuscita a togliere"); await carica(); disegna(); });
   if ($("logoVia")) $("logoVia").onclick = () => { S.set.logo = null; $("logoBox").innerHTML = `<span class="note">Nessun logo</span>`; toast("Logo tolto: premi Salva"); };
   $("fSet").onsubmit = async (e) => {
@@ -994,7 +1015,7 @@ async function impostazioni(n) {
     if (Number.isNaN(pvS) || pvS < 0 || pvS > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     if (Number.isNaN(obS) || obS < 0) return toast("L'obiettivo deve essere un numero");
     const { data: u } = await sb.auth.getUser();
-    const riga = { owner_id: u.user.id, intestazione: f.intestazione.trim() || null, dati: f.dati.trim() || null, iva, validita_giorni: Math.min(365, Math.max(1, val)), note_finali: f.note_finali.trim() || null, provvigione: pvS, obiettivo_mese: obS, dormienti_mesi: Math.min(60, Math.max(1, parseInt(f.dormienti_mesi, 10) || 6)), titolo_doc: f.titolo_doc.trim() || null, produttore: f.produttore.trim() || null, banca: f.banca.trim() || null, logo: S.set.logo ?? null, mail_giornaliera: e.target.elements.mail.checked, updated_at: new Date().toISOString() };
+    const riga = { owner_id: u.user.id, intestazione: f.intestazione.trim() || null, dati: f.dati.trim() || null, iva, validita_giorni: Math.min(365, Math.max(1, val)), note_finali: f.note_finali.trim() || null, provvigione: pvS, obiettivo_mese: obS, dormienti_mesi: Math.min(60, Math.max(1, parseInt(f.dormienti_mesi, 10) || 6)), titolo_doc: f.titolo_doc.trim() || null, produttore: f.produttore.trim() || null, banca: f.banca.trim() || null, logo: S.set.logo ?? null, mail_giornaliera: e.target.elements.mail.checked, ritenuta: f.ritenuta, enasarco: e.target.elements.enas.checked, updated_at: new Date().toISOString() };
     const { data, error } = await sb.from("crm_impostazioni").upsert(riga).select().single();
     if (error) return toast("Non sono riuscita a salvare"); S.set = data; toast("Impostazioni salvate");
   };
