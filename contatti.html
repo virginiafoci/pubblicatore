@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20261231h"></script>
+<script src="lingue.js?v=20261231i"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -90,6 +90,7 @@
   .hidden { display:none !important; }
   .rosso-rec { background:#d92d20 !important; color:#fff !important; } .prop { background:#f5f6fa; border-radius:14px; padding:12px; margin-top:10px; } .prop label.ck { display:flex; gap:8px; align-items:center; margin:0 0 6px; color:var(--ink); } .prop + .prop { margin-top:8px; }
   #prevBox, #ordBox { scroll-margin-top:76px; }
+  @media (min-width:561px) { .tabs button { padding:10px 6px; font-size:13px; } }
   #rete { background:#fff0cc; color:#6b4600; font-size:14px; font-weight:600; padding:9px 16px; display:flex; gap:10px; align-items:center; justify-content:center; } #rete button { border:0; border-radius:999px; padding:6px 12px; background:#fff; font-weight:600; font-size:13px; }
   dialog.fd { border:0; border-radius:20px; padding:20px; width:min(560px,calc(100vw - 20px)); color:var(--ink); } dialog.fd::backdrop { background:rgba(11,22,51,.55); } dialog.fd canvas { width:100%; height:200px; border:1.5px dashed #9aa5bd; border-radius:14px; touch-action:none; background:#fff; display:block; }
   .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
@@ -101,8 +102,8 @@
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
-<script src="commerciali-rete.js?v=20261231h"></script>
-<script src="commerciali-piu.js?v=20261231h"></script>
+<script src="commerciali-rete.js?v=20261231i"></script>
+<script src="commerciali-piu.js?v=20261231i"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
