@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20270101c"></script>
+<script src="lingue.js?v=20270101d"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -96,7 +96,7 @@
   .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
   .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
-<link rel="stylesheet" href="commerciali-stile.css?v=20270101c">
+<link rel="stylesheet" href="commerciali-stile.css?v=20270101d">
 </head>
 <body>
 <header><img src="aura-logo.svg" alt="Aura"><span class="t" id="titolo">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
@@ -104,9 +104,9 @@
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
-<script src="commerciali-rete.js?v=20270101c"></script>
-<script src="commerciali-piu.js?v=20270101c"></script>
-<script src="commerciali-preventivo.js?v=20270101c"></script>
+<script src="commerciali-rete.js?v=20270101d"></script>
+<script src="commerciali-piu.js?v=20270101d"></script>
+<script src="commerciali-preventivo.js?v=20270101d"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
@@ -345,8 +345,10 @@ function barra(n) {
   $("nav").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => vaiA(x.dataset.tab));
   $("navAltro").onclick = () => { $("menu")?.remove(); const d = document.createElement("dialog"); d.id = "menu"; d.className = "menu"; d.setAttribute("aria-label", "Altro"); d.innerHTML = VOCI.slice(PRIME).map((v) => b(v, 0)).join("");
     d.onclick = (e) => { const x = e.target.closest("[data-tab]"); if (x) return vaiA(x.dataset.tab); if (e.target === d) d.close(); }; d.onclose = () => d.remove(); document.body.append(d); d.showModal(); };
-  return "";
+  // in ogni pagina, tranne la Home, un tasto per tornarci (lo ha chiesto Virginia il 31/12/2026)
+  return S.tab === "home" && !S.nuovoForm ? "" : `<div class="torna"><button type="button" class="btn sm" data-home>Home</button><b>${S.nuovoForm ? "Nuovo contatto" : esc($("titolo").textContent)}</b></div>`;
 }
+app.addEventListener("click", (e) => { if (e.target.closest("[data-home]")) vaiA("home"); });
 function attiva() {
   app.querySelectorAll("[data-passo]").forEach((b) => b.onclick = () => { S.tab = b.dataset.passo; disegna(); scrollTo(0, 0); });
   app.querySelectorAll(".apri[data-id]").forEach((b) => b.onclick = () => { S.aperto = b.dataset.id; disegna(); scrollTo(0, 0); });
@@ -577,7 +579,7 @@ async function scheda(id) {
   const perAnno = {}; eventi.filter((e) => e.tipo === "acquisto").forEach((e) => { const a = e.data.slice(0, 4); (perAnno[a] ??= { t: 0, n: 0 }).t += Number(e.importo || 0); perAnno[a].n++; });
   const anni = Object.keys(perAnno).sort().reverse(), maxA = Math.max(1, ...anni.map((a) => perAnno[a].t));
   const pvTot = provv(eventi.filter((e) => e.tipo === "acquisto"));
-  app.innerHTML = `<div class="row" style="margin-bottom:10px"><button class="btn sm" id="indietro">‹ Indietro</button></div>
+  app.innerHTML = `<div class="torna"><button type="button" class="btn sm" data-home>Home</button><button type="button" class="btn sm" id="indietro">‹ Indietro</button></div>
     <div class="card"><div class="row"><span class="it" style="border:0;padding:0;margin:0;flex:1;min-width:0"><span class="av">${esc(iniziali(c.nome))}</span><span class="x"><div class="n" style="font-size:20px">${esc(c.nome)}</div><div class="s">${esc(c.azienda || "")}</div></span></span>
       </div>
       ${tasti(c, true) || mapsVai(c) ? `<div class="row" style="margin-top:12px">${tasti(c, true)}${mapsVai(c) ? `<a class="btn" href="${esc(mapsVai(c))}" target="_blank" rel="noopener">Portami lì</a>` : ""}</div>` : ""}
