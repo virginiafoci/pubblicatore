@@ -6,8 +6,8 @@
 - Per chi: agenti di commercio, venditori, piccole reti di vendita.
 - Prezzo: 14 giorni a 0 euro con carta registrata, poi 12 euro al mese per commerciale oppure 120 euro all'anno (96 euro il primo anno se scelto all'iscrizione), senza IVA da aggiungere.
 - Cosa fa: importa i clienti da Excel o CSV; calendario dei richiami con mail e notifica ogni mattina; tasti per chiamare, scrivere su WhatsApp e aprire il navigatore; preventivi in Word e PDF con logo; andamento del fatturato e storico per cliente; calcolo delle provvigioni; più aziende rappresentate; listino; clienti da risvegliare e scadenze.
-- Pagina: https://aura.socialmediare.it/commerciali.html
+- Pagina: https://www.socialmediare.it/aura
 
 ## Contatti
-- Sito: https://aura.socialmediare.it/commerciali.html
+- Sito: https://www.socialmediare.it/aura
 - Mail: virginia.foci@socialmediare.it
