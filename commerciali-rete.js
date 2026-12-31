@@ -116,6 +116,6 @@
     return p;
   };
   // la pagina e i suoi file, per aprirla senza rete (li serve sw.js solo quando la rete manca)
-  window.preparaGuscio = async () => { if (!("caches" in window)) return; try { const g = await caches.open("aura-commerciali"); const f = ["contatti.html", ...[...document.querySelectorAll("script[src]")].map((s) => s.src).filter((s) => !/stripe/.test(s)), "contatti.webmanifest", "aura-logo-chiaro.svg", "icon-192.png", "aura-sans-regular.ttf", "aura-sans-bold.ttf", "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js", "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"];
+  window.preparaGuscio = async () => { if (!("caches" in window)) return; try { const g = await caches.open("aura-commerciali"); const f = ["contatti.html", ...[...document.querySelectorAll("script[src]")].map((s) => s.src).filter((s) => !/stripe/.test(s)), "contatti.webmanifest", "aura-logo-chiaro.svg", "aura-logo.svg", "aura-figtree.woff2", ...[...document.querySelectorAll("link[rel=stylesheet]")].map((l) => l.href), "icon-192.png", "aura-sans-regular.ttf", "aura-figtree-regular.ttf", "aura-figtree-bold.ttf", "aura-sans-bold.ttf", "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js", "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"];
     await Promise.all(f.map(async (u) => { try { const r = await fetch(u, { cache: "no-cache" }); if (r.ok) await g.put(u, r); } catch (_) {} })); } catch (_) {} };
 })();

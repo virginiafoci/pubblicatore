@@ -30,7 +30,15 @@
   dialog { border:0; border-radius:22px; padding:22px 20px; width:min(480px,calc(100vw - 24px)); color:var(--navy); } dialog::backdrop { background:rgba(11,22,51,.55); } dialog h2 { margin:0 0 6px; font-size:21px; } dialog p { margin:0 0 12px; font-size:15px; color:#3a4560; }
   label { display:block; font-size:14px; font-weight:600; margin:12px 0 4px; } input, textarea { width:100%; font:inherit; padding:12px; border:1px solid #c9d0df; border-radius:12px; color:var(--navy); background:#fff; } textarea { min-height:90px; } .err { color:#a11f14; font-size:14px; min-height:20px; margin:8px 0 !important; } .bt { display:flex; gap:10px; }
   .pie { text-align:center; font-size:12.5px; color:var(--muted); margin:16px 0 0; } .cen { text-align:center; padding:60px 16px; color:var(--muted); } [hidden] { display:none !important; }
-  @media print { body { background:#fff; } main { padding:0; max-width:none; } .f { border:0; padding:0; } .bar, .no-stampa { display:none !important; } .v { break-inside:avoid; } }
+  @font-face { font-family:"Figtree"; src:url("aura-figtree.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
+  /* preventivo a colori: il colore lo sceglie chi vende */
+  .bella { font-family:"Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; } .bella main { max-width:760px; } .bella .f { padding:0; overflow:hidden; border-radius:22px; }
+  .bella .te { background:var(--c); color:var(--su); padding:26px 24px 30px; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .bella .te .lg { display:inline-block; background:#fff; border-radius:12px; padding:10px 14px; } .bella .te .logo { margin:0; max-width:170px; max-height:64px; } .bella .te .int { text-align:left; margin:0; } .bella .te h1 { font-size:clamp(28px,7.5vw,40px); line-height:1.1; letter-spacing:-.02em; margin:34px 0 10px; text-wrap:balance; } .bella .te .sub, .bella .te .per { color:var(--su); opacity:.88; margin:0; font-size:15px; } .bella .te .per { margin-top:4px; }
+  .bella .co { padding:8px 24px 26px; } .bella .v { padding:22px 0; border:0; border-bottom:1px solid var(--line); display:grid; gap:6px 20px; } .bella .v .t { font-size:18px; } .bella .v .t span:last-child { color:var(--cd); } .bella .v p { margin:0; } .bella .v small { margin:0; } .bella .v img { grid-row:1; max-width:none; width:100%; aspect-ratio:4/3; max-height:none; object-fit:cover; object-position:center; border-radius:16px; margin:0 0 8px; }
+  .bella .tot { border:0; background:var(--c); color:var(--su); border-radius:18px; padding:18px 20px; margin-top:24px; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .bella .tot .g { font-size:28px; font-weight:800; letter-spacing:-.02em; align-items:baseline; } .bella .tot .g span:first-child { font-size:18px; letter-spacing:0; }
+  .bella dl { display:grid; gap:14px 24px; } .bella dl div { break-inside:avoid; } .bella dt { margin:0; } .bella .firma { background:var(--cv); border-radius:16px; padding:16px 18px; } .bella button { border-radius:14px; } .bella button.p { background:var(--c); color:var(--su); }
+  @media (min-width:620px) { .bella .te, .bella .co { padding-left:36px; padding-right:36px; } .bella .v.cf { grid-template-columns:210px 1fr; align-content:start; } .bella .v.cf img { grid-row:1 / span 3; margin:0; } .bella .v.cf > :not(img) { grid-column:2; } .bella .v.cf { grid-template-rows:auto auto 1fr; } .bella dl { grid-template-columns:1fr 1fr; } }
+  @media print { body { background:#fff; } main { padding:0; max-width:none; } .f { border:0; padding:0; } .bar, .no-stampa { display:none !important; } .v { break-inside:avoid; } .bella .f { border-radius:0; } }
 </style>
 </head>
 <body>
@@ -61,22 +69,32 @@
   const t = (location.hash.slice(1).match(/^[0-9a-f]{64}/) || [""])[0];
   let mia = false; try { mia = Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)); } catch (_) { /* navigazione privata */ }
   const chiama = async (corpo) => { const r = await fetch(CONFIG.SUPABASE_URL + "/functions/v1/crm-offerta", { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ t, ...corpo }) }); return { s: r.status, ...(await r.json()) }; };
-  const euro = (n) => Number(n || 0).toLocaleString(loc, { style: "currency", currency: "EUR" });
+  const euro = (n) => Number(n || 0).toLocaleString(loc, { style: "currency", currency: "EUR", useGrouping: "always" });
   const giorno = (d) => new Date(String(d).length === 10 ? d + "T12:00:00Z" : d).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
   const foto = (f) => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(f || "") ? f : null;
+  // dal colore scelto: scritte leggibili sopra, tono scuro per i prezzi sul bianco, fondo appena colorato
+  function vesti(h) { if (!/^#[0-9a-f]{6}$/.test(h || "")) return; const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), lu = (r) => { const [a, b, d] = r.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a + 0.7152 * b + 0.0722 * d; }, m = (s, k) => c.map((v, i) => Math.round(v + (s[i] - v) * k)); let s = c, k = 0; while (1.05 / (lu(s) + 0.05) < 4.6 && k < 1) { k += 0.06; s = m([0, 0, 0], k); }
+    const D = document.documentElement.style; D.setProperty("--c", h); D.setProperty("--su", 1.05 / (lu(c) + 0.05) >= 4.2 ? "#fff" : "#141c34"); D.setProperty("--cd", `rgb(${s})`); D.setProperty("--cv", `rgb(${m([255, 255, 255], 0.92)})`); document.body.classList.add("bella"); }
+  const colore = async () => { try { const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/crm_preventivo_colore", { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ p_t: t }) }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
   const avviso = (cl, a, b) => `<div class="es ${cl}" role="status"><b>${esc(a)}</b>${esc(b)}</div>`;
+  const bella = (c, conPrezzi) => `<article class="f"><div class="te">${foto(c.logo) ? `<span class="lg"><img class="logo" src="${c.logo}" alt="${esc(c.intestazione || c.produttore || "")}"></span>` : c.intestazione ? `<p class="int">${esc(c.intestazione)}</p>` : ""}
+      <h1>${esc(q.oggetto || L.per + " " + (q.cliente.azienda || q.cliente.nome))}</h1><p class="per">${L.per} ${esc(q.cliente.azienda || q.cliente.nome)}</p><p class="sub">${L.n} ${esc(q.numero)} ${L.del} ${esc(giorno(q.data))}${q.scade ? `, ${L.valido} ${esc(giorno(q.scade))}` : ""}</p></div><div class="co">
+      ${q.voci.map((v) => { const x = v.quantita * v.prezzo, f = foto(v.foto); return `<div class="v${f ? " cf" : ""}">${f ? `<img src="${f}" alt="">` : ""}<div class="t"><span>${esc(v.servizio)}</span><span>${x > 0 ? esc(euro(x)) : ""}</span></div>${v.descrizione ? `<p>${esc(v.descrizione)}</p>` : ""}${v.quantita !== 1 || v.unita ? `<small>${L.qta}: ${esc(v.quantita.toLocaleString(loc))}${v.prezzo > 0 ? ` × ${esc(euro(v.prezzo))}` : ""}${v.unita ? " / " + esc(v.unita) : ""}</small>` : ""}</div>`; }).join("")}
+      ${conPrezzi ? `<div class="tot">${q.iva > 0 ? `<div><span>${L.imp}</span><span>${esc(euro(q.imponibile))}</span></div><div><span>${L.iva} ${esc(q.iva.toLocaleString(loc))}%</span><span>${esc(euro(q.totale - q.imponibile))}</span></div>` : ""}<div class="g"><span>${L.tot}</span><span>${esc(euro(q.totale))}</span></div></div>` : ""}
+      <dl>${[[L.periodo, q.arco], [L.pag, [q.pagamento, c.banca].filter(Boolean).join("\n")], [L.val, q.validita], [L.note, q.note]].filter((r) => r[1]).map((r) => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join("")}</dl>
+      ${c.note_finali ? `<p class="cl">${esc(c.note_finali)}</p>` : ""}${c.produttore || c.dati ? `<p class="firma"><b>${esc(c.produttore || "")}</b>${c.produttore ? "\n" : ""}${esc(c.dati || "")}</p>` : ""}</div></article>`;
   function mostra(inCima = "") {
     const c = q.chi, chiusa = q.risposta, conPrezzi = q.imponibile > 0;
     const stato = chiusa === "accettato" ? avviso("si", L.fatto, L.fattoP(q.risposto_at ? giorno(q.risposto_at) : "", q.risposto_nome || "")) : chiusa === "rifiutato" ? avviso("no", L.rif, L.rifP) : q.scaduto ? avviso("", L.scad, L.scadP) : "";
     document.title = `${L.per} ${q.cliente.azienda || q.cliente.nome}`;
-    $("m").innerHTML = (mia ? avviso("no no-stampa", L.mia, L.miaP) : "") + inCima + stato + `<article class="f">
+    $("m").innerHTML = (mia ? avviso("no no-stampa", L.mia, L.miaP) : "") + inCima + stato + (document.body.classList.contains("bella") ? bella(c, conPrezzi) : `<article class="f">
       ${foto(c.logo) ? `<img class="logo" src="${c.logo}" alt="${esc(c.intestazione || c.produttore || "")}">` : c.intestazione ? `<p class="int">${esc(c.intestazione)}</p>` : ""}
       <p class="per">${L.per} ${esc(q.cliente.azienda || q.cliente.nome)}</p><h1>${esc(q.oggetto || "")}</h1>
       <p class="sub">${L.n} ${esc(q.numero)} ${L.del} ${esc(giorno(q.data))}${q.scade ? `, ${L.valido} ${esc(giorno(q.scade))}` : ""}</p>
       ${q.voci.map((v) => { const x = v.quantita * v.prezzo; return `<div class="v"><div class="t"><span>${esc(v.servizio)}</span><span>${x > 0 ? esc(euro(x)) : ""}</span></div>${v.descrizione ? `<p>${esc(v.descrizione)}</p>` : ""}${v.quantita !== 1 ? `<small>${L.qta}: ${esc(v.quantita.toLocaleString(loc))}${v.prezzo > 0 ? ` × ${esc(euro(v.prezzo))}` : ""}${v.unita ? " / " + esc(v.unita) : ""}</small>` : ""}${foto(v.foto) ? `<img src="${v.foto}" alt="">` : ""}</div>`; }).join("")}
       ${conPrezzi ? `<div class="tot">${q.iva > 0 ? `<div><span>${L.imp}</span><span>${esc(euro(q.imponibile))}</span></div><div><span>${L.iva} ${esc(q.iva.toLocaleString(loc))}%</span><span>${esc(euro(q.totale - q.imponibile))}</span></div>` : ""}<div class="g"><span>${L.tot}</span><span>${esc(euro(q.totale))}</span></div></div>` : ""}
       <dl>${[[L.periodo, q.arco], [L.pag, [q.pagamento, c.banca].filter(Boolean).join("\n")], [L.val, q.validita], [L.note, q.note]].filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
-      ${c.note_finali ? `<p class="cl">${esc(c.note_finali)}</p>` : ""}${c.produttore || c.dati ? `<p class="firma"><b>${esc(c.produttore || "")}</b>${c.produttore ? "\n" : ""}${esc(c.dati || "")}</p>` : ""}</article>
+      ${c.note_finali ? `<p class="cl">${esc(c.note_finali)}</p>` : ""}${c.produttore || c.dati ? `<p class="firma"><b>${esc(c.produttore || "")}</b>${c.produttore ? "\n" : ""}${esc(c.dati || "")}</p>` : ""}</article>`) + `
       <p class="pie no-stampa"><button class="l" id="bSt">${L.stampa}</button>${!chiusa && !mia ? `<button class="l" id="bNo">${L.no}</button>` : ""}</p><p class="pie">${L.pie}</p>`;
     $("bSt").onclick = () => print(); if ($("bNo")) $("bNo").onclick = () => apri("rifiutato");
     $("bDom").textContent = L.dom; $("bSi").textContent = L.accetto; $("bar").hidden = !!chiusa; $("bDom").disabled = mia; $("bSi").disabled = mia; $("bSi").hidden = q.scaduto;
@@ -108,7 +126,7 @@
   };
   async function leggi(conta) {
     if (!t) return void ($("m").innerHTML = `<p class="cen">${L.non}</p>`);
-    try { const r = await chiama({ azione: "leggi", conta }); if (!r.ok) return void ($("m").innerHTML = `<p class="cen">${r.s === 404 ? L.non : L.rete}</p>`); q = r; if (r.lingua === "en") { L = T.en; loc = "en-GB"; document.documentElement.lang = "en"; } else { L = T.it; loc = "it-IT"; } mostra(); }
+    try { const [r, col] = await Promise.all([chiama({ azione: "leggi", conta }), colore()]); vesti(col); if (!r.ok) return void ($("m").innerHTML = `<p class="cen">${r.s === 404 ? L.non : L.rete}</p>`); q = r; if (r.lingua === "en") { L = T.en; loc = "en-GB"; document.documentElement.lang = "en"; } else { L = T.it; loc = "it-IT"; } mostra(); }
     catch (_) { $("m").innerHTML = `<p class="cen">${L.rete}</p>`; }
   }
   leggi(!mia);

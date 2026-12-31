@@ -4,7 +4,7 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
-const SENZA_RETE = /\/(contatti\.html|commerciali-(rete|piu)\.js|lingue(-en)?\.js|config\.js|account\.js|contatti\.webmanifest|aura-logo-chiaro\.svg|icon-192\.png|aura-sans-(regular|bold)\.ttf)$/;
+const SENZA_RETE = /\/(contatti\.html|commerciali-(rete|piu|preventivo)\.js|lingue(-en)?\.js|config\.js|account\.js|contatti\.webmanifest|aura-logo(-chiaro)?\.svg|aura-figtree\.woff2|commerciali-stile\.css|icon-192\.png|aura-(sans|figtree)-(regular|bold)\.ttf)$/;
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return; const u = new URL(e.request.url);
   const mio = u.origin === self.location.origin && SENZA_RETE.test(u.pathname), lib = /\/vendor\/supabase-js-|\/npm\/(@supabase\/supabase-js|jspdf)/.test(u.pathname);
