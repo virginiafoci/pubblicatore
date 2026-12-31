@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#17203a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20261231b"></script>
+<script src="lingue.js?v=20261231g"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -88,6 +88,8 @@
   #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90vw; }
   #toast.on { opacity:1; }
   .hidden { display:none !important; }
+  .rosso-rec { background:#d92d20 !important; color:#fff !important; } .prop { background:#f5f6fa; border-radius:14px; padding:12px; margin-top:10px; } .prop label.ck { display:flex; gap:8px; align-items:center; margin:0 0 6px; color:var(--ink); } .prop + .prop { margin-top:8px; }
+  .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
 </head>
 <body>
@@ -136,7 +138,7 @@ function scadenze() {
 const STATI_P = { bozza: "Bozza", inviato: "Inviato", accettato: "Accettato", rifiutato: "Rifiutato" };
 const affissioni = () => S.set?.modello === "affissioni"; // modello di preventivo fatto su misura, non proposto ai nuovi
 const vocaboli = () => affissioni() ? { voce: "Titolo (es. Affissioni Reggio Emilia)", ogg: "es. Affissioni su Reggio Emilia", pag: "es. Rb 30 gg fm sul consumato" } : { voce: "Prodotto o servizio", ogg: "es. Fornitura e installazione", pag: "es. Bonifico a 30 giorni" };
-const S = { tab: "home", acquisti: [], eventi: [], mandanti: [], listino: [], prev: [], filtro: null, mandF: "", impTipo: "clienti", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
+const S = { tab: "home", acquisti: [], eventi: [], mandanti: [], listino: [], prev: [], link: [], dettati: {}, filtro: null, mandF: "", impTipo: "clienti", contatti: [], q: "", aperto: null, mese: oggi().slice(0, 7), giorno: null, imp: null, nuovoForm: false, set: null };
 
 sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") setTimeout(nuovaPassword, 0); });
 function nuovaPassword() {
@@ -144,6 +146,8 @@ function nuovaPassword() {
   app.innerHTML = `<div class="card"><h1>Scegli una nuova password</h1><form id="fNp"><label>Nuova password (almeno 8 caratteri)<input name="p" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn p" style="margin-top:14px">Salva</button></form></div>`;
   $("fNp").onsubmit = async (e) => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: e.target.elements.p.value }); if (error) return toast("Non sono riuscita a salvare la password"); location.replace(location.pathname); };
 }
+function apriDa(u) { const id = new URL(u, location.href).searchParams.get("c"); if (!id) return false; if (location.search.includes("c=")) history.replaceState(null, "", location.pathname); if (!S.contatti.some((x) => x.id === id)) return false; S.aperto = id; return true; }
+navigator.serviceWorker?.addEventListener?.("message", async (e) => { if (e.data?.tipo !== "apri" || !S.contatti.length) return; await carica(); if (apriDa(e.data.url)) { disegna(); scrollTo(0, 0); } });
 async function avvia() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return accesso();
@@ -157,7 +161,7 @@ async function avvia() {
   const st = await abb("stato"); S.abb = st.abbonamento ?? null; S.piano = st;
   if (error || ok !== true) return attivazione();
   if (new URLSearchParams(location.search).has("abbonamento")) { S.tab = "impostazioni"; history.replaceState(null, "", location.pathname); }
-  await carica(); disegna();
+  await carica(); apriDa(location.href); disegna();
   pushStato().then(() => { if (!S.aperto && (S.tab === "home" || S.tab === "impostazioni")) disegna(); });
 }
 // ---------- abbonamento: carta sulla pagina di Stripe, qui solo lo stato ----------
@@ -246,6 +250,35 @@ async function accesso(registra = new URLSearchParams(location.search).has("regi
   };
 }
 
+// link del preventivo: lo crea e lo aggiorna solo la funzione crm-offerta, qui si legge e basta
+const CAMPI_L = "preventivo_id,contatto_id,token,attivo,creato_at,aperto_at,ultima_apertura,aperture,risposta,risposto_at,risposto_nome,risposto_nota";
+const giornoDi = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(t));
+const urlPrev = (l) => "https://aura.socialmediare.it/offerta.html#" + l.token;
+const GIORNI_SILENZIO = 3;
+function daSeguire() { // preventivi con il link: accettati da segnare come acquisto, oppure senza risposta da almeno 3 giorni
+  const lim = piu(-GIORNI_SILENZIO);
+  return S.link.map((l) => ({ l, p: S.prev.find((x) => x.id === l.preventivo_id), c: S.contatti.find((x) => x.id === l.contatto_id) })).filter((x) => x.p && x.c)
+    .filter(({ l, p }) => (l.risposta === "accettato" && p.stato === "accettato" && !p.acquisto_id) || (l.attivo && !l.risposta && p.stato === "inviato" && giornoDi(l.creato_at) <= lim))
+    .sort((a, b) => (b.l.risposta ? 1 : 0) - (a.l.risposta ? 1 : 0) || a.l.creato_at.localeCompare(b.l.creato_at));
+}
+async function funzione(nome, corpo) { // chiama una funzione del server con l'accesso della persona; torna sempre un oggetto con error se qualcosa non va
+  try { const { data } = await sb.auth.getSession(); const r = await fetch(window.CONFIG.SUPABASE_URL + "/functions/v1/" + nome, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.CONFIG.SUPABASE_ANON_KEY, Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify(corpo) }); return await r.json(); }
+  catch (_) { return { error: "Controlla la connessione e riprova" }; }
+}
+async function creaLink(p) {
+  const r = await funzione("crm-offerta", { azione: "crea", preventivo_id: p.id }); if (!r.ok) { toast("Non sono riuscita a creare il link"); return null; }
+  S.link = [r.link, ...S.link.filter((x) => x.preventivo_id !== p.id)]; if (p.stato === "bozza") p.stato = "inviato"; return r.link;
+}
+function rigaLink(p, c) {
+  const l = S.link.find((x) => x.preventivo_id === p.id), aperto = ["bozza", "inviato"].includes(p.stato);
+  const acq = p.stato === "accettato" && !p.acquisto_id ? `<button class="btn p sm" data-pacq="${p.id}">Segna l'acquisto</button>` : "";
+  if (!l || (!l.attivo && !l.risposta)) return `<div class="row" style="margin-top:6px">${aperto ? `<button class="btn p sm" data-plink="${p.id}">Manda il link da accettare</button>` : ""}${acq}</div>`;
+  if (l.risposta) return `<p class="lk ${l.risposta === "accettato" ? "si" : ""}"><b>${l.risposta === "accettato" ? "Accettato dal cliente" : "Rifiutato dal cliente"}</b> <span>${esc(dataIt(giornoDi(l.risposto_at)))}</span> · <span>${esc(l.risposto_nome || "")}</span></p>${l.risposto_nota ? `<p class="lk">“${esc(l.risposto_nota)}”</p>` : ""}${acq ? `<div class="row" style="margin-top:6px">${acq}</div>` : ""}`;
+  if (!aperto) return acq ? `<div class="row" style="margin-top:6px">${acq}</div>` : "";
+  const u = urlPrev(l), txt = `Buongiorno ${c.nome.split(/\s+/)[0]}, ecco il preventivo${p.oggetto ? ` “${p.oggetto}”` : ""}: ${u}\nLo può leggere e accettare direttamente da lì.`, w = telWa(c.telefono);
+  return `<p class="lk">${l.aperto_at ? `<b>Aperto dal cliente</b> <span>${esc(dataIt(giornoDi(l.ultima_apertura || l.aperto_at)))}</span>` : `<b>Link pronto</b> <span>non ancora aperto</span>`}</p>
+    <div class="row" style="margin-top:6px">${w.replace(/\D/g, "").length >= 6 ? `<a class="btn sm wa" href="https://wa.me/${esc(w)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Manda su WhatsApp</a>` : ""}${c.email ? `<a class="btn sm" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent("Preventivo n. " + p.numero)}&body=${encodeURIComponent(txt)}">Manda per mail</a>` : ""}<button class="btn sm" data-pcopia="${esc(u)}">Copia link</button><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Guarda</a><button class="btn sm" data-pchiudi="${p.id}">Chiudi il link</button></div>`;
+}
 async function carica() {
   let tutti = [];
   for (let da = 0; da < 20000; da += 1000) {
@@ -260,8 +293,8 @@ async function carica() {
     if (error) break; ev = ev.concat(data ?? []); if (!data || data.length < 1000) break;
   }
   S.eventi = ev; S.acquisti = ev.filter((e) => e.tipo === "acquisto");
-  const [m, l, pv] = await Promise.all([sb.from("crm_mandanti").select("*").order("nome"), sb.from("crm_listino").select("*").order("servizio"), sb.from("crm_preventivi").select("id,contatto_id,numero,data,stato,totale").order("data", { ascending: false }).limit(2000)]);
-  S.mandanti = m.data ?? []; S.listino = l.data ?? []; S.prev = pv.data ?? [];
+  const [m, l, pv, lk] = await Promise.all([sb.from("crm_mandanti").select("*").order("nome"), sb.from("crm_listino").select("*").order("servizio"), sb.from("crm_preventivi").select("id,contatto_id,numero,data,stato,totale,acquisto_id").order("data", { ascending: false }).limit(2000), sb.from("crm_preventivi_link").select(CAMPI_L).order("creato_at", { ascending: false }).limit(1000)]);
+  S.mandanti = m.data ?? []; S.listino = l.data ?? []; S.prev = pv.data ?? []; S.link = lk.data ?? [];
   await leggiSet();
 }
 
@@ -338,12 +371,20 @@ function disegna() {
 // ---------- nuovo contatto ----------
 $("nuovo").onclick = () => { S.nuovoForm = true; disegna(); scrollTo(0, 0); };
 function formNuovo(n) {
-  app.innerHTML = barra(n) + `<div class="card"><h1>Nuovo contatto</h1><form id="fNuovo"><div class="g2">
+  app.innerHTML = barra(n) + `<div class="card"><h1>Nuovo contatto</h1><label class="btn p" style="display:inline-block;color:#fff;margin:0" id="bigL">Fotografa il biglietto da visita<input type="file" id="big" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><p class="note" id="bigN" style="margin:8px 0 0">Aura legge i dati e compila i campi. La foto non viene salvata.</p><form id="fNuovo"><div class="g2">
     <label>Nome e cognome<input name="nome" required maxlength="200" autofocus></label><label>Azienda<input name="azienda"></label>
-    <label>Telefono<input name="telefono" type="tel"></label><label>Email<input name="email" type="email"></label></div>
+    <label>Telefono<input name="telefono" type="tel"></label><label>Email<input name="email" type="email"></label>
+    <label>Indirizzo<input name="indirizzo"></label><label>Città<input name="citta"></label></div>
+    <div id="bigPiu" class="hidden"><label>Dati fiscali<input name="dati_fiscali"></label><label>Note<input name="note"></label></div>
     <div class="row" style="margin-top:14px"><button class="btn p">Crea</button><button type="button" class="btn" id="annulla">Annulla</button></div></form></div>`;
   attiva();
   $("annulla").onclick = () => { S.nuovoForm = false; disegna(); };
+  $("big").onchange = async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const n = $("bigN"), F = $("fNuovo").elements; n.textContent = "Leggo il biglietto…"; $("big").disabled = true;
+    let r; try { r = await funzione("crm-ai", { modo: "biglietto", immagine: (await fotoDaFile(f, 1568)).split(",")[1] }); } catch (_) { r = { error: "Non riesco ad aprire questa foto" }; }
+    if (!n.isConnected) return; $("big").disabled = false; if (!r.ok) { n.textContent = r.error || "Non ci sono riuscita: riprova"; return; }
+    const k = r.contatto; for (const x in k) if (k[x] && F[x]) F[x].value = k[x]; if (!k.nome && k.azienda) F.nome.value = k.azienda; $("bigPiu").classList.toggle("hidden", !k.dati_fiscali && !k.note);
+    const t9 = (t) => telPulito(t).replace(/\D/g, "").slice(-9), gia = S.contatti.find((x) => (k.email && x.email?.toLowerCase() === k.email) || (k.telefono && t9(k.telefono).length > 5 && t9(x.telefono) === t9(k.telefono)));
+    n.textContent = gia ? `Attenzione: hai già ${gia.nome}${gia.azienda ? " (" + gia.azienda + ")" : ""} con lo stesso recapito.` : "Controlla i dati e poi tocca “Crea”."; };
   $("fNuovo").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k in f) f[k] = f[k].trim() || null;
     const { data, error } = await sb.from("crm_contatti").insert(f).select().single();
@@ -443,6 +484,7 @@ function home(ora, rich) {
     </div>
     <h2>Da chiamare oggi</h2>
     ${ora.length ? ora.slice(0, 5).map((c) => riga(c)).join("") + `<div class="row" style="margin:2px 0 8px">${ora.length > 5 ? `<button class="btn sm" data-vai="richiami">Vedi tutti (${ora.length})</button>` : ""}${giro ? `<a class="btn sm" href="${esc(giro)}" target="_blank" rel="noopener">Giro di oggi sul navigatore</a>` : ""}</div>` : `<div class="vuoto" style="padding:18px 10px">Oggi non hai nessuno da richiamare.</div>`}
+    ${(() => { const ds = daSeguire(); return ds.length ? `<h2>Preventivi da seguire</h2>${ds.slice(0, 6).map(({ l, p, c }) => riga({ ...c, richiamo_nota: "n. " + p.numero + " · " + (l.risposta ? "accettato, segna l'acquisto" : l.aperto_at ? "aperto, nessuna risposta" : "non ancora aperto") }, false, l.risposta ? `<span class="pill accettato">accettato</span>` : `<span class="pill inviato">in attesa</span>`)).join("")}` : ""; })()}
     ${scad.length ? `<h2>In scadenza</h2>${scad.slice(0, 6).map((s) => riga({ ...s.c, richiamo_nota: s.cosa + " · " + dataIt(s.il) }, false, pillScad(s))).join("")}` : ""}
     <h2>Andamento del fatturato</h2>
     <div class="card">
@@ -484,10 +526,12 @@ function calendario(n, rich) {
 async function scheda(id) {
   const c = S.contatti.find((x) => x.id === id); if (!c) { S.aperto = null; return disegna(); }
   $("nuovo").classList.add("hidden");
-  const [{ data: ev }, { data: pr }] = await Promise.all([
+  const [{ data: ev }, { data: pr }, { data: lk }] = await Promise.all([
     sb.from("crm_eventi").select("*").eq("contatto_id", id).order("data", { ascending: false }).order("created_at", { ascending: false }),
     sb.from("crm_preventivi").select("*").eq("contatto_id", id).order("data", { ascending: false }).order("created_at", { ascending: false }),
+    sb.from("crm_preventivi_link").select(CAMPI_L).eq("contatto_id", id),
   ]);
+  if (lk) S.link = [...lk, ...S.link.filter((x) => x.contatto_id !== id)];
   const eventi = ev ?? [], prev = pr ?? [];
   const somma = (t) => eventi.filter((e) => e.tipo === t).reduce((s, e) => s + Number(e.importo || 0), 0);
   const perAnno = {}; eventi.filter((e) => e.tipo === "acquisto").forEach((e) => { const a = e.data.slice(0, 4); (perAnno[a] ??= { t: 0, n: 0 }).t += Number(e.importo || 0); perAnno[a].n++; });
@@ -510,6 +554,8 @@ async function scheda(id) {
     <div class="card"><h2 style="margin-top:0">Com'è andata?</h2>
       <p class="note" style="margin:0 0 10px">Un tocco e resta scritto nello storico.</p>
       <div class="row">${ESITI.map((e, i) => `<button class="btn sm" data-esito="${i}">${e[0]}</button>`).join("")}</div></div>
+
+    <div class="card" id="dvBox"></div>
 
     <div class="card"><h2 style="margin-top:0">Quando richiamare</h2>
       <div class="row">${c.richiamo_il ? pillRichiamo(c) + (c.richiamo_nota ? `<span class="note">${esc(c.richiamo_nota)}</span>` : "") : `<span class="note">Nessun richiamo fissato</span>`}</div>
@@ -538,11 +584,11 @@ async function scheda(id) {
       <textarea id="noteC" maxlength="5000" placeholder="Appunti liberi su questo cliente…">${esc(c.note ?? "")}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn p sm" id="noteSalva">Salva note</button></div></div>
 
-    <div class="card"><h2 style="margin-top:0">Preventivi</h2>
+    <div class="card" id="prevBox"><h2 style="margin-top:0">Preventivi</h2>
       ${prev.length ? prev.map((p) => `<div class="ev proposta"><div class="h"><b>n. ${esc(p.numero)}</b><span>${esc(dataIt(p.data))}</span><span>${esc(euro(p.totale))}</span>
         <select data-pst="${p.id}" style="width:auto;padding:4px 8px;font-size:12px;border-radius:999px">${Object.entries(STATI_P).map(([k, v]) => `<option value="${k}" ${p.stato === k ? "selected" : ""}>${v}</option>`).join("")}</select>
         <button class="del" data-pdel="${p.id}" title="Elimina" aria-label="Elimina">✕</button></div>
-        <div class="d">${esc(p.oggetto || "Preventivo")}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-pword="${p.id}">Word da modificare</button><button class="btn sm" data-ppdf="${p.id}">PDF da inviare</button></div></div>`).join("") : `<div class="note">Nessun preventivo.</div>`}
+        <div class="d">${esc(p.oggetto || "Preventivo")}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-pword="${p.id}">Word da modificare</button><button class="btn sm" data-ppdf="${p.id}">PDF da inviare</button></div>${rigaLink(p, c)}</div>`).join("") : `<div class="note">Nessun preventivo.</div>`}
       <div class="row" style="margin-top:10px"><button class="btn p sm" id="pNuovo">Nuovo preventivo</button></div><div id="pForm"></div></div>
 
     <div class="card"><h2 style="margin-top:0">Proposte, acquisti e chiamate</h2>
@@ -611,14 +657,57 @@ async function scheda(id) {
     const pr = prev.find((x) => x.id === s.dataset.pst);
     const { error } = await sb.from("crm_preventivi").update({ stato: s.value }).eq("id", s.dataset.pst);
     if (error) return toast("Non sono riuscita a salvare"); pr.stato = s.value;
-    if (s.value === "accettato" && !pr.acquisto_id && confirm(`Preventivo accettato. Segno anche l'acquisto di ${euro(pr.imponibile)} nello storico del cliente?`)) {
+    if (s.value === "accettato" && !pr.acquisto_id && confirm(`Preventivo accettato. Segno anche l'acquisto di ${euro(pr.imponibile)} nello storico del cliente?`)) return segnaAcq(pr);
+    toast("Stato del preventivo aggiornato"); scheda(id);
+  });
+  const segnaAcq = async (pr) => {
       const { data: ev1, error: e1 } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: "acquisto", data: oggi(), descrizione: `Ordine dal preventivo n. ${pr.numero}${pr.oggetto ? ": " + pr.oggetto : ""}`, importo: pr.imponibile, mandante_id: pr.mandante_id || null, provvigione: provvVoci(pr, c) }).select("id").single();
       if (e1) return toast("Stato aggiornato, ma non sono riuscita a segnare l'acquisto");
       await sb.from("crm_preventivi").update({ acquisto_id: ev1.id }).eq("id", pr.id); await avanzaStato(c, "acquisto"); toast("Acquisto segnato nello storico"); return scheda(id);
-    }
-    toast("Stato del preventivo aggiornato");
-  });
+  };
+  const tieni = async () => { const y = scrollY; await scheda(id); scrollTo(0, y); };
+  app.querySelectorAll("[data-pacq]").forEach((b) => b.onclick = () => { const pr = prev.find((x) => x.id === b.dataset.pacq); if (confirm(`Segno l'acquisto di ${euro(pr.imponibile)} nello storico del cliente?`)) { b.disabled = true; segnaAcq(pr); } });
+  app.querySelectorAll("[data-plink]").forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = "Creo il link…"; await creaLink(prev.find((x) => x.id === b.dataset.plink)); tieni(); });
+  app.querySelectorAll("[data-pcopia]").forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.pcopia); toast("Link copiato"); } catch (_) { prompt("Copia il link", b.dataset.pcopia); } });
+  app.querySelectorAll("[data-pchiudi]").forEach((b) => b.onclick = async () => { if (!confirm("Chiudere il link? Il cliente non potrà più aprire il preventivo. Puoi riaprirlo quando vuoi.")) return; const r = await funzione("crm-offerta", { azione: "chiudi", preventivo_id: b.dataset.pchiudi }); toast(r.ok ? "Link chiuso" : "Non sono riuscita a chiuderlo"); tieni(); });
+  dopoVisita(c, id);
   app.querySelectorAll("[data-pdel]").forEach((b) => b.onclick = async () => { if (!confirm("Eliminare questo preventivo? Non si può annullare.")) return; const { error } = await sb.from("crm_preventivi").delete().eq("id", b.dataset.pdel); if (error) return toast("Non sono riuscita a eliminare"); scheda(id); });
+}
+// ---------- nota a voce dopo la visita ----------
+// La voce la trasforma in testo il telefono (nessun audio passa da Aura). "Sistema la nota" chiede alla funzione crm-ai una proposta: si salva solo ciò che la persona conferma.
+function dettatura(area, bt, cambia) {
+  if (dettatura.ferma) return dettatura.ferma();
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition, alt = () => { area.focus(); toast("Tocca il microfono sulla tastiera e parla"); };
+  if (!R) return alt();
+  const nome = bt.textContent, r = new R(); let vivo = true, base = area.value.trim(); const fine = Date.now() + 180000;
+  r.lang = window.AuraLingua?.lang === "en" ? "en-GB" : "it-IT"; r.interimResults = true; r.continuous = false;
+  const ferma = () => { vivo = false; dettatura.ferma = null; try { r.stop(); } catch (_) {} bt.textContent = nome; bt.classList.remove("rosso-rec"); };
+  r.onresult = (e) => { if (!area.isConnected) return ferma(); const t = [...e.results].map((x) => x[0].transcript).join(" ").replace(/\s+/g, " ").trim(); area.value = [base, t].filter(Boolean).join(base ? ". " : "").slice(0, 4000); cambia(); };
+  r.onerror = (e) => { if (e.error === "no-speech" || e.error === "aborted") return; ferma(); if (e.error === "not-allowed") toast("Permetti l'uso del microfono, poi riprova"); else alt(); };
+  r.onend = () => { base = area.value.trim().replace(/[.]$/, ""); if (vivo && area.isConnected && Date.now() < fine) { try { r.start(); return; } catch (_) {} } if (vivo) ferma(); };
+  try { r.start(); } catch (_) { return alt(); }
+  dettatura.ferma = ferma; bt.textContent = "Ferma"; bt.classList.add("rosso-rec");
+}
+function dopoVisita(c, id) {
+  const box = $("dvBox"), d = S.dettati[id] ??= { testo: "", tipo: "visita", prop: null }; if (!box) return;
+  box.innerHTML = `<h2 style="margin-top:0">Nota a voce</h2><p class="note" style="margin:0 0 8px">Appena esci dal cliente racconta com'è andata. Resta nello storico.</p>
+    <textarea id="dvT" maxlength="4000" placeholder="Tocca “Detta” e parla, oppure scrivi…">${esc(d.testo)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn p sm" id="dvD">Detta</button><button class="btn sm" id="dvS">Sistema la nota</button><select id="dvK" aria-label="Tipo" style="width:auto;padding:8px 10px;font-size:13px;border-radius:999px">${["visita", "chiamata", "nota"].map((k) => `<option value="${k}" ${d.tipo === k ? "selected" : ""}>${TIPI[k]}</option>`).join("")}</select></div>
+    ${d.prop?.esigenze ? `<div class="prop"><label class="ck"><input type="checkbox" id="dvE" checked> Aggiungi alle esigenze</label><textarea id="dvEt" maxlength="1000" style="min-height:60px">${esc(d.prop.esigenze)}</textarea></div>` : ""}
+    ${d.prop?.richiamo_il ? `<div class="prop"><label class="ck"><input type="checkbox" id="dvR" checked> Fissa il richiamo</label><div class="g2"><input type="date" id="dvRd" value="${esc(d.prop.richiamo_il)}" aria-label="Giorno del richiamo"><input id="dvRn" maxlength="200" value="${esc(d.prop.richiamo_nota || "")}" placeholder="Per cosa" aria-label="Per cosa"></div></div>` : ""}
+    <div class="row" style="margin-top:10px"><button class="btn p sm ${d.testo ? "" : "hidden"}" id="dvOk">Salva nello storico</button></div>`;
+  const T = $("dvT"), cambia = () => { d.testo = T.value; $("dvOk").classList.toggle("hidden", !T.value.trim()); };
+  T.oninput = cambia; $("dvK").onchange = (e) => { d.tipo = e.target.value; }; $("dvD").onclick = () => dettatura(T, $("dvD"), cambia);
+  $("dvS").onclick = async () => { dettatura.ferma?.(); const t = T.value.trim(); if (t.length < 5) return toast("Prima racconta com'è andata"); const b = $("dvS"); b.disabled = true; b.textContent = "Sistemo…";
+    const r = await funzione("crm-ai", { modo: "nota", testo: t }); if (!box.isConnected) return; if (!r.ok) { b.disabled = false; b.textContent = "Sistema la nota"; return toast(r.error || "Non ci sono riuscita"); }
+    d.testo = r.nota || t; d.prop = { esigenze: r.esigenze, richiamo_il: r.richiamo_il, richiamo_nota: r.richiamo_nota }; dopoVisita(c, id); toast("Controlla e poi salva"); };
+  $("dvOk").onclick = async () => { dettatura.ferma?.(); const testo = T.value.trim(); if (!testo) return; const b = $("dvOk"); b.disabled = true;
+    const { error } = await sb.from("crm_eventi").insert({ contatto_id: id, tipo: $("dvK").value, data: oggi(), descrizione: testo.slice(0, 4000) }); if (error) { b.disabled = false; return toast("Non sono riuscita a salvare"); }
+    const campi = {}; if ($("dvE")?.checked && $("dvEt").value.trim()) campi.esigenze = [c.esigenze, $("dvEt").value.trim()].filter(Boolean).join("\n");
+    if ($("dvR")?.checked && $("dvRd").value) { campi.richiamo_il = $("dvRd").value; campi.richiamo_ora = null; campi.richiamo_nota = $("dvRn").value.trim() || null; }
+    delete S.dettati[id];
+    if (Object.keys(campi).length) { const { data, error: e2 } = await sb.from("crm_contatti").update({ ...campi, updated_at: new Date().toISOString() }).eq("id", id).select().single(); if (e2) toast("Nota salvata, ma non il resto"); else { Object.assign(c, data); toast("Salvato" + (campi.richiamo_il ? ". Richiamo fissato per " + dataIt(campi.richiamo_il) : "")); } } else toast("Nota salvata nello storico");
+    scheda(id); };
 }
 async function avanzaStato(c, tipo) {
   const nuovo = tipo === "acquisto" && c.stato !== "cliente" ? "cliente" : tipo === "proposta" && c.stato === "nuovo" ? "in_trattativa" : null;
@@ -650,7 +739,7 @@ async function formPreventivo(c) {
     <label>Validità offerta<input name="validita" maxlength="200" value="${esc((set.validita_giorni || 30) + " giorni")}"></label></div>
     <label>Note per il cliente (facoltative)<textarea name="note"></textarea></label>
     <div class="tot" style="margin-top:10px"><div><b id="tImp">0,00 €</b><span>corrispettivo (IVA esclusa)</span></div><div><b id="tTot">0,00 €</b><span>totale con IVA</span></div></div>
-    <div class="row" style="margin-top:12px"><button class="btn p sm">Genera preventivo in Word</button><button type="button" class="btn sm" id="pAnnulla">Annulla</button></div></form>`;
+    <div class="row" style="margin-top:12px"><button class="btn p sm" value="link">Salva e manda il link</button><button class="btn sm" value="word">Genera preventivo in Word</button><button type="button" class="btn sm" id="pAnnulla">Annulla</button></div></form>`;
   const voci = () => [...box.querySelectorAll(".voce")].map((r) => ({ servizio: r.querySelector('[data-v="s"]').value.trim(), descrizione: r.querySelector('[data-v="d"]').value.trim(), quantita: r.querySelector('[data-v="q"]') ? num(r.querySelector('[data-v="q"]').value) ?? 1 : 1, prezzo: num(r.querySelector('[data-v="p"]').value) ?? 0, ...(r.dataset.unita ? { unita: r.dataset.unita } : {}), ...(r.dataset.provv ? { provvigione: Number(r.dataset.provv) } : {}), ...(r.dataset.foto ? { foto: r.dataset.foto } : {}) })).filter((v) => v.servizio || v.descrizione);
   const mettiFoto = (r, f) => { r.querySelector("[data-vf]")?.remove(); if (!fotoOk(f)) { delete r.dataset.foto; return; } r.dataset.foto = f; r.insertAdjacentHTML("beforeend", `<div data-vf style="grid-column:1 / -1;display:flex;align-items:center;gap:10px"><img src="${esc(f)}" alt="Foto della voce" style="height:64px;border-radius:8px"><span class="note" style="margin:0">Questa foto esce di fianco alla voce.</span><button type="button" class="btn sm" data-vfdel>Togli foto</button></div>`); };
   const calcola = () => { const iva = num(box.querySelector('[name=iva]').value) ?? 0; const imp = voci().reduce((s, v) => s + (Number.isFinite(v.quantita * v.prezzo) ? v.quantita * v.prezzo : 0), 0); $("tImp").textContent = euro(imp); $("tTot").textContent = euro(imp * (1 + (Number.isFinite(iva) ? iva : 0) / 100)); return { imp, iva }; };
@@ -665,7 +754,9 @@ async function formPreventivo(c) {
   $("fPrev").onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), v = voci(), { imp, iva } = calcola();
     if (!v.length) return toast("Aggiungi almeno una voce");
+    if (box.dataset.salvo) return;
     if (v.some((x) => !Number.isFinite(x.quantita) || !Number.isFinite(x.prezzo)) || !Number.isFinite(iva)) return toast("Controlla importi e IVA: devono essere numeri");
+    box.dataset.salvo = "1"; setTimeout(() => { delete box.dataset.salvo; }, 4000); // un doppio tocco non crea due preventivi
     const anno = f.data.slice(0, 4);
     const { data: usati } = await sb.from("crm_preventivi").select("numero").like("numero", anno + "/%").order("numero", { ascending: false }).limit(1000);
     const prossimo = Math.max(0, ...(usati ?? []).map((x) => parseInt(String(x.numero).split("/")[1], 10) || 0)) + 1; // dal più alto: eliminando un preventivo il numero non si ripete
@@ -674,6 +765,7 @@ async function formPreventivo(c) {
     if (error) return toast("Non sono riuscita a salvare il preventivo");
     await sb.from("crm_eventi").insert({ contatto_id: c.id, tipo: "proposta", data: f.data, descrizione: `Preventivo n. ${p.numero}${p.oggetto ? ": " + p.oggetto : ""}`, importo: p.imponibile, mandante_id: p.mandante_id || null });
     await avanzaStato(c, "proposta");
+    if (e.submitter?.value === "link") { await creaLink(p); await scheda(c.id); $("prevBox")?.scrollIntoView(); return; }
     await scaricaWord(p, c); scheda(c.id);
   };
 }
@@ -687,7 +779,7 @@ const PAG = { rimessa: "Rimessa diretta", bonifico: "Bonifico bancario", riba: "
 const soldi = (n) => Number(n || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fotoOk = (f) => typeof f === "string" && /^data:image\/(jpeg|png);base64,/.test(f) ? f : null;
 // rimpicciolisce una foto scelta dal telefono o dal computer (lato lungo 560 px, JPEG)
-const fotoDaFile = (file) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, 560 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("foto")); }; im.src = u; });
+const fotoDaFile = (file, lato = 560) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, lato / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("foto")); }; im.src = u; });
 const righeDi = (s) => String(s ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 function datiPrev(p, c, set) {
   const std = set.modello !== "affissioni"; const fx = fiscali(c), imp = Number(p.imponibile || 0); let prima = null;
