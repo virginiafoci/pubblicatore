@@ -90,3 +90,22 @@ dialog.menu { border:0; padding:14px 14px calc(18px + env(safe-area-inset-bottom
 .torna { display:flex; align-items:center; gap:10px; margin:0 0 14px; } .torna b { font-size:19px; font-weight:700; letter-spacing:-.01em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 [data-home] { display:inline-flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); min-height:40px; flex:none; } [data-home]::before { width:18px; height:18px; background:var(--blu); } [data-home]:hover { background:var(--bg); }
 @media (min-width:900px) { .torna b { display:none; } }
+
+/* 31/12/2026: giorno e ora. Su iPhone i campi data vuoti si allargavano oltre la scheda: ora stanno nella colonna e hanno l'etichetta */
+.g2 > *, .g3 > * { min-width:0; }
+input[type=date], input[type=time] { -webkit-appearance:none; appearance:none; display:block; min-width:0; max-width:100%; min-height:46px; text-align:left; }
+input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align:left; min-height:1.3em; }
+.qd { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:0 10px; margin-top:8px; } .qd label { margin:0; min-width:0; } .qd input { margin-top:4px; }
+.qm { margin:6px 0 0; font-size:13px; font-weight:600; color:#b54708; }
+/* logo che porta alla Home */
+#logoCasa, #nav .logo { cursor:pointer; } #logoCasa:focus-visible, #nav .logo:focus-visible { outline:2px solid var(--blu); outline-offset:4px; border-radius:6px; }
+/* menu "Metti in calendario" e collegamento dei calendari */
+.menu .mt { margin:2px 10px 8px; font-size:13px; font-weight:700; color:var(--muted); }
+.menu a { display:flex; align-items:center; gap:14px; padding:13px 10px; border-radius:12px; color:var(--ink); text-decoration:none; } .menu a:hover, .menu a:focus-visible { background:var(--bg); }
+.menu a b { display:block; font-size:17px; font-weight:600; } .menu a small { display:block; font-size:13px; color:var(--muted); margin-top:1px; }
+.menu .chiudi { justify-content:center; color:var(--muted); font-size:15px; margin-top:6px; } .menu .chiudi::before { display:none; }
+.calr { gap:8px; flex-wrap:wrap; } .calr .btn { background:#fff; border:1px solid var(--line); }
+@media (min-width:900px) { dialog.menu:has(.mt) { margin:auto; width:380px; border-radius:16px; padding:16px; } }
+/* avvisi in alto: in basso coprivano i tasti e i campi che si stanno toccando */
+#toast { top:calc(72px + env(safe-area-inset-top)); bottom:auto; width:max-content; max-width:min(92vw,520px); text-align:center; line-height:1.35; box-shadow:0 8px 24px rgba(20,28,52,.22); }
+@media (min-width:900px) { body.dentro #toast { left:calc(50% + var(--lato) / 2); } }

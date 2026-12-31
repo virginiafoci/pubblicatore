@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20270101d"></script>
+<script src="lingue.js?v=20270101e"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -96,17 +96,17 @@
   .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
   .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
-<link rel="stylesheet" href="commerciali-stile.css?v=20270101d">
+<link rel="stylesheet" href="commerciali-stile.css?v=20270101e">
 </head>
 <body>
-<header><img src="aura-logo.svg" alt="Aura"><span class="t" id="titolo">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
+<header><img src="aura-logo.svg" alt="Aura" id="logoCasa"><span class="t" id="titolo">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
 <nav id="nav" aria-label="Menu"></nav>
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
-<script src="commerciali-rete.js?v=20270101d"></script>
-<script src="commerciali-piu.js?v=20270101d"></script>
-<script src="commerciali-preventivo.js?v=20270101d"></script>
+<script src="commerciali-rete.js?v=20270101e"></script>
+<script src="commerciali-piu.js?v=20270101e"></script>
+<script src="commerciali-preventivo.js?v=20270101e"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
@@ -166,7 +166,7 @@ async function avvia() {
   $("esci").classList.remove("hidden");
   sb.from("profiles").select("lingua, role, azienda_id").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => { window.AuraLingua?.profilo(p?.lingua ?? null); // lingua scelta nel profilo (27/12/2026)
     // Aura Commerciali + LinkedIn: chi fa parte di un'azienda (o ne è il titolare) ha anche la pagina per proporre i post
-    if (p && (p.azienda_id || ["titolare", "admin"].includes(p.role)) && !$("vaiLi")) { const b = document.createElement("button"); b.id = "vaiLi"; b.textContent = "LinkedIn"; b.onclick = () => { location.href = "linkedin.html"; }; $("esci").before(b); } }, () => null);
+    if (p && (p.azienda_id || ["titolare", "admin"].includes(p.role)) && !$("vaiLi")) { const b = document.createElement("button"); b.id = "vaiLi"; b.textContent = "LinkedIn"; b.onclick = () => { location.href = "linkedin.html?da=c"; }; $("esci").before(b); } }, () => null);
   await tornaDalPagamento();
   const { data: ok, error } = await sb.rpc("crm_ammesso");
   const st = await abb("stato"); S.abb = st.abbonamento ?? null; S.piano = st;
@@ -319,6 +319,30 @@ const oraBreve = (o) => o ? String(o).slice(0, 5) : "";
 const gcal = (titolo, d, o, minuti, luogo, descr) => { const p2 = (n) => String(n).padStart(2, "0"), g = (x) => x.replaceAll("-", ""), enc = encodeURIComponent; let dates;
   if (o) { const [h, m] = oraBreve(o).split(":").map(Number), f = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), h, m + minuti)); dates = `${g(d)}T${p2(h)}${p2(m)}00/${g(f.toISOString().slice(0, 10))}T${p2(f.getUTCHours())}${p2(f.getUTCMinutes())}00`; } else dates = `${g(d)}/${g(piu(1, d))}`;
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + enc(titolo) + "&dates=" + dates + "&ctz=Europe/Rome" + (luogo ? "&location=" + enc(luogo) : "") + (descr ? "&details=" + enc(descr) : ""); };
+// CALENDARI (31/12/2026): un impegno si mette in Google, Outlook, Office 365 o, con il file, in Apple e in qualsiasi altro calendario.
+// I testi di clienti e note finiscono nei link solo come testo codificato: non vengono mai eseguiti.
+const inCal = (titolo, d, o, minuti, luogo, descr, chiave) => `<button type="button" class="btn sm" data-cal="${esc(JSON.stringify({ t: titolo, d, o: oraBreve(o) || null, m: minuti, l: luogo || "", x: descr || "", k: chiave }))}">Metti in calendario</button>`;
+const outlookEv = (base, e) => { const enc = encodeURIComponent; let fine = piu(1, e.d);
+  if (e.o) { const [h, m] = e.o.split(":").map(Number); fine = new Date(Date.UTC(+e.d.slice(0, 4), +e.d.slice(5, 7) - 1, +e.d.slice(8, 10), h, m + e.m)).toISOString().slice(0, 19); }
+  return `${base}/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=${enc(e.t)}&startdt=${enc(e.o ? `${e.d}T${e.o}:00` : e.d)}&enddt=${enc(fine)}${e.o ? "" : "&allday=true"}${e.l ? "&location=" + enc(e.l) : ""}${e.x ? "&body=" + enc(e.x) : ""}`; };
+const calUrl = () => window.CONFIG.SUPABASE_URL + "/functions/v1/crm-calendario?t=" + S.set.cal_token;
+// il codice personale del calendario nasce con le impostazioni: se non ci sono ancora, si crea la riga con i valori di partenza
+async function codiceCal() {
+  const set = await leggiSet(); if (set.cal_token) return set.cal_token;
+  const { data: u } = await sb.auth.getUser(); if (!u?.user) return null;
+  let { data } = await sb.from("crm_impostazioni").insert({ owner_id: u.user.id }).select().maybeSingle();
+  if (!data) ({ data } = await sb.from("crm_impostazioni").select("*").maybeSingle());
+  if (data?.cal_token) { S.set = { ...S.set, ...data }; return data.cal_token; } return null;
+}
+async function apriCal(e) {
+  $("menu")?.remove(); const d = document.createElement("dialog"); d.id = "menu"; d.className = "menu"; d.setAttribute("aria-label", "Metti in calendario");
+  const riga = (href, nome, sotto) => `<a target="_blank" rel="noopener" href="${esc(href)}"><span><b>${nome}</b><small>${sotto}</small></span></a>`;
+  const cod = UUID_C.test(String(e.k ?? "").slice(0, 36)) ? await codiceCal().catch(() => null) : null;
+  d.innerHTML = `<p class="mt">Metti in calendario</p>${riga(gcal(e.t, e.d, e.o, e.m, e.l, e.x), "Google Calendar", "si apre già compilato")}${riga(outlookEv("https://outlook.live.com", e), "Outlook", "account personale")}${riga(outlookEv("https://outlook.office.com", e), "Office 365", "account di lavoro")}${cod ? riga(`${window.CONFIG.SUPABASE_URL}/functions/v1/crm-calendario?t=${cod}&e=${e.k}`, "Apple e altri calendari", "apre o scarica l'impegno") : ""}<button type="button" class="chiudi">Chiudi</button>`;
+  d.onclick = (ev) => { if (ev.target === d || ev.target.closest(".chiudi") || ev.target.closest("a")) d.close(); }; d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+const UUID_C = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+document.addEventListener("click", (ev) => { const b = ev.target.closest?.("[data-cal]"); if (!b) return; let e = null; try { e = JSON.parse(b.dataset.cal); } catch (_) { /* dato non valido */ } if (e && /^\d{4}-\d{2}-\d{2}$/.test(e.d ?? "")) apriCal(e); });
 const chiE = (c) => [c.nome, c.azienda && c.azienda !== c.nome ? c.azienda : ""].filter(Boolean).join(" - ");
 const pillApp = (c) => `<span class="pill ${c.app_il === oggi() ? "oggi" : c.app_il < oggi() ? "late" : "poi"}">${esc(dataIt(c.app_il))}${c.app_ora ? " · " + esc(oraBreve(c.app_ora)) : ""}</span>`;
 // fatturato raggruppato per servizio (la descrizione dell'acquisto), dal più grande
@@ -341,8 +365,11 @@ const vaiA = (k) => { S.aperto = null; S.tab = k; S.filtro = null; S.nuovoForm =
 function barra(n) {
   document.body.classList.add("dentro"); $("titolo").textContent = VOCI.find((v) => v[0] === S.tab)?.[1] ?? "";
   const b = ([k, l], i) => `<button type="button" data-tab="${k}" ${i >= PRIME ? "data-sec" : ""} class="${S.tab === k ? "on" : ""}" ${S.tab === k ? 'aria-current="page"' : ""}><span>${l}</span>${k === "richiami" && n ? `<em>${n}</em>` : ""}</button>`;
-  $("nav").innerHTML = `<img class="logo" src="aura-logo.svg" alt="Aura">${VOCI.map((v, i) => (i === PRIME || i === 6 ? "<hr>" : "") + b(v, i)).join("")}<button type="button" id="navAltro" aria-haspopup="dialog" class="${VOCI.findIndex((v) => v[0] === S.tab) >= PRIME ? "on" : ""}"><span>Altro</span></button>`;
+  $("nav").innerHTML = `<img class="logo" src="aura-logo.svg" alt="Aura: torna alla Home" role="link" tabindex="0" data-casa>${VOCI.map((v, i) => (i === PRIME || i === 6 ? "<hr>" : "") + b(v, i)).join("")}<button type="button" id="navAltro" aria-haspopup="dialog" class="${VOCI.findIndex((v) => v[0] === S.tab) >= PRIME ? "on" : ""}"><span>Altro</span></button>`;
   $("nav").querySelectorAll("[data-tab]").forEach((x) => x.onclick = () => vaiA(x.dataset.tab));
+  // il logo riporta alla Home, come in ogni programma (31/12/2026)
+  const lc = $("logoCasa"); lc.setAttribute("role", "link"); lc.tabIndex = 0; lc.alt = "Aura: torna alla Home";
+  [lc, $("nav").querySelector("[data-casa]")].forEach((x) => { x.onclick = () => vaiA("home"); x.onkeydown = (e) => { if (e.key === "Enter") vaiA("home"); }; });
   $("navAltro").onclick = () => { $("menu")?.remove(); const d = document.createElement("dialog"); d.id = "menu"; d.className = "menu"; d.setAttribute("aria-label", "Altro"); d.innerHTML = VOCI.slice(PRIME).map((v) => b(v, 0)).join("");
     d.onclick = (e) => { const x = e.target.closest("[data-tab]"); if (x) return vaiA(x.dataset.tab); if (e.target === d) d.close(); }; d.onclose = () => d.remove(); document.body.append(d); d.showModal(); };
   // in ogni pagina, tranne la Home, un tasto per tornarci (lo ha chiesto Virginia il 31/12/2026)
@@ -557,9 +584,11 @@ function calendario(n, rich) {
   const cal = celleMese(rich), per = cal.per;
   const sel = S.giorno && per[S.giorno] ? per[S.giorno] : [];
   app.innerHTML = barra(n) + `<div class="card">${cal.html}
-    <p class="note" style="margin:10px 0 0">Il numero conta richiami e appuntamenti di quel giorno. In rosso i giorni passati con richiami ancora da fare.</p></div>
+    <p class="note" style="margin:10px 0 0">Il numero conta richiami e appuntamenti di quel giorno. In rosso i giorni passati con richiami ancora da fare.</p>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn sm" id="calVai">Collega a Google, Outlook o Apple</button></div></div>
     ${S.giorno ? `<h2>${esc(dataLunga(S.giorno))}</h2>${sel.length ? sel.map((c) => riga(c)).join("") : `<div class="vuoto">Niente in questo giorno.</div>`}` : ""}`;
   attiva(); attivaCal(cal.y, cal.m);
+  $("calVai").onclick = () => { vaiA("impostazioni"); setTimeout(() => $("calCard")?.scrollIntoView({ block: "start" }), 400); };
 }
 
 // ---------- scheda del contatto ----------
@@ -604,14 +633,14 @@ async function scheda(id) {
       <div class="row" style="margin-top:10px"><button class="btn sm" data-gg="7">Tra 1 settimana</button><button class="btn sm" data-gg="14">Tra 2 settimane</button><button class="btn sm" data-gg="30">Tra 1 mese</button><button class="btn sm" data-gg="90">Tra 3 mesi</button></div>
       <div class="g2"><label>Oppure il giorno<input type="date" id="rData" value="${esc(c.richiamo_il ?? "")}"></label><label>Ora (facoltativa)<input type="time" id="rOra" value="${esc(oraBreve(c.richiamo_ora))}"></label></div>
       <label>Per cosa<input id="rNota" value="${esc(c.richiamo_nota ?? "")}" placeholder="es. risentire dopo le ferie"></label>
-      <div class="row" style="margin-top:10px"><button class="btn p sm" id="rSalva">Salva richiamo</button>${c.richiamo_il ? `<button class="btn sm" id="rFatto">Richiamato, togli</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gcal("Chiamare " + chiE(c), c.richiamo_il, c.richiamo_ora, 15, "", [c.richiamo_nota, c.telefono ? "Tel. " + c.telefono : ""].filter(Boolean).join("\n")))}">Metti in Google Calendar</a>` : ""}</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="rSalva">Salva richiamo</button>${c.richiamo_il ? `<button class="btn sm" id="rFatto">Richiamato, togli</button>${inCal("Chiamare " + chiE(c), c.richiamo_il, c.richiamo_ora, 15, "", [c.richiamo_nota, c.telefono ? "Tel. " + c.telefono : ""].filter(Boolean).join("\n"), c.id + "-richiamo")}` : ""}</div></div>
 
     <div class="card"><h2 style="margin-top:0">Appuntamento</h2>
       ${c.app_il ? `<div class="row">${pillApp(c)}<span class="note" style="margin:0">${esc([c.app_luogo, c.app_nota].filter(Boolean).join(" · "))}</span></div>` : `<div class="note">Nessun appuntamento fissato.</div>`}
       <div class="g2"><label>Giorno<input type="date" id="aData" value="${esc(c.app_il ?? "")}"></label><label>Ora<input type="time" id="aOra" value="${esc(oraBreve(c.app_ora))}"></label></div>
       <label>Luogo<input id="aLuogo" maxlength="300" value="${esc(c.app_luogo ?? "")}" placeholder="${esc([c.indirizzo, c.citta].filter(Boolean).join(", ") || "es. dal cliente, in ufficio, al bar")}"></label>
       <label>Per cosa<input id="aNota" maxlength="300" value="${esc(c.app_nota ?? "")}" placeholder="es. presentare la campagna di primavera"></label>
-      <div class="row" style="margin-top:10px"><button class="btn p sm" id="aSalva">Salva appuntamento</button>${c.app_il ? `<button class="btn sm" id="aFatto">Fatto, togli</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gcal("Appuntamento " + chiE(c), c.app_il, c.app_ora, 60, c.app_luogo || [c.indirizzo, c.citta].filter(Boolean).join(", "), [c.app_nota, c.telefono ? "Tel. " + c.telefono : ""].filter(Boolean).join("\n")))}">Metti in Google Calendar</a>` : ""}</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn p sm" id="aSalva">Salva appuntamento</button>${c.app_il ? `<button class="btn sm" id="aFatto">Fatto, togli</button>${inCal("Appuntamento " + chiE(c), c.app_il, c.app_ora, 60, c.app_luogo || [c.indirizzo, c.citta].filter(Boolean).join(", "), [c.app_nota, c.telefono ? "Tel. " + c.telefono : ""].filter(Boolean).join("\n"), c.id + "-appuntamento")}` : ""}</div></div>
 
     <div class="card"><h2 style="margin-top:0">Scadenza da ricordare</h2>
       <div class="g2"><label>Giorno<input type="date" id="sData" value="${esc(c.scadenza_il ?? "")}"></label><label>Cosa scade<input id="sNota" maxlength="200" value="${esc(c.scadenza_nota ?? "")}" placeholder="es. rinnovo contratto annuale"></label></div>
@@ -1020,10 +1049,11 @@ async function impostazioni(n) {
     <label class="row" style="font-size:15px;color:var(--ink);font-weight:500"><input type="checkbox" name="mail" ${set.mail_giornaliera !== false ? "checked" : ""}> Mandami ogni mattina una mail con le persone da richiamare</label>
     <p class="note">Arriva all'indirizzo con cui entri, solo nei giorni in cui hai qualcuno da richiamare.</p>
     <div class="row" style="margin-top:12px"><button class="btn p">Salva</button></div></form></div>
-    <div class="card"><h1>Google Calendar</h1>
-      <p class="note">Collega una volta sola: richiami e appuntamenti compaiono nel tuo Google Calendar e si aggiornano da soli. Google rilegge il collegamento ogni qualche ora, quindi una novità può metterci un po' a comparire: se ti serve subito, usa il tasto “Metti in Google Calendar” nella scheda del cliente.</p>
-      ${set.cal_token ? `<div class="row"><button type="button" class="btn p sm" id="calCopia">1. Copia il link</button><a class="btn sm" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl">2. Apri Google Calendar e incollalo</a></div>
-      <p class="note" style="margin:8px 0 0">Il link è personale: chi lo ha vede i tuoi richiami. Non girarlo a nessuno.</p>` : `<p class="note">Premi prima “Salva” qui sopra: poi compare il link da collegare.</p>`}</div>
+    <div class="card" id="calCard"><h1>Collega il tuo calendario</h1>
+      <p class="note">Richiami e appuntamenti di Aura compaiono nel calendario che usi già, con giorno e ora, e si aggiornano da soli. Si collega una volta sola: scegli il tuo e conferma nella pagina che si apre.</p>
+      ${set.cal_token ? `<div class="row calr"><a class="btn sm" target="_blank" rel="noopener" href="${esc("https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(calUrl().replace(/^https:/, "webcal:")))}">Google Calendar</a><a class="btn sm" target="_blank" rel="noopener" href="${esc("https://outlook.live.com/calendar/0/addfromweb?name=Aura&url=" + encodeURIComponent(calUrl()))}">Outlook</a><a class="btn sm" target="_blank" rel="noopener" href="${esc("https://outlook.office.com/calendar/0/addfromweb?name=Aura&url=" + encodeURIComponent(calUrl()))}">Office 365</a><a class="btn sm" href="${esc(calUrl().replace(/^https:/, "webcal:"))}">Apple (iPhone e Mac)</a><button type="button" class="btn sm" id="calCopia">Copia il link</button></div>
+      <p class="note" style="margin:10px 0 0">Usi un altro calendario? Copia il link e incollalo dove ti chiede un calendario “da URL” o “in abbonamento”. Con Google, se il tasto non apre la conferma, fai così dal computer: Altri calendari, +, Da URL, incolla il link.</p>
+      <p class="note" style="margin:8px 0 0">Il calendario rilegge Aura ogni tanto, da qualche ora a un giorno: se un impegno ti serve subito, usa “Metti in calendario” nella scheda del cliente. Il link è personale: chi lo ha vede i tuoi richiami, non girarlo a nessuno.</p>` : `<div class="row"><button type="button" class="btn p sm" id="calAttiva">Attiva il collegamento</button></div>`}</div>
     <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui, ognuna con la sua percentuale: fatturato, preventivi e provvigioni si dividono da soli. La percentuale la cambi quando vuoi e i conti si aggiornano. Se ne hai una sola puoi lasciare vuoto.</p>
       ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div><div class="g3"><label>Provvigione %<input inputmode="decimal" data-mpv="${m.id}" value="${m.provvigione == null ? "" : esc(String(m.provvigione).replace(".", ","))}" placeholder="${set.provvigione != null ? "solita: " + esc(perc(set.provvigione)) : "es. 10"}"></label><label>Email per gli ordini<input type="email" data-mem="${m.id}" value="${esc(m.email ?? "")}" maxlength="200" placeholder="es. ordini@azienda.it"></label><label>Enasarco<select data-mma="${m.id}">${[["pluri", "Ho più mandati"], ["mono", "Lavoro solo per lei"], ["no", "Senza Enasarco"]].map(([k, v]) => `<option value="${k}" ${(m.mandato ?? "pluri") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>${cartaAbbonamento()}`;
@@ -1035,7 +1065,8 @@ async function impostazioni(n) {
       S.set.logo = cv.toDataURL("image/png"); $("logoBox").innerHTML = `<img src="${S.set.logo}" alt="Logo" style="max-height:56px;max-width:160px">`; toast("Logo pronto: premi Salva");
     } catch (_) { toast("Non riesco a leggere questa immagine: usa un PNG o un JPG"); }
   };
-  if ($("calCopia")) $("calCopia").onclick = async () => { const u = window.CONFIG.SUPABASE_URL + "/functions/v1/crm-calendario?t=" + S.set.cal_token; try { await navigator.clipboard.writeText(u); toast("Link copiato: ora incollalo in Google Calendar"); } catch (_) { prompt("Copia questo link:", u); } };
+  if ($("calCopia")) $("calCopia").onclick = async () => { const u = calUrl(); try { await navigator.clipboard.writeText(u); toast("Link copiato: ora incollalo nel tuo calendario"); } catch (_) { prompt("Copia questo link:", u); } };
+  if ($("calAttiva")) $("calAttiva").onclick = async (e) => { e.target.disabled = true; const c = await codiceCal().catch(() => null); if (!c) { e.target.disabled = false; return toast("Non sono riuscita ad attivarlo: riprova"); } disegna(); setTimeout(() => $("calCard")?.scrollIntoView({ block: "start" }), 300); };
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
     const { error } = await sb.from("crm_mandanti").insert({ nome: f.nome.trim(), provvigione: pv }); if (error) return toast("Non sono riuscita ad aggiungere"); await carica(); disegna(); toast("Azienda aggiunta"); };
   const mSalva = async (id, campi) => { const { error } = await sb.from("crm_mandanti").update(campi).eq("id", id); if (error) return toast("Non sono riuscita a salvare"); Object.assign(mandante(id), campi); toast("Salvato"); };

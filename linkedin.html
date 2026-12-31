@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#17203a">
-<script src="lingue.js?v=20261229a"></script>
+<script src="lingue.js?v=20270101e"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -81,9 +81,20 @@
   .voce { display:grid; grid-template-columns:1fr 34px; gap:6px; margin-bottom:10px; padding:10px; border:1px solid var(--line); border-radius:12px; align-items:center; } .voce input, .voce textarea { padding:10px; }
   .voce [data-v="s"], .voce [data-v="d"] { grid-column:1 / -1; } .voce textarea { min-height:92px; font-size:14px; line-height:1.4; }
   table.ant { width:100%; border-collapse:collapse; font-size:13px; } table.ant td, table.ant th { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px; }
-  #toast { position:fixed; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90vw; }
+  #toast { position:fixed; left:50%; top:calc(66px + env(safe-area-inset-top)); transform:translateX(-50%); background:var(--navy); color:#fff; padding:11px 16px; border-radius:14px; font-size:14px; line-height:1.35; text-align:center; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; width:max-content; max-width:min(92vw,520px); box-shadow:0 8px 24px rgba(23,32,58,.25); }
   #toast.on { opacity:1; }
   .hidden { display:none !important; }
+  header a.logo { display:flex; align-items:center; flex:none; border-radius:8px; } header a.logo:focus-visible, .torna a:focus-visible { outline:2px solid var(--rosa); outline-offset:3px; }
+  .torna { display:flex; align-items:center; gap:10px; margin:0 2px 12px; } .torna b { font-size:17px; }
+  .btn { white-space:nowrap; }
+  .guida { padding:0; } .guida summary { list-style:none; cursor:pointer; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:700; font-size:16px; } .guida summary::-webkit-details-marker { display:none; }
+  .guida summary span { font-size:13px; font-weight:600; color:var(--blu); flex:none; } .guida[open] summary span.apri, .guida:not([open]) summary span.chiudi { display:none; }
+  .guida .dentro { padding:0 16px 16px; } .guida .dentro > p { margin:0 0 6px; font-size:15px; line-height:1.45; }
+  .guida .passo b { font-size:15px; } .guida .passo small { font-size:14px; line-height:1.4; }
+  .manda { margin-top:12px; padding:14px; background:#eef3fb; border-radius:14px; } .manda b { display:block; font-size:15px; } .manda p { margin:4px 0 10px; font-size:14px; line-height:1.4; color:#3c4760; }
+  .manda .row { gap:8px; } .manda .btn { background:#fff; } .manda .btn.wa { background:#1f9d55; color:#fff; } .manda .lk { margin:10px 0 0; font-size:12px; color:var(--muted); overflow-wrap:anywhere; user-select:all; }
+  .errb { margin:10px 0 0; padding:9px 12px; background:#fde2e2; color:#a11f14; border-radius:12px; font-size:14px; line-height:1.35; }
+  @media (max-width:520px) { .az3 .btn { flex:1 1 auto; text-align:center; } }
   .prova { background:#eef3fb; color:#14284b; padding:9px 14px; font-size:13px; text-align:center; border-radius:14px; margin-bottom:10px; }
   .passo { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); } .passo:first-of-type { border-top:0; } .passo .nn { width:32px; height:32px; border-radius:50%; background:#e9ecf3; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
   .passo.ok .nn { background:#dff5e7; color:#1f7a44; } .passo .x { flex:1; min-width:0; } .passo b { display:block; font-size:15px; } .passo small { display:block; color:var(--muted); font-size:13px; margin-top:1px; } .passo.ok b { color:var(--muted); }
@@ -95,7 +106,7 @@
 </style>
 </head>
 <body>
-<header><img src="aura-logo-chiaro.svg" alt="Aura"><span class="t">LinkedIn</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
+<header><a class="logo" id="casa" href="./" aria-label="Torna alla Home"><img src="aura-logo-chiaro.svg" alt="Aura"></a><span class="t">LinkedIn</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
 <main id="app"></main>
 <div id="toast"></div>
 <script>
@@ -110,7 +121,17 @@ const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add(
 const quando = (iso) => new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 const cifre = (s) => String(s ?? "").replace(/\D/g, "");
 const STATI = { bozza: "Bozza", in_approvazione: "In approvazione", approvata: "Approvata", rifiutata: "Rifiutata", pubblicata: "In uscita su LinkedIn" };
-const L = { capo: false, bozze: [], tono: null, usate: 0, massimo: 5, pronto: false, apri: null, tab: "bozze", clienti: [] };
+const L = { capo: false, bozze: [], tono: null, usate: 0, massimo: 5, pronto: false, apri: null, tab: "bozze", clienti: [], err: null };
+// HOME (31/12/2026): il logo e il tasto Home riportano da dove si è partiti. Chi arriva da Aura Commerciali torna lì, gli altri ad Aura.
+let CASA = "./";
+function casa(profilo) {
+  let da = new URLSearchParams(location.search).get("da");
+  try { if (da === "c") sessionStorage.setItem("aura_li_da", "c"); else if (!da && /\/contatti\.html/.test(document.referrer || "") && new URL(document.referrer).origin === location.origin) sessionStorage.setItem("aura_li_da", "c"); da = sessionStorage.getItem("aura_li_da"); } catch (_) { /* navigazione privata: vale il profilo */ }
+  const commerciali = da === "c" || profilo?.role === "commerciale" || (profilo?.role === "titolare" && /^commerciali/.test(profilo?.versione ?? ""));
+  CASA = commerciali ? "contatti.html" : "./"; $("casa").href = CASA;
+}
+const GUIDA = "aura_li_guida";
+const guidaChiusa = () => { try { return localStorage.getItem(GUIDA) === "0"; } catch (_) { return false; } };
 
 async function chiama(body) {
   const r = await sb.functions.invoke("linkedin-bozze", { body });
@@ -125,7 +146,7 @@ function accesso() {
 }
 async function carica() {
   const r = await chiama({ azione: "elenco" });
-  if (r.error) { app.innerHTML = `<div class="card"><h1>LinkedIn</h1><p class="note">${esc(r.error)}</p><a class="btn" href="./">Torna ad Aura</a></div>`; return false; }
+  if (r.error) { app.innerHTML = `<div class="card"><h1>LinkedIn</h1><p class="note">${esc(r.error)}</p><a class="btn" href="${esc(CASA)}">Torna alla Home</a></div>`; return false; }
   Object.assign(L, { capo: !!r.capo, bozze: r.bozze ?? [], tono: r.tono ?? null, usate: r.usate ?? 0, massimo: r.massimo ?? 5, pronto: !!r.pronto });
   if (L.capo && !L.clienti.length) { const { data } = await sb.from("clients").select("id, name").order("name"); L.clienti = data ?? []; }
   return true;
@@ -138,19 +159,41 @@ function bozza(b) {
     ${aperta && mod ? `<textarea id="tx" style="min-height:240px" maxlength="3000" data-nt>${esc(b.testo)}</textarea>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn p" data-salva="${b.id}">Salva il testo</button><button class="btn" data-chiudi>Chiudi</button></div>`
       : `<div data-nt style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5">${esc(b.testo)}</div>
-      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
-        ${mod ? `<button class="btn" data-apri="${b.id}">Modifica</button>` : ""}
+      ${b.stato === "in_approvazione" ? inAttesa(b) : ""}
+      <div class="row az3" style="margin-top:12px;flex-wrap:wrap;gap:8px">
         ${b.stato === "bozza" ? `<button class="btn p" data-manda="${b.id}">Manda in approvazione</button>` : ""}
+        ${mod ? `<button class="btn" data-apri="${b.id}">Modifica</button>` : ""}
+        ${b.stato === "in_approvazione" ? `<button class="btn" data-ritira="${b.id}">Ritira e modifica</button>` : ""}
         ${b.stato === "approvata" && L.capo ? `<button class="btn p" data-pubblica="${b.id}">Pubblica su LinkedIn</button>` : ""}
         ${b.stato === "approvata" && !L.capo ? `<span class="note" style="margin:0">Approvata: la pubblicazione la fa partire il titolare.</span>` : ""}
         ${b.stato !== "pubblicata" ? `<button class="btn" data-del="${b.id}">Elimina</button>` : ""}
-      </div>`}</div>`;
+      </div>
+      ${b.stato === "bozza" ? `<p class="note" style="margin:8px 0 0">Con “Manda in approvazione” Aura crea un link da inviare su WhatsApp o per email a chi deve dare l'ok.</p>` : ""}
+      ${L.err?.id === b.id ? `<p class="errb" role="alert">${esc(L.err.testo)}</p>` : ""}`}</div>`;
+}
+// IN APPROVAZIONE: il link della richiesta, da mandare a mano. Chi lo apre legge il post e risponde; non serve un account.
+// Il testo del messaggio lo scrive Aura ed è fisso: nel link non entra niente di quello che hanno scritto le persone.
+function inAttesa(b) {
+  if (!b.link || !/^https:\/\/aura\.socialmediare\.it\/documento\.html\?d=[0-9a-f-]{36}$/.test(b.link)) return `<p class="note" style="margin:12px 0 0">In attesa della risposta di chi approva.</p>`;
+  const tr = (x) => window.AuraLingua?.t?.(x) ?? x; // in inglese il messaggio parte in inglese
+  const testo = `${tr("Ciao, ho preparato un post per LinkedIn. Lo leggi e mi dici se va bene? Si apre da qui:")} ${b.link}`;
+  return `<div class="manda"><b>Manda il link a chi deve dare l'ok</b>
+    <p>${b.avvisato ? `Aura ha già avvisato <span data-nt>${esc(b.avvisato)}</span>. Se vuoi, mandagli il link anche tu.` : "Lo apre dal telefono, legge il post e sceglie tra Approvo, Chiedo modifiche e Rifiuto. Non gli serve un account."}</p>
+    <div class="row" style="flex-wrap:wrap"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(testo)}">Invia su WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent(tr("Post LinkedIn da approvare"))}&body=${encodeURIComponent(testo)}">Invia per email</a><button class="btn" data-copia="${esc(b.link)}">Copia il link</button></div>
+    <p class="lk" data-nt>${esc(b.link)}</p></div>`;
 }
 function disegna() {
   const resto = Math.max(0, L.massimo - L.usate);
   const tab = (k, n) => `<button class="${L.tab === k ? "on" : ""}" data-tab="${k}">${n}</button>`;
   const t = L.tono ?? {};
-  app.innerHTML = `${L.capo ? `<nav class="tabs">${tab("bozze", "Bozze")}${tab("tono", "Tono e regole")}</nav>` : ""}
+  const passo = (n, t, d) => `<div class="passo"><span class="nn">${n}</span><span class="x"><b>${t}</b><small>${d}</small></span></div>`;
+  const guida = `<details class="card guida" id="guida" ${guidaChiusa() && L.bozze.length ? "" : "open"}><summary>A cosa serve e come si usa<span class="apri">Apri</span><span class="chiudi">Chiudi</span></summary><div class="dentro">
+      <p>Da un'idea scritta in due righe Aura prepara un post LinkedIn con il tono dell'azienda. Il post esce solo dopo l'ok di una persona.</p>
+      ${passo(1, "Scrivi l'idea", "Un lavoro appena finito, una domanda che ti fanno spesso. Bastano due righe.")}
+      ${passo(2, "Leggi la bozza e correggila", "Aura la scrive in pochi secondi. Con “Modifica” cambi quello che non ti convince.")}
+      ${passo(3, "Mandala in approvazione", "Aura crea un link. Lo invii su WhatsApp o per email a chi deve dare l'ok: lo apre, legge il post e risponde.")}
+      ${passo(4, "Dopo l'ok si pubblica", "Il titolare preme “Pubblica su LinkedIn” e il post esce sulla pagina dell'azienda.")}</div></details>`;
+  app.innerHTML = `<div class="torna"><a class="btn sm" href="${esc(CASA)}">‹ Home</a><b>LinkedIn</b></div>${L.capo ? `<nav class="tabs">${tab("bozze", "Bozze")}${tab("tono", "Tono e regole")}</nav>` : ""}
     ${L.tab === "tono" && L.capo ? `<div class="card"><h1>Tono dell'azienda</h1>
       <p class="note">Aura scrive le bozze seguendo questi esempi e queste indicazioni. Più sono precisi, meno ritocchi servono.</p>
       <label>Da 3 a 5 post di esempio (incollali uno sotto l'altro)<textarea id="tEs" style="min-height:180px" maxlength="8000" data-nt>${esc(t.esempi ?? "")}</textarea></label>
@@ -158,7 +201,7 @@ function disegna() {
       <label>Parole da evitare<input id="tNo" maxlength="600" value="${esc(t.parole_no ?? "")}" placeholder="es. leader, eccellenza, rivoluzionario"></label>
       <label>Argomenti da lasciare fuori<input id="tArg" maxlength="1000" value="${esc(t.argomenti_no ?? "")}" placeholder="es. prezzi, concorrenti, politica"></label>
       <h2 style="margin-top:18px">Chi approva i post</h2>
-      <p class="note">Riceve la bozza su WhatsApp o per email e risponde dal link, oppure scrive OK. Senza il suo ok non esce niente.</p>
+      <p class="note">Facoltativo. Se lo indichi, Aura gli manda da sola ogni bozza su WhatsApp o per email. Se lo lasci vuoto, chi scrive la bozza riceve un link da inviare a mano. In tutti e due i casi senza un ok non esce niente.</p>
       <label>Nome<input id="aNome" maxlength="120" value="${esc(t.approvatore_nome ?? "")}"></label>
       <label>Il suo WhatsApp (con prefisso)<input id="aTel" inputmode="tel" maxlength="20" value="${esc(t.approvatore_telefono ? "+" + t.approvatore_telefono : "")}" placeholder="es. 39 333 1234567"></label>
       <label>La sua email<input id="aMail" type="email" maxlength="200" value="${esc(t.approvatore_email ?? "")}"></label>
@@ -167,20 +210,23 @@ function disegna() {
       <label>Pagina<select id="tPag"><option value="">scegli…</option>${L.clienti.map(c => `<option value="${c.id}" ${t.pubblica_su === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
       <div class="row" style="margin-top:14px"><button class="btn p" id="tSalva">Salva</button></div></div>
       <div class="card" style="margin-top:12px"><h2>Regole fisse di scrittura</h2><p class="note" style="margin:0">Valgono per ogni bozza e non si possono togliere: italiano naturale, niente trattini lunghi, niente frasi del tipo “non è solo X, è Y”, niente elenchi da tre forzati, niente entusiasmo finto, al massimo 3 hashtag tutti minuscoli, niente promesse di risultati.</p></div>`
-    : `<div class="card"><h1>Una nuova idea</h1>
+    : `${guida}<div class="card"><h1>Una nuova idea</h1>
       <p class="note">Scrivi in due righe cosa vuoi raccontare: un lavoro appena finito, una domanda che ti fanno spesso, una cosa che hai visto da un cliente. Aura prepara la bozza con il tono dell'azienda.</p>
       <textarea id="idea" style="min-height:110px" maxlength="2000" placeholder="es. Oggi abbiamo consegnato in tre giorni un impianto che di solito ne chiede dieci, perché il cliente aveva una fiera"></textarea>
       <div class="row" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap;gap:8px"><button class="btn p" id="crea" ${resto ? "" : "disabled"}>Prepara la bozza</button><span class="note" style="margin:0">Ti restano ${resto} bozze su ${L.massimo} per questi 7 giorni</span></div>
       <p class="note" style="margin:10px 0 0">Puoi anche scrivere al numero WhatsApp di Aura un messaggio che comincia con “Idea:”. Serve aver salvato il tuo numero negli avvisi di Aura.</p>
-      ${L.pronto ? "" : `<p class="note" style="margin:10px 0 0;color:#b54708">${L.capo ? "Prima di mandare le bozze in approvazione indica chi approva, nella scheda “Tono e regole”." : "Il titolare non ha ancora indicato chi approva i post: per ora puoi preparare le bozze."}</p>`}</div>
+</div>
       ${L.bozze.map(bozza).join("") || `<div class="card" style="margin-top:12px"><p class="note" style="margin:0">Ancora nessuna bozza.</p></div>`}`}`;
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { L.tab = b.dataset.tab; disegna(); });
-  const fai = async (body, ok, btn) => { if (btn) btn.disabled = true; const r = await chiama(body); if (r.error) { toast(r.error); if (btn) btn.disabled = false; return; } toast(ok); L.apri = null; await carica(); disegna(); };
+  const fai = async (body, ok, btn) => { if (btn) btn.disabled = true; L.err = null; const r = await chiama(body); if (r.error) { if (body.id) { L.err = { id: body.id, testo: r.error }; disegna(); } else { toast(r.error); if (btn) btn.disabled = false; } return; } toast(typeof ok === "function" ? ok(r) : ok); L.apri = null; await carica(); disegna(); };
+  const g = $("guida"); if (g) g.ontoggle = () => { try { localStorage.setItem(GUIDA, g.open ? "1" : "0"); } catch (_) { /* resta per questa visita */ } };
   if ($("crea")) $("crea").onclick = () => { const idea = $("idea").value.trim(); if (idea.length < 10) return toast("Scrivi l'idea con qualche parola in più"); $("crea").textContent = "Scrivo la bozza…"; fai({ azione: "crea", idea }, "Bozza pronta: leggila e correggila prima di mandarla", $("crea")); };
   app.querySelectorAll("[data-apri]").forEach(b => b.onclick = () => { L.apri = b.dataset.apri; disegna(); });
   app.querySelectorAll("[data-chiudi]").forEach(b => b.onclick = () => { L.apri = null; disegna(); });
   app.querySelectorAll("[data-salva]").forEach(b => b.onclick = () => fai({ azione: "salva", id: b.dataset.salva, testo: $("tx").value }, "Testo salvato", b));
-  app.querySelectorAll("[data-manda]").forEach(b => b.onclick = () => fai({ azione: "manda", id: b.dataset.manda }, "Mandata in approvazione", b));
+  app.querySelectorAll("[data-manda]").forEach(b => b.onclick = () => fai({ azione: "manda", id: b.dataset.manda }, (r) => r.avviso ? "Aura ha avvisato chi approva. Qui sotto trovi anche il link" : "Link pronto: mandalo a chi deve dare l'ok", b));
+  app.querySelectorAll("[data-ritira]").forEach(b => b.onclick = () => { if (!confirm("Ritiro la richiesta? Il link smette di funzionare e la bozza torna modificabile.")) return; fai({ azione: "ritira", id: b.dataset.ritira }, "Richiesta ritirata: ora puoi modificare la bozza", b); });
+  app.querySelectorAll("[data-copia]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copia); toast("Link copiato"); } catch (_) { prompt("Copia questo link:", b.dataset.copia); } });
   app.querySelectorAll("[data-pubblica]").forEach(b => b.onclick = () => { if (!confirm("Pubblico questo post su LinkedIn tra qualche minuto?")) return; fai({ azione: "pubblica", id: b.dataset.pubblica }, "In uscita: tra qualche minuto è su LinkedIn", b); });
   app.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (!confirm("Elimino questa bozza? Non si può annullare.")) return; fai({ azione: "elimina", id: b.dataset.del }, "Bozza eliminata", b); });
   if ($("tSalva")) $("tSalva").onclick = async () => {
@@ -197,7 +243,9 @@ async function avvia() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return accesso();
   $("esci").classList.remove("hidden");
-  sb.from("profiles").select("lingua").eq("user_id", data.session.user.id).maybeSingle().then(({ data: p }) => window.AuraLingua?.profilo(p?.lingua ?? null), () => null);
+  casa(null);
+  const { data: p } = await sb.from("profiles").select("lingua, role, versione").eq("user_id", data.session.user.id).maybeSingle().then((x) => x, () => ({ data: null }));
+  window.AuraLingua?.profilo(p?.lingua ?? null); casa(p);
   app.innerHTML = `<div class="card"><p class="note">Carico…</p></div>`;
   if (await carica()) disegna();
 }
