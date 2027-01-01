@@ -109,3 +109,9 @@ input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-an
 /* avvisi in alto: in basso coprivano i tasti e i campi che si stanno toccando */
 #toast { top:calc(72px + env(safe-area-inset-top)); bottom:auto; width:max-content; max-width:min(92vw,520px); text-align:center; line-height:1.35; box-shadow:0 8px 24px rgba(20,28,52,.22); }
 @media (min-width:900px) { body.dentro #toast { left:calc(50% + var(--lato) / 2); } }
+
+/* 01/01/2027: fatture in Fatture in Cloud */
+.fdl { margin-top:8px; display:grid; gap:6px; max-height:240px; overflow:auto; } .fdo { display:flex; gap:10px; align-items:flex-start; margin:0; padding:10px 12px; border:1px solid var(--line); border-radius:12px; cursor:pointer; font-weight:400; }
+.fdo input { width:auto; min-height:0; margin:3px 0 0; flex:none; } .fdo b { display:block; font-size:15px; font-weight:600; } .fdo small { display:block; font-size:13px; color:var(--muted); } .fdo:has(input:checked) { border-color:var(--blu); background:var(--blu2); }
+[data-ofat], [data-pfat] { display:inline-flex; align-items:center; gap:4px; } [data-ofat]:empty, [data-pfat]:empty { display:none; }
+dialog.fd .errb { margin:10px 0 0; padding:9px 12px; background:#fdecea; color:var(--rosso); border-radius:12px; font-size:14px; line-height:1.35; }

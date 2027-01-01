@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aura Commerciali">
-<script src="lingue.js?v=20270101e"></script>
+<script src="lingue.js?v=20270101f"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -96,7 +96,7 @@
   .ev .h b, .ev .h span { white-space:nowrap; } .lr b span { font-weight:400; } .lr .del { margin-left:0; padding:8px; }
   .lk { font-size:13px; margin:6px 0 0; color:var(--muted); } .lk b { color:var(--ink); } .lk.si b { color:#16703d; }
 </style>
-<link rel="stylesheet" href="commerciali-stile.css?v=20270101e">
+<link rel="stylesheet" href="commerciali-stile.css?v=20270101f">
 </head>
 <body>
 <header><img src="aura-logo.svg" alt="Aura" id="logoCasa"><span class="t" id="titolo">Commerciali</span><span data-lingua style="margin-left:auto"></span><button id="esci" class="hidden">Esci</button></header>
@@ -104,9 +104,9 @@
 <main id="app"></main>
 <button class="fab hidden" id="nuovo">+ Contatto</button>
 <div id="toast"></div>
-<script src="commerciali-rete.js?v=20270101e"></script>
-<script src="commerciali-piu.js?v=20270101e"></script>
-<script src="commerciali-preventivo.js?v=20270101e"></script>
+<script src="commerciali-rete.js?v=20270101f"></script>
+<script src="commerciali-piu.js?v=20270101f"></script>
+<script src="commerciali-preventivo.js?v=20270101f"></script>
 <script>
 // AURA CONTATTI (27/12/2026): gestionale per la rete commerciale, sulla base di Aura. Versione di prova, ad accesso chiuso.
 // - Entra chi ha un abbonamento (tabella abbonamenti, funzione abbonamento, pagamenti su Stripe) o chi è abilitato da Virginia (crm_accessi).
@@ -172,6 +172,7 @@ async function avvia() {
   const st = await abb("stato"); S.abb = st.abbonamento ?? null; S.piano = st;
   if (error || ok !== true) return attivazione();
   if (new URLSearchParams(location.search).has("abbonamento")) { S.tab = "impostazioni"; history.replaceState(null, "", location.pathname); }
+  { const fq = new URLSearchParams(location.search).get("fic"); if (fq) { S.tab = "impostazioni"; S.ficEsito = fq === "ok" ? "ok" : "errore"; history.replaceState(null, "", location.pathname); } } // ritorno da Fatture in Cloud
   await carica(); apriDa(location.href); disegna(); barraRete(); setTimeout(() => window.preparaGuscio?.(), 4000);
   pushStato().then(() => { if (!S.aperto && (S.tab === "home" || S.tab === "impostazioni")) disegna(); });
 }
@@ -1054,6 +1055,7 @@ async function impostazioni(n) {
       ${set.cal_token ? `<div class="row calr"><a class="btn sm" target="_blank" rel="noopener" href="${esc("https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(calUrl().replace(/^https:/, "webcal:")))}">Google Calendar</a><a class="btn sm" target="_blank" rel="noopener" href="${esc("https://outlook.live.com/calendar/0/addfromweb?name=Aura&url=" + encodeURIComponent(calUrl()))}">Outlook</a><a class="btn sm" target="_blank" rel="noopener" href="${esc("https://outlook.office.com/calendar/0/addfromweb?name=Aura&url=" + encodeURIComponent(calUrl()))}">Office 365</a><a class="btn sm" href="${esc(calUrl().replace(/^https:/, "webcal:"))}">Apple (iPhone e Mac)</a><button type="button" class="btn sm" id="calCopia">Copia il link</button></div>
       <p class="note" style="margin:10px 0 0">Usi un altro calendario? Copia il link e incollalo dove ti chiede un calendario “da URL” o “in abbonamento”. Con Google, se il tasto non apre la conferma, fai così dal computer: Altri calendari, +, Da URL, incolla il link.</p>
       <p class="note" style="margin:8px 0 0">Il calendario rilegge Aura ogni tanto, da qualche ora a un giorno: se un impegno ti serve subito, usa “Metti in calendario” nella scheda del cliente. Il link è personale: chi lo ha vede i tuoi richiami, non girarlo a nessuno.</p>` : `<div class="row"><button type="button" class="btn p sm" id="calAttiva">Attiva il collegamento</button></div>`}</div>
+    <div id="ficCard"></div>
     <div class="card"><h1>Aziende che rappresenti</h1><p class="note">Se lavori per più aziende, aggiungile qui, ognuna con la sua percentuale: fatturato, preventivi e provvigioni si dividono da soli. La percentuale la cambi quando vuoi e i conti si aggiornano. Se ne hai una sola puoi lasciare vuoto.</p>
       ${S.mandanti.map((m) => `<div class="lr"><b>${esc(m.nome)}</b><button class="del" data-mdel="${m.id}" aria-label="Elimina ${esc(m.nome)}">✕</button></div><div class="g3"><label>Provvigione %<input inputmode="decimal" data-mpv="${m.id}" value="${m.provvigione == null ? "" : esc(String(m.provvigione).replace(".", ","))}" placeholder="${set.provvigione != null ? "solita: " + esc(perc(set.provvigione)) : "es. 10"}"></label><label>Email per gli ordini<input type="email" data-mem="${m.id}" value="${esc(m.email ?? "")}" maxlength="200" placeholder="es. ordini@azienda.it"></label><label>Enasarco<select data-mma="${m.id}">${[["pluri", "Ho più mandati"], ["mono", "Lavoro solo per lei"], ["no", "Senza Enasarco"]].map(([k, v]) => `<option value="${k}" ${(m.mandato ?? "pluri") === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>`).join("")}
       <form id="fMand" class="g2" style="margin-top:8px"><label>Nome<input name="nome" required maxlength="200"></label><label>Provvigione % (facoltativa)<input name="provvigione" inputmode="decimal"></label><div class="row"><button class="btn p sm">Aggiungi azienda</button></div></form></div>${cartaAbbonamento()}`;
@@ -1065,6 +1067,7 @@ async function impostazioni(n) {
       S.set.logo = cv.toDataURL("image/png"); $("logoBox").innerHTML = `<img src="${S.set.logo}" alt="Logo" style="max-height:56px;max-width:160px">`; toast("Logo pronto: premi Salva");
     } catch (_) { toast("Non riesco a leggere questa immagine: usa un PNG o un JPG"); }
   };
+  cartaFic();
   if ($("calCopia")) $("calCopia").onclick = async () => { const u = calUrl(); try { await navigator.clipboard.writeText(u); toast("Link copiato: ora incollalo nel tuo calendario"); } catch (_) { prompt("Copia questo link:", u); } };
   if ($("calAttiva")) $("calAttiva").onclick = async (e) => { e.target.disabled = true; const c = await codiceCal().catch(() => null); if (!c) { e.target.disabled = false; return toast("Non sono riuscita ad attivarlo: riprova"); } disegna(); setTimeout(() => $("calCard")?.scrollIntoView({ block: "start" }), 300); };
   $("fMand").onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), pv = num(f.provvigione); if (Number.isNaN(pv) || pv < 0 || pv > 100) return toast("La provvigione deve essere un numero tra 0 e 100");
